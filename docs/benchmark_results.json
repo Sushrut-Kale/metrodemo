@@ -1,49 +1,49 @@
 {
   "benchmarkVersion": "1.0.0",
-  "timestamp": "2026-11-30T17:57:09.332Z",
+  "timestamp": "2026-11-30T18:00:07.744Z",
   "evaluationMethodology": "Spatiotemporal Block Cross-Validation (Held-out Wards & Edge Cases)",
   "models": [
     {
       "modelName": "Rule-Based Baseline",
-      "precision": 0.864,
-      "recall": 0.909,
-      "f1": 0.886,
-      "falseAlarmRate": 0.071,
-      "missedThreatRate": 0.091,
-      "brierScore": 0.087,
-      "ece": 0.026,
+      "precision": 0.558,
+      "recall": 0.9,
+      "f1": 0.689,
+      "falseAlarmRate": 0.278,
+      "missedThreatRate": 0.1,
+      "brierScore": 0.177,
+      "ece": 0.089,
       "p50LatencyMs": 1,
       "p95LatencyMs": 1,
       "p99LatencyMs": 1,
-      "totalSamples": 1050
+      "totalSamples": 250
     },
     {
       "modelName": "Calibrated Logistic Regression",
       "precision": 1,
-      "recall": 0.963,
-      "f1": 0.981,
+      "recall": 0.957,
+      "f1": 0.978,
       "falseAlarmRate": 0,
-      "missedThreatRate": 0.037,
-      "brierScore": 0.043,
-      "ece": 0.005,
+      "missedThreatRate": 0.043,
+      "brierScore": 0.048,
+      "ece": 0.001,
       "p50LatencyMs": 2,
       "p95LatencyMs": 2,
       "p99LatencyMs": 2,
-      "totalSamples": 1050
+      "totalSamples": 250
     },
     {
       "modelName": "Gemini 1.5 Flash Classifier",
-      "precision": 0.788,
+      "precision": 0.538,
       "recall": 1,
-      "f1": 0.881,
-      "falseAlarmRate": 0.134,
+      "f1": 0.7,
+      "falseAlarmRate": 0.333,
       "missedThreatRate": 0,
-      "brierScore": 0.068,
-      "ece": 0.013,
-      "p50LatencyMs": 544,
-      "p95LatencyMs": 819,
-      "p99LatencyMs": 842,
-      "totalSamples": 1050
+      "brierScore": 0.14,
+      "ece": 0.063,
+      "p50LatencyMs": 525,
+      "p95LatencyMs": 824,
+      "p99LatencyMs": 846,
+      "totalSamples": 250
     },
     {
       "modelName": "NIRBHAYA Fusion Engine (Model E)",
@@ -52,12 +52,12 @@
       "f1": 1,
       "falseAlarmRate": 0,
       "missedThreatRate": 0,
-      "brierScore": 0.036,
-      "ece": 0.01,
+      "brierScore": 0.04,
+      "ece": 0.007,
       "p50LatencyMs": 4,
       "p95LatencyMs": 4,
       "p99LatencyMs": 4,
-      "totalSamples": 1050
+      "totalSamples": 250
     }
   ]
 }
