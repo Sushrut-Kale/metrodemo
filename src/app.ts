@@ -7,6 +7,8 @@ import { authRoutes } from './modules/auth/auth.routes';
 import { contactsRoutes } from './modules/contacts/contacts.routes';
 import { communityRoutes } from './modules/community/community.routes';
 import { messagingRoutes } from './modules/messaging/messaging.routes';
+import { emergencyRoutes } from './modules/emergency/emergency.routes';
+import { mapsRoutes } from './modules/maps/maps.routes';
 import { successResponse } from './utils/response';
 import { NotFoundError } from './utils/errors';
 import { logger } from './utils/logger';
@@ -58,6 +60,8 @@ apiV1Router.use('/users', authRoutes);
 apiV1Router.use('/', contactsRoutes);
 apiV1Router.use('/', communityRoutes);
 apiV1Router.use('/', messagingRoutes);
+apiV1Router.use('/', emergencyRoutes);
+apiV1Router.use('/', mapsRoutes);
 
 // Base route for v1
 app.use('/api/v1', apiV1Router);
