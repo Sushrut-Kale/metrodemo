@@ -11,16 +11,16 @@ export interface DispatchNotificationPayload {
   title: string;
   body: string;
   category:
-    | 'friend_request'
-    | 'community_activity'
-    | 'direct_message'
-    | 'event_reminder'
-    | 'safety_reminder'
-    | 'missed_checkin'
-    | 'emergency_sos'
-    | 'contact_acknowledgement'
-    | 'infrastructure_update'
-    | 'civic_case_update';
+  | 'friend_request'
+  | 'community_activity'
+  | 'direct_message'
+  | 'event_reminder'
+  | 'safety_reminder'
+  | 'missed_checkin'
+  | 'emergency_sos'
+  | 'contact_acknowledgement'
+  | 'infrastructure_update'
+  | 'civic_case_update';
   data?: Record<string, string>;
   isUrgent?: boolean;
 }
