@@ -23,6 +23,9 @@ import {
   quantizeCoordinates,
 } from '../utils/geospatial';
 import { logger } from '../utils/logger';
+import { ncrbDataService } from './ncrbData.service';
+import { overpassService, OverpassQueryResult } from './overpass.service';
+import { openMeteoService } from './openMeteo.service';
 
 export class DatasetIngestionService {
   private quarantineCol = db.collection('datasetQuarantine');
@@ -47,63 +50,16 @@ export class DatasetIngestionService {
    * Populates baseline district and amenity data for major Indian metro regions
    */
   private seedDefaultMetroData(): void {
-    // Baseline NCRB statistics (Crime in India 2022)
-    const seedNCRB: NCRBRecord[] = [
-      {
-        state_ut: 'Maharashtra',
-        district: 'PUNE',
-        year: 2022,
-        assault_on_women_outrage_modesty: 890,
-        insult_to_modesty_of_women: 120,
-        kidnapping_abduction: 450,
-        cruelty_by_husband: 1120,
-        rape_cases: 380,
-        population_estimate: 7200000,
-        crime_rate_per_100k: 41.1,
-      },
-      {
-        state_ut: 'Maharashtra',
-        district: 'MUMBAI',
-        year: 2022,
-        assault_on_women_outrage_modesty: 2150,
-        insult_to_modesty_of_women: 410,
-        kidnapping_abduction: 1820,
-        cruelty_by_husband: 4300,
-        rape_cases: 890,
-        population_estimate: 14500000,
-        crime_rate_per_100k: 65.9,
-      },
-      {
-        state_ut: 'Karnataka',
-        district: 'BENGALURU_URBAN',
-        year: 2022,
-        assault_on_women_outrage_modesty: 1150,
-        insult_to_modesty_of_women: 180,
-        kidnapping_abduction: 780,
-        cruelty_by_husband: 1950,
-        rape_cases: 490,
-        population_estimate: 11000000,
-        crime_rate_per_100k: 41.4,
-      },
-      {
-        state_ut: 'Delhi',
-        district: 'DELHI_METRO',
-        year: 2022,
-        assault_on_women_outrage_modesty: 3200,
-        insult_to_modesty_of_women: 640,
-        kidnapping_abduction: 4100,
-        cruelty_by_husband: 5800,
-        rape_cases: 1250,
-        population_estimate: 19000000,
-        crime_rate_per_100k: 78.9,
-      },
-    ];
-
-    for (const record of seedNCRB) {
+    // Official NCRB statistics (Crime in India Table 3A Compendium)
+    const officialNCRB = ncrbDataService.getAllRecords();
+    for (const record of officialNCRB) {
       this.ncrbCache.set(record.district.toUpperCase(), record);
     }
+    // Also support common short aliases
+    this.ncrbCache.set('PUNE', ncrbDataService.findRecord('PUNE'));
+    this.ncrbCache.set('MUMBAI', ncrbDataService.findRecord('MUMBAI'));
 
-    // Default Seed OSM Amenities for Pune / Mumbai test corridors
+    // Default Seed OSM Amenities for Pune pilot corridors
     const seedOSM: OSMAmenityRecord[] = [
       {
         osmId: 'osm_police_shivajinagar',
