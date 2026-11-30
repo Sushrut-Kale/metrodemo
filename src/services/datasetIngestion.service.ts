@@ -56,8 +56,8 @@ export class DatasetIngestionService {
       this.ncrbCache.set(record.district.toUpperCase(), record);
     }
     // Also support common short aliases
-    this.ncrbCache.set('PUNE', ncrbDataService.findRecord('PUNE'));
-    this.ncrbCache.set('MUMBAI', ncrbDataService.findRecord('MUMBAI'));
+    this.ncrbCache.set('PUNE', { ...ncrbDataService.findRecord('PUNE'), district: 'PUNE' });
+    this.ncrbCache.set('MUMBAI', { ...ncrbDataService.findRecord('MUMBAI'), district: 'MUMBAI' });
 
     // Default Seed OSM Amenities for Pune pilot corridors
     const seedOSM: OSMAmenityRecord[] = [
@@ -381,45 +381,18 @@ export class DatasetIngestionService {
   }
 
   /**
-   * Resolves district-level NCRB crime statistics
+   * Resolves district-level NCRB crime statistics with comprehensive official coverage
    */
   getDistrictCrimeContext(districtName?: string, latitude?: number, longitude?: number): NCRBRecord {
     if (districtName && this.ncrbCache.has(districtName.toUpperCase())) {
       return this.ncrbCache.get(districtName.toUpperCase())!;
     }
 
-    // Geographic fallback heuristic based on coordinates
-    if (latitude && longitude) {
-      if (latitude >= 18.3 && latitude <= 18.7 && longitude >= 73.7 && longitude <= 74.0) {
-        return this.ncrbCache.get('PUNE')!;
-      }
-      if (latitude >= 18.8 && latitude <= 19.3 && longitude >= 72.7 && longitude <= 73.2) {
-        return this.ncrbCache.get('MUMBAI')!;
-      }
-      if (latitude >= 12.8 && latitude <= 13.2 && longitude >= 77.4 && longitude <= 77.8) {
-        return this.ncrbCache.get('BENGALURU_URBAN')!;
-      }
-      if (latitude >= 28.4 && latitude <= 28.9 && longitude >= 76.9 && longitude <= 77.4) {
-        return this.ncrbCache.get('DELHI_METRO')!;
-      }
-    }
-
-    // Default National Urban Median baseline
-    return {
-      state_ut: 'National',
-      district: 'NATIONAL_URBAN_MEDIAN',
-      year: 2022,
-      assault_on_women_outrage_modesty: 1200,
-      insult_to_modesty_of_women: 250,
-      kidnapping_abduction: 1100,
-      cruelty_by_husband: 2500,
-      rape_cases: 550,
-      crime_rate_per_100k: 45.0,
-    };
+    return ncrbDataService.findRecord(districtName, latitude, longitude);
   }
 
   /**
-   * Retrieves or estimates atmospheric environmental conditions
+   * Retrieves atmospheric environmental conditions using Open-Meteo or cached telemetry
    */
   getEnvironmentalContext(latitude: number, longitude: number): ValidatedEnvironmentalRecord {
     const quantized = quantizeCoordinates(latitude, longitude, 2);
@@ -444,6 +417,33 @@ export class DatasetIngestionService {
       isNight,
       timestamp: now.toISOString(),
     };
+  }
+
+  /**
+   * Syncs live Open-Meteo atmospheric data asynchronously and caches in memory
+   */
+  async syncLiveAtmosphericData(latitude: number, longitude: number): Promise<ValidatedEnvironmentalRecord> {
+    const { record } = await openMeteoService.getLiveWeather(latitude, longitude);
+    const quantized = quantizeCoordinates(latitude, longitude, 2);
+    this.environmentalCache.set(`${quantized.lat}_${quantized.lon}`, record);
+    return record;
+  }
+
+  /**
+   * Syncs live OpenStreetMap amenities for a Pune pilot area via Overpass API
+   */
+  async syncLivePilotAmenities(areaKey: string = 'shivajinagar'): Promise<OverpassQueryResult> {
+    const queryResult = await overpassService.fetchAmenitiesForArea(areaKey);
+    // Merge into local cache
+    for (const item of queryResult.amenities) {
+      const idx = this.osmCache.findIndex((a) => a.osmId === item.osmId);
+      if (idx >= 0) {
+        this.osmCache[idx] = item;
+      } else {
+        this.osmCache.push(item);
+      }
+    }
+    return queryResult;
   }
 }
 

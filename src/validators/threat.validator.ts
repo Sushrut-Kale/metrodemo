@@ -56,3 +56,34 @@ export const datasetIngestSchema = z.object({
   datasetType: z.enum(['ncrb', 'osm', 'nirbhaya_hazard', 'environmental']),
   records: z.array(z.unknown()).min(1).max(5000),
 });
+
+export const updateAlertPreferencesSchema = z.object({
+  enabledAlertTypes: z
+    .array(
+      z.enum([
+        'hazard_proximity',
+        'dark_stretch',
+        'low_assistance',
+        'stale_data_warning',
+        'checkin_reminder',
+        'weather_impact',
+        'route_disruption',
+      ])
+    )
+    .optional(),
+  minimumSeverity: z.enum(['low', 'medium', 'high', 'urgent']).optional(),
+  quietHours: z
+    .object({
+      enabled: z.boolean(),
+      startHour: z.number().int().min(0).max(23),
+      endHour: z.number().int().min(0).max(23),
+    })
+    .optional(),
+  vibrationEnabled: z.boolean().optional(),
+  pushEnabled: z.boolean().optional(),
+  debounceCooldownMinutes: z.number().int().min(1).max(120).optional(),
+});
+
+export const alertFeedbackSchema = z.object({
+  feedback: z.enum(['helpful', 'unnecessary', 'false_alarm']),
+});

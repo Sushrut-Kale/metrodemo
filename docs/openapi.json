@@ -549,6 +549,135 @@
           "403": { "description": "Requires admin role" }
         }
       }
+    },
+    "/pilot/areas": {
+      "get": {
+        "summary": "Retrieve Pune pilot municipal corridors and data coverage",
+        "tags": ["Pilot Platform"],
+        "security": [{ "FirebaseAuth": [] }],
+        "responses": {
+          "200": { "description": "Active pilot areas retrieved" }
+        }
+      }
+    },
+    "/pilot/participants/register": {
+      "post": {
+        "summary": "Register authenticated user as a Pune pilot volunteer with consent",
+        "tags": ["Pilot Platform"],
+        "security": [{ "FirebaseAuth": [] }],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "cohort": { "type": "string", "enum": ["pune_student", "pune_it_commuter", "pune_transit_pedestrian", "general"] },
+                  "pilotAreaKey": { "type": "string" },
+                  "hasConsented": { "type": "boolean" }
+                },
+                "required": ["cohort", "pilotAreaKey", "hasConsented"]
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": { "description": "Participant enrolled successfully" },
+          "400": { "description": "Validation error or consent missing" }
+        }
+      }
+    },
+    "/pilot/overview": {
+      "get": {
+        "summary": "Retrieve administrator-only Pune pilot supervision metrics",
+        "tags": ["Pilot Platform"],
+        "security": [{ "FirebaseAuth": [] }],
+        "responses": {
+          "200": { "description": "Aggregated pilot metrics" },
+          "403": { "description": "Requires admin role" }
+        }
+      }
+    },
+    "/pilot/model-monitor": {
+      "get": {
+        "summary": "Retrieve AI model monitoring telemetry disaggregated by tier",
+        "tags": ["Pilot Platform"],
+        "security": [{ "FirebaseAuth": [] }],
+        "responses": {
+          "200": { "description": "Model metrics by tier" },
+          "403": { "description": "Requires admin role" }
+        }
+      }
+    },
+    "/threat/alert-preferences": {
+      "get": {
+        "summary": "Retrieve user-configurable preventive alert preferences",
+        "tags": ["Personalized Alerts"],
+        "security": [{ "FirebaseAuth": [] }],
+        "responses": {
+          "200": { "description": "Alert preferences retrieved" }
+        }
+      },
+      "patch": {
+        "summary": "Update user-configurable preventive alert preferences",
+        "tags": ["Personalized Alerts"],
+        "security": [{ "FirebaseAuth": [] }],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "minimumSeverity": { "type": "string", "enum": ["low", "medium", "high", "urgent"] },
+                  "quietHours": {
+                    "type": "object",
+                    "properties": {
+                      "enabled": { "type": "boolean" },
+                      "startHour": { "type": "integer", "minimum": 0, "maximum": 23 },
+                      "endHour": { "type": "integer", "minimum": 0, "maximum": 23 }
+                    }
+                  },
+                  "vibrationEnabled": { "type": "boolean" },
+                  "pushEnabled": { "type": "boolean" },
+                  "debounceCooldownMinutes": { "type": "integer" }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": { "description": "Alert preferences updated" }
+        }
+      }
+    },
+    "/threat/alerts/{id}/feedback": {
+      "post": {
+        "summary": "Record user feedback on alert usefulness",
+        "tags": ["Personalized Alerts"],
+        "security": [{ "FirebaseAuth": [] }],
+        "parameters": [
+          { "name": "id", "in": "path", "required": true, "schema": { "type": "string" } }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "feedback": { "type": "string", "enum": ["helpful", "unnecessary", "false_alarm"] },
+                  "comment": { "type": "string" }
+                },
+                "required": ["feedback"]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": { "description": "Feedback recorded" }
+        }
+      }
     }
   }
 }

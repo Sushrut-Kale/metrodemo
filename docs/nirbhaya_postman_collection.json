@@ -592,6 +592,96 @@
           }
         }
       ]
+    },
+    {
+      "name": "Module L: Pune Pilot & Personalized Alerts",
+      "item": [
+        {
+          "name": "Get Pilot Areas & Coverage",
+          "request": {
+            "method": "GET",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{idToken}}" }
+            ],
+            "url": "{{baseUrl}}/pilot/areas"
+          }
+        },
+        {
+          "name": "Register Pilot Volunteer",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{idToken}}" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"cohort\": \"pune_student\",\n  \"pilotAreaKey\": \"kothrud\",\n  \"hasConsented\": true\n}"
+            },
+            "url": "{{baseUrl}}/pilot/participants/register"
+          }
+        },
+        {
+          "name": "Get Pilot Overview (Admin Only)",
+          "request": {
+            "method": "GET",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{civicToken}}" }
+            ],
+            "url": "{{baseUrl}}/pilot/overview"
+          }
+        },
+        {
+          "name": "Get Model Monitoring Metrics (Admin Only)",
+          "request": {
+            "method": "GET",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{civicToken}}" }
+            ],
+            "url": "{{baseUrl}}/pilot/model-monitor"
+          }
+        },
+        {
+          "name": "Get Alert Preferences",
+          "request": {
+            "method": "GET",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{idToken}}" }
+            ],
+            "url": "{{baseUrl}}/threat/alert-preferences"
+          }
+        },
+        {
+          "name": "Update Alert Preferences",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{idToken}}" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"minimumSeverity\": \"medium\",\n  \"quietHours\": {\n    \"enabled\": true,\n    \"startHour\": 23,\n    \"endHour\": 6\n  },\n  \"vibrationEnabled\": true,\n  \"pushEnabled\": true,\n  \"debounceCooldownMinutes\": 15\n}"
+            },
+            "url": "{{baseUrl}}/threat/alert-preferences"
+          }
+        },
+        {
+          "name": "Submit Alert Feedback",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{idToken}}" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"feedback\": \"helpful\",\n  \"comment\": \"Warned of unlit pedestrian alley on Karve Road.\"\n}"
+            },
+            "url": "{{baseUrl}}/threat/alerts/ALERT_EVENT_ID/feedback"
+          }
+        }
+      ]
     }
   ]
 }

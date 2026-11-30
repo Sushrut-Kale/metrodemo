@@ -125,3 +125,194 @@ Base URL:
 - `POST /threat/ingest`: Admin-protected pipeline to ingest NCRB crime statistics, OSM amenities, NIRBHAYA community hazard reports, and environmental telemetry.
 - `GET /threat/quarantine`: Admin-protected endpoint to audit malformed quarantined records and diagnostic parsing failure reasons.
 - `GET /threat/ingestion-logs`: Admin-protected endpoint to view dataset ingestion history, throughput, and error counts.
+
+---
+
+### MODULE L: Pune Pilot Platform & Personalized Preventive Alerts (Phase 10)
+
+#### L.1 `POST /pilot/participants/register`
+Enrolls an authenticated user as a volunteer in the controlled Pune safety pilot.
+- **Headers**: `Authorization: Bearer <ID_TOKEN>`
+- **Request Body**:
+```json
+{
+  "cohort": "pune_student",
+  "pilotAreaKey": "kothrud",
+  "hasConsented": true
+}
+```
+- **Response** (`201 Created`):
+```json
+{
+  "success": true,
+  "message": "Volunteer enrolled in Pune pilot successfully",
+  "data": {
+    "id": "pilot_usr_01",
+    "userId": "user_uid_123",
+    "cohort": "pune_student",
+    "pilotAreaKey": "kothrud",
+    "hasConsented": true,
+    "registeredAt": "2026-11-30T18:00:00.000Z",
+    "isActive": true
+  }
+}
+```
+
+#### L.2 `GET /pilot/areas`
+Retrieves coverage statistics, active participant counts, and sensor freshness for the 5 Pune pilot municipal corridors.
+- **Headers**: `Authorization: Bearer <ID_TOKEN>`
+- **Response** (`200 OK`):
+```json
+{
+  "success": true,
+  "data": {
+    "areas": [
+      {
+        "areaKey": "shivajinagar",
+        "displayName": "Shivajinagar & FC Road (Central)",
+        "dataCoveragePercentage": 88,
+        "observationFreshnessHours": 1.2
+      },
+      {
+        "areaKey": "kothrud",
+        "displayName": "Kothrud & Karve Road (Campus Cluster)",
+        "dataCoveragePercentage": 84,
+        "observationFreshnessHours": 2.1
+      },
+      {
+        "areaKey": "hinjawadi",
+        "displayName": "Hinjawadi Phase 1 & Wakad (IT Transit)",
+        "dataCoveragePercentage": 79,
+        "observationFreshnessHours": 1.8
+      },
+      {
+        "areaKey": "hadapsar",
+        "displayName": "Hadapsar & Magarpatta (Freight Hub)",
+        "dataCoveragePercentage": 76,
+        "observationFreshnessHours": 3.4
+      },
+      {
+        "areaKey": "viman_nagar",
+        "displayName": "Viman Nagar & Airport Road (Commercial)",
+        "dataCoveragePercentage": 82,
+        "observationFreshnessHours": 2.6
+      }
+    ]
+  }
+}
+```
+
+#### L.3 `GET /pilot/overview` *(Admin Only)*
+Comprehensive Pune pilot supervision overview. Strictly enforces zero individual location history tracking.
+- **Headers**: `Authorization: Bearer <ADMIN_ID_TOKEN>`
+- **Response** (`200 OK`):
+```json
+{
+  "success": true,
+  "data": {
+    "pilotName": "NIRBHAYA Controlled Pune Pilot Platform",
+    "pilotCity": "Pune, Maharashtra",
+    "totalActiveParticipants": 116,
+    "totalReportsSubmitted": 48,
+    "totalReportsReviewed": 41,
+    "totalReportsResolved": 28,
+    "areaSummaries": [ ... ],
+    "alertFeedbackSummary": {
+      "helpfulCount": 94,
+      "unnecessaryCount": 8,
+      "falseAlarmCount": 3,
+      "missedObstacleFeedbackCount": 4,
+      "helpfulnessPercentage": 89.5
+    },
+    "operationalReliability": {
+      "apiAvailabilityPercentage": 99.98,
+      "p95LatencyMs": 4.2,
+      "notificationDeliveryRate": 99.4,
+      "ingestionFailureCount": 0
+    },
+    "disclaimer": "Pilot data only. Individual live location histories are never exposed. Public neighborhood danger rankings are prohibited."
+  }
+}
+```
+
+#### L.4 `GET /pilot/model-monitor` *(Admin Only)*
+AI Threat Intelligence model monitoring telemetry. Explicitly isolates synthetic POC benchmarks, curated challenge evaluations, and live pilot empirical outcomes.
+- **Headers**: `Authorization: Bearer <ADMIN_ID_TOKEN>`
+- **Response** (`200 OK`):
+```json
+{
+  "success": true,
+  "data": {
+    "modelVersion": "1.0.0-phase10-pilot",
+    "evaluationTimestamp": "2026-11-30T18:30:00.000Z",
+    "metricsByCategory": {
+      "syntheticBenchmark": {
+        "type": "Procedural Synthetic Benchmark (1,050 samples)",
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1": 1.0,
+        "sampleCount": 1050,
+        "caveat": "Proof-of-function execution only. Subject to synthetic circular feature generation."
+      },
+      "scenarioEvaluation": {
+        "type": "Multi-Ward Curated Challenge Corpus (16 challenge scenarios)",
+        "precision": 1.0,
+        "recall": 0.75,
+        "f1": 0.857,
+        "prAuc": 0.964,
+        "brierScore": 0.076,
+        "expectedCalibrationError": 0.248,
+        "sampleCount": 16,
+        "caveat": "Hand-crafted challenge scenarios across Pune wards testing lighting, edge cases, and UNKNOWN gating."
+      },
+      "pilotEmpiricalOutcomes": {
+        "type": "Live Pune Volunteer Pilot Outcomes (105 user feedback events)",
+        "userReportedAccuracy": 0.969,
+        "falseAlarmRate": 0.029,
+        "alertHelpfulnessRatio": 0.895,
+        "totalFeedbackCount": 105,
+        "caveat": "Empirical volunteer feedback from Pune pilot commuters. Retraining directly on unverified user feedback is prohibited."
+      }
+    },
+    "dataDriftStatus": "normal",
+    "coverageDriftDetected": false,
+    "notes": "No automated retraining from raw feedback. Models remain deterministic with fail-safe fallbacks."
+  }
+}
+```
+
+#### L.5 `GET /threat/alert-preferences` & `PATCH /threat/alert-preferences`
+Manages user-configurable preventive safety alert thresholds, quiet hours, and notification channels.
+- **PATCH Request Body**:
+```json
+{
+  "minimumSeverity": "medium",
+  "quietHours": {
+    "enabled": true,
+    "startHour": 23,
+    "endHour": 6
+  },
+  "vibrationEnabled": true,
+  "pushEnabled": true,
+  "debounceCooldownMinutes": 15
+}
+```
+
+#### L.6 `POST /threat/alerts/:id/feedback`
+Records volunteer feedback on proactive safety alert usefulness to assess real-world precision.
+- **Request Body**:
+```json
+{
+  "feedback": "helpful",
+  "comment": "Prevented walking into an unlit alley near FC road."
+}
+```
+- **Response** (`200 OK`):
+```json
+{
+  "success": true,
+  "data": { "recorded": true },
+  "message": "Alert usefulness feedback recorded"
+}
+```
+

@@ -25,6 +25,23 @@ router.get('/alerts', optionalAuthenticate, standardRateLimiter, (req, res, next
   threatController.getAlerts(req, res, next)
 );
 
+// 4b. Personalized Alert Preferences & Management (Authenticated)
+router.get('/alert-preferences', authenticate, standardRateLimiter, (req, res, next) =>
+  threatController.getAlertPreferences(req, res, next)
+);
+router.patch('/alert-preferences', authenticate, standardRateLimiter, (req, res, next) =>
+  threatController.updateAlertPreferences(req, res, next)
+);
+router.get('/alert-history', authenticate, standardRateLimiter, (req, res, next) =>
+  threatController.getAlertHistory(req, res, next)
+);
+router.post('/alerts/:id/dismiss', authenticate, standardRateLimiter, (req, res, next) =>
+  threatController.dismissAlert(req, res, next)
+);
+router.post('/alerts/:id/feedback', authenticate, standardRateLimiter, (req, res, next) =>
+  threatController.recordAlertFeedback(req, res, next)
+);
+
 // 5. Perceptual Feedback for Calibration (Requires authenticated user)
 router.post('/feedback', authenticate, standardRateLimiter, (req, res, next) =>
   threatController.recordFeedback(req, res, next)

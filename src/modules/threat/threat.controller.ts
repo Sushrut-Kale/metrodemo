@@ -5,10 +5,13 @@ import {
   evaluateRoutesSchema,
   threatFeedbackSchema,
   datasetIngestSchema,
+  updateAlertPreferencesSchema,
+  alertFeedbackSchema,
 } from '../../validators/threat.validator';
 import { threatFusionEngine } from '../../services/threatFusion.service';
 import { routeRiskService } from '../../services/routeRisk.service';
 import { safetyAlertService, AlertLanguage } from '../../services/safetyAlert.service';
+import { personalizedAlertsService } from '../../services/personalizedAlerts.service';
 import { datasetIngestionService } from '../../services/datasetIngestion.service';
 import { modelBenchmarkService } from '../../services/modelBenchmark.service';
 import { successResponse } from '../../utils/response';
@@ -231,6 +234,80 @@ export class ThreatController {
       const limit = req.query.limit ? parseInt(req.query.limit as string, 10) : 50;
       const logs = await datasetIngestionService.getIngestionLogs(limit);
       successResponse(res, { logs }, 200, 'Dataset ingestion logs retrieved');
+    } catch (error) {
+      next(error);
+    }
+  }
+
+  /**
+   * Get user-configurable alert preferences
+   */
+  async getAlertPreferences(req: AuthenticatedRequest, res: Response, next: NextFunction): Promise<void> {
+    try {
+      const userId = req.user!.uid;
+      const prefs = await personalizedAlertsService.getUserPreferences(userId);
+      successResponse(res, prefs, 200, 'User alert preferences retrieved');
+    } catch (error) {
+      next(error);
+    }
+  }
+
+  /**
+   * Update user alert preferences (quiet hours, severity, types)
+   */
+  async updateAlertPreferences(req: AuthenticatedRequest, res: Response, next: NextFunction): Promise<void> {
+    try {
+      const userId = req.user!.uid;
+      const validated = updateAlertPreferencesSchema.parse(req.body);
+      const updated = await personalizedAlertsService.updateUserPreferences(userId, validated as any);
+      successResponse(res, updated, 200, 'User alert preferences updated successfully');
+    } catch (error) {
+      next(error);
+    }
+  }
+
+  /**
+   * Get personalized alert notification history
+   */
+  async getAlertHistory(req: AuthenticatedRequest, res: Response, next: NextFunction): Promise<void> {
+    try {
+      const userId = req.user!.uid;
+      const limit = req.query.limit ? parseInt(req.query.limit as string, 10) : 30;
+      const history = await personalizedAlertsService.getAlertHistory(userId, limit);
+      successResponse(res, { alerts: history }, 200, 'User alert history retrieved');
+    } catch (error) {
+      next(error);
+    }
+  }
+
+  /**
+   * Dismiss an active alert
+   */
+  async dismissAlert(req: AuthenticatedRequest, res: Response, next: NextFunction): Promise<void> {
+    try {
+      const userId = req.user!.uid;
+      const eventId = req.params.id;
+      const dismissed = await personalizedAlertsService.dismissAlert(userId, eventId);
+      successResponse(res, { dismissed }, 200, 'Alert dismissed');
+    } catch (error) {
+      next(error);
+    }
+  }
+
+  /**
+   * Record user feedback on alert usefulness
+   */
+  async recordAlertFeedback(req: AuthenticatedRequest, res: Response, next: NextFunction): Promise<void> {
+    try {
+      const userId = req.user!.uid;
+      const eventId = req.params.id;
+      const validated = alertFeedbackSchema.parse(req.body);
+      const recorded = await personalizedAlertsService.recordAlertFeedback(
+        userId,
+        eventId,
+        validated.feedback
+      );
+      successResponse(res, { recorded }, 200, 'Alert usefulness feedback recorded');
     } catch (error) {
       next(error);
     }

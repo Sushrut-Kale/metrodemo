@@ -345,6 +345,7 @@ export interface InfrastructureReportDoc {
   civicStatus: 'submitted' | 'acknowledged' | 'in_progress' | 'resolved';
   civicCaseId?: string;
   duplicateOfReportId?: string;
+  provenanceCategory?: 'unverified_observation' | 'community_confirmed' | 'independently_verified';
   expiryDate?: Timestamp;
   createdAt: Timestamp;
   updatedAt: Timestamp;

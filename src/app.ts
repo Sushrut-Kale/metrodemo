@@ -1,6 +1,7 @@
 import express, { Application, Request, Response } from 'express';
 import cors from 'cors';
 import helmet from 'helmet';
+import path from 'path';
 import { env } from './config/environment';
 import { errorHandler } from './middleware/error.middleware';
 import { correlationIdMiddleware } from './middleware/correlationId';
@@ -13,6 +14,7 @@ import { mapsRoutes } from './modules/maps/maps.routes';
 import { aiRoutes } from './modules/ai/ai.routes';
 import { reportsRoutes } from './modules/reports/reports.routes';
 import { threatRoutes } from './modules/threat/threat.routes';
+import { pilotRoutes } from './modules/pilot/pilot.routes';
 import { successResponse } from './utils/response';
 import { NotFoundError } from './utils/errors';
 import { logger } from './utils/logger';
@@ -57,6 +59,9 @@ app.use((req: Request, res: Response, next) => {
   next();
 });
 
+// Static assets for Mobile Web Client & Pilot Dashboard
+app.use(express.static(path.join(process.cwd(), 'public')));
+
 // Health check endpoint
 app.get('/health', (req: Request, res: Response) => {
   successResponse(res, { status: 'healthy', environment: env.NODE_ENV }, 200, 'NIRBHAYA backend operational');
@@ -68,6 +73,7 @@ const apiV1Router = express.Router();
 // Mount modules
 apiV1Router.use('/users', authRoutes);
 apiV1Router.use('/threat', threatRoutes);
+apiV1Router.use('/pilot', pilotRoutes);
 apiV1Router.use('/', contactsRoutes);
 apiV1Router.use('/', communityRoutes);
 apiV1Router.use('/', messagingRoutes);

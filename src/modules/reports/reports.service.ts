@@ -10,11 +10,15 @@ import {
 } from '../../types/firestore.types';
 import { aiService } from '../../services/ai.service';
 import { bigQueryService } from '../../services/bigquery.service';
+import { datasetIngestionService } from '../../services/datasetIngestion.service';
+import { calculateHaversineDistance } from '../../utils/geospatial';
 import { NotFoundError, ForbiddenError, BadRequestError } from '../../utils/errors';
 import { logger } from '../../utils/logger';
 
 export interface PublicReportResponse extends Omit<InfrastructureReportDoc, 'reporterUserId'> {
   reporterName?: string;
+  isDuplicateClustered?: boolean;
+  parentReportId?: string;
 }
 
 export class ReportsService {
@@ -51,6 +55,92 @@ export class ReportsService {
       'report'
     );
 
+    // Spatial & Temporal Deduplication (100m radius, same category, past 4 hours)
+    let parentDuplicateId: string | undefined;
+    try {
+      const fourHoursAgo = new Date(Date.now() - 4 * 60 * 60 * 1000);
+      const recentCandidates = await this.reportsCol
+        .where('issueType', '==', dto.issueType)
+        .where('createdAt', '>=', Timestamp.fromDate(fourHoursAgo))
+        .limit(20)
+        .get();
+
+      for (const d of recentCandidates.docs) {
+        const candidate = d.data() as InfrastructureReportDoc;
+        if (candidate.coordinates) {
+          const dist = calculateHaversineDistance(
+            dto.latitude,
+            dto.longitude,
+            candidate.coordinates.latitude,
+            candidate.coordinates.longitude
+          );
+          if (dist <= 100) {
+            parentDuplicateId = candidate.id;
+            break;
+          }
+        }
+      }
+    } catch (err) {
+      logger.warn('Spatial deduplication lookup skipped due to query constraint', { err });
+    }
+
+    // If duplicate cluster exists, increment upvotes on parent report
+    if (parentDuplicateId) {
+      const parentRef = this.reportsCol.doc(parentDuplicateId);
+      const parentSnap = await parentRef.get();
+      if (parentSnap.exists) {
+        const parentData = parentSnap.data() as InfrastructureReportDoc;
+        const newUpvotes = parentData.verificationUpvotes + 1;
+        const newProvenance =
+          newUpvotes >= 3 ? 'community_confirmed' : 'unverified_observation';
+
+        await parentRef.update({
+          verificationUpvotes: newUpvotes,
+          provenanceCategory: newProvenance,
+          updatedAt: now,
+        });
+
+        // Add verification entry for the secondary submitter
+        const verifRef = this.verificationsCol.doc(`${parentDuplicateId}_${userId}`);
+        await verifRef.set({
+          id: `${parentDuplicateId}_${userId}`,
+          reportId: parentDuplicateId,
+          userId,
+          isConfirming: true,
+          comment: `Clustered verification: ${dto.title}`,
+          createdAt: now,
+        });
+
+        logger.info(`Report ${dto.title} clustered under existing incident ${parentDuplicateId}`);
+
+        // Sync hazard update to threat intelligence engine
+        await datasetIngestionService.ingestHazardReports([
+          {
+            reportId: parentDuplicateId,
+            issueType: dto.issueType,
+            latitude: parentData.coordinates.latitude,
+            longitude: parentData.coordinates.longitude,
+            verificationUpvotes: newUpvotes,
+            verificationDownvotes: parentData.verificationDownvotes,
+            civicStatus: parentData.civicStatus,
+            createdAt: parentData.createdAt.toDate().toISOString(),
+          },
+        ]);
+
+        const masked = this.maskReport(
+          { ...parentData, verificationUpvotes: newUpvotes, provenanceCategory: newProvenance },
+          userId,
+          false
+        );
+
+        return {
+          ...masked,
+          isDuplicateClustered: true,
+          parentReportId: parentDuplicateId,
+        };
+      }
+    }
+
     const report: InfrastructureReportDoc = {
       id: reportRef.id,
       reporterUserId: userId, // Preserved internally for audit
@@ -66,6 +156,7 @@ export class ReportsService {
       verificationDownvotes: 0,
       moderationStatus: moderation.isSafe ? 'approved' : 'pending',
       civicStatus: 'submitted',
+      provenanceCategory: 'unverified_observation',
       createdAt: now,
       updatedAt: now,
     };
@@ -86,6 +177,20 @@ export class ReportsService {
 
     await batch.commit();
     logger.info(`Infrastructure report created: ${reportRef.id} (${dto.issueType})`);
+
+    // Sync hazard to threat engine
+    await datasetIngestionService.ingestHazardReports([
+      {
+        reportId: reportRef.id,
+        issueType: dto.issueType,
+        latitude: dto.latitude,
+        longitude: dto.longitude,
+        verificationUpvotes: 1,
+        verificationDownvotes: 0,
+        civicStatus: 'submitted',
+        createdAt: now.toDate().toISOString(),
+      },
+    ]);
 
     // Stream anonymized metric to BigQuery analytics
     await bigQueryService.streamInfrastructureMetric({
