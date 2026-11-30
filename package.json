@@ -1,0 +1,56 @@
+{
+  "name": "nirbhaya-backend",
+  "version": "1.0.0",
+  "description": "NIRBHAYA - Women-Centric Community, Mobility, and Personal Safety Ecosystem Backend",
+  "main": "dist/index.js",
+  "engines": {
+    "node": ">=20.0.0"
+  },
+  "scripts": {
+    "build": "tsc",
+    "watch": "tsc -w",
+    "serve": "npm run build && firebase emulators:start --only functions,firestore,auth,storage",
+    "shell": "npm run build && firebase functions:shell",
+    "start": "npm run build && node dist/index.js",
+    "deploy": "firebase deploy --only functions,firestore,storage",
+    "deploy:rules": "firebase deploy --only firestore:rules,storage:rules",
+    "test": "jest --runInBand --detectOpenHandles --forceExit",
+    "test:coverage": "jest --coverage --runInBand --detectOpenHandles --forceExit",
+    "lint": "eslint src --ext .ts"
+  },
+  "keywords": [
+    "nirbhaya",
+    "women-safety",
+    "emergency-sos",
+    "firebase",
+    "cloud-functions-gen2",
+    "firestore",
+    "google-cloud",
+    "gemini"
+  ],
+  "author": "NIRBHAYA Team",
+  "license": "UNLICENSED",
+  "dependencies": {
+    "@google/genai": "^0.1.2",
+    "cors": "^2.8.5",
+    "dotenv": "^16.4.7",
+    "express": "^4.21.2",
+    "express-rate-limit": "^7.5.0",
+    "firebase-admin": "^12.7.0",
+    "firebase-functions": "^5.1.1",
+    "helmet": "^8.0.0",
+    "uuid": "^11.0.5",
+    "zod": "^3.24.1"
+  },
+  "devDependencies": {
+    "@types/cors": "^2.8.17",
+    "@types/express": "^4.17.21",
+    "@types/jest": "^29.5.14",
+    "@types/node": "^20.17.10",
+    "@types/uuid": "^10.0.0",
+    "jest": "^29.7.0",
+    "ts-jest": "^29.2.5",
+    "ts-node": "^10.9.2",
+    "typescript": "^5.7.2"
+  }
+}
