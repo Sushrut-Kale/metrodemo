@@ -107,3 +107,18 @@ export const requireRoles = (allowedRoles: UserRole[]) => {
     next();
   };
 };
+
+/**
+ * Optional authentication: attaches req.user if token is present, otherwise proceeds
+ */
+export const optionalAuthenticate = async (
+  req: AuthenticatedRequest,
+  res: Response,
+  next: NextFunction
+): Promise<void> => {
+  const authHeader = req.headers.authorization;
+  if (!authHeader || !authHeader.startsWith('Bearer ')) {
+    return next();
+  }
+  return authenticate(req, res, next);
+};
