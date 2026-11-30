@@ -184,15 +184,26 @@ export interface EventParticipantDoc {
 export type SafetySessionStatus = 'active' | 'completed' | 'cancelled' | 'escalated';
 export type EmergencySeverityLevel = 'green' | 'amber' | 'red';
 
+export type ExplicitLocationState =
+  | 'CURRENT'
+  | 'STALE'
+  | 'UNAVAILABLE'
+  | 'PERMISSION_DENIED'
+  | 'BACKGROUND_RESTRICTED'
+  | 'UNKNOWN';
+
 export interface LocationSnapshot {
-  coordinates: GeoPoint;
-  accuracyMeters: number;
+  coordinates?: GeoPoint;
+  locationState?: ExplicitLocationState;
+  accuracyMeters?: number;
   speedKmh?: number;
   headingDegrees?: number;
   batteryLevelPercent?: number;
   isDeviceCharging?: boolean;
   connectivity: 'wifi' | 'cellular' | 'offline' | 'unknown';
   timestamp: Timestamp;
+  isPwaClient?: boolean;
+  trackingLimitationNotice?: string;
 }
 
 export interface SafetySessionDoc {
@@ -212,6 +223,9 @@ export interface SafetySessionDoc {
   startedAt: Timestamp;
   endedAt?: Timestamp;
   endedReason?: 'user_ended' | 'arrived_safely' | 'escalated_to_sos' | 'timeout';
+  clientPlatform?: 'pwa' | 'native_android' | 'native_ios';
+  locationState?: ExplicitLocationState;
+  trackingLimitationNotice?: string;
 }
 
 export interface LocationUpdateDoc {
@@ -219,6 +233,7 @@ export interface LocationUpdateDoc {
   sessionId: string;
   userId: string;
   coordinates: GeoPoint;
+  locationState?: ExplicitLocationState;
   accuracyMeters: number;
   speedKmh?: number;
   headingDegrees?: number;
@@ -235,6 +250,7 @@ export interface SafetyHeartbeatDoc {
   serverTimestamp: Timestamp;
   batteryLevel?: number;
   connectivity: string;
+  locationState?: ExplicitLocationState;
   locationSnapshot?: LocationSnapshot;
 }
 
@@ -243,6 +259,14 @@ export interface SafetyHeartbeatDoc {
 // ==========================================
 export type SOSTriggerSource = 'manual_button' | 'volume_key' | 'missed_checkin_timeout' | 'fall_detected';
 export type AlertStatus = 'active' | 'acknowledged' | 'cancelled' | 'resolved';
+
+export type SOSDeliveryStatus =
+  | 'REQUEST_ACCEPTED'
+  | 'ALERT_PERSISTED'
+  | 'NOTIFICATION_QUEUED'
+  | 'PROVIDER_ACCEPTED'
+  | 'DEVICE_ACKNOWLEDGED'
+  | 'DELIVERY_FAILED';
 
 export interface EmergencyAlertDoc {
   id: string;
@@ -258,8 +282,10 @@ export interface EmergencyAlertDoc {
     name: string;
     phoneNumber: string;
     channel: 'push' | 'sms' | 'voice';
-    deliveryStatus: 'pending' | 'sent' | 'delivered' | 'failed';
+    deliveryStatus: SOSDeliveryStatus;
     acknowledgedAt?: Timestamp;
+    providerMessageId?: string;
+    lastAttemptAt?: Timestamp;
   }>;
   officialEmergencyServicesPresented: boolean; // 112 / 181 presented to user
   policeStationDispatched: boolean; // ALWAYS FALSE unless authorized live police integration
@@ -276,11 +302,12 @@ export interface AlertDeliveryDoc {
   channel: 'push' | 'sms' | 'voice';
   provider: string; // e.g., 'fcm', 'twilio', 'sinch'
   providerMessageId?: string;
-  deliveryStatus: 'queued' | 'sent' | 'delivered' | 'failed';
+  deliveryStatus: SOSDeliveryStatus;
   retryCount: number;
   errorMessage?: string;
   sentAt: Timestamp;
   deliveredAt?: Timestamp;
+  acknowledgedAt?: Timestamp;
 }
 
 // ==========================================
@@ -442,6 +469,68 @@ export interface NotificationDoc {
   body: string;
   dataPayload?: Record<string, string>;
   isRead: boolean;
+  createdAt: Timestamp;
+}
+
+// ==========================================
+// 12. USER SETTINGS
+// ==========================================
+export interface UserSettingsDoc {
+  id: string; // userId
+  userId: string;
+  privacy: PrivacySettings;
+  notifications: NotificationPreferences;
+  preferredLanguage: SupportedLanguage;
+  nightModeEnabled: boolean;
+  autoEscalateMissedCheckins: boolean;
+  updatedAt: Timestamp;
+}
+
+// ==========================================
+// 13. CONSENT & ETHICAL GOVERNANCE
+// ==========================================
+export interface ConsentRecordDoc {
+  id: string; // `${userId}_${consentType}`
+  userId: string;
+  consentType: 'pilot_participation' | 'location_sharing' | 'telemetry_analytics' | 'emergency_dispatch';
+  version: string;
+  hasConsented: boolean;
+  ipAddress?: string;
+  userAgent?: string;
+  consentedAt: Timestamp;
+  revokedAt?: Timestamp;
+}
+
+// ==========================================
+// 14. DURABLE ACCOUNT DELETION WORKFLOW
+// ==========================================
+export type DeletionJobStatus = 'pending' | 'processing' | 'completed' | 'failed' | 'cancelled';
+
+export interface DeletionJobDoc {
+  id: string;
+  userId: string;
+  status: DeletionJobStatus;
+  requestedAt: Timestamp;
+  scheduledFor: Timestamp;
+  completedAt?: Timestamp;
+  retryCount: number;
+  maxRetries: number;
+  purgedCollections: string[];
+  purgedStorageFilesCount: number;
+  errorMessage?: string;
+  retainedAuditLogsOnly: boolean;
+}
+
+// ==========================================
+// 15. OPERATIONAL ALERT FEEDBACK (GENUINE METRICS)
+// ==========================================
+export interface AlertFeedbackDoc {
+  id: string;
+  alertId: string;
+  userId: string;
+  feedbackType: 'helpful' | 'unnecessary' | 'false_alarm' | 'missed_obstacle';
+  comments?: string;
+  pilotAreaKey?: string;
   createdAt: Timestamp;
 }
 

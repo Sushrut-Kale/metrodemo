@@ -134,6 +134,37 @@ describe('TASK 2: FIREBASE SECURITY RULES VERIFICATION', () => {
       });
       expect(allowed).toBe(false);
     });
+
+    it('should reject moderator from reading other user raw safetySessions', () => {
+      const allowed = evaluateFirestoreRule('safetySessions', 'read', 'mod_user', {
+        userId: 'victim_user',
+        authorizedContactIds: ['guardian_1'],
+      });
+      expect(allowed).toBe(false);
+    });
+
+    it('should reject moderator from reading other user locationUpdates', () => {
+      const allowed = evaluateFirestoreRule('locationUpdates', 'read', 'mod_user', {
+        userId: 'victim_user',
+        authorizedContactIds: ['guardian_1'],
+      });
+      expect(allowed).toBe(false);
+    });
+
+    it('should reject moderator from reading other user trustedContacts', () => {
+      const allowed = evaluateFirestoreRule('trustedContacts', 'read', 'mod_user', {
+        userId: 'victim_user',
+      });
+      expect(allowed).toBe(false);
+    });
+
+    it('should permit authorized contact to read active safetySession', () => {
+      const allowed = evaluateFirestoreRule('safetySessions', 'read', 'guardian_1', {
+        userId: 'user_1',
+        authorizedContactIds: ['guardian_1'],
+      });
+      expect(allowed).toBe(true);
+    });
   });
 
   describe('Storage Security Rules Invariants', () => {
