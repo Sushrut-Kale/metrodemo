@@ -9,6 +9,7 @@ import { communityRoutes } from './modules/community/community.routes';
 import { messagingRoutes } from './modules/messaging/messaging.routes';
 import { emergencyRoutes } from './modules/emergency/emergency.routes';
 import { mapsRoutes } from './modules/maps/maps.routes';
+import { aiRoutes } from './modules/ai/ai.routes';
 import { successResponse } from './utils/response';
 import { NotFoundError } from './utils/errors';
 import { logger } from './utils/logger';
@@ -62,6 +63,7 @@ apiV1Router.use('/', communityRoutes);
 apiV1Router.use('/', messagingRoutes);
 apiV1Router.use('/', emergencyRoutes);
 apiV1Router.use('/', mapsRoutes);
+apiV1Router.use('/', aiRoutes);
 
 // Base route for v1
 app.use('/api/v1', apiV1Router);
