@@ -4,6 +4,9 @@ import helmet from 'helmet';
 import { env } from './config/environment';
 import { errorHandler } from './middleware/error.middleware';
 import { authRoutes } from './modules/auth/auth.routes';
+import { contactsRoutes } from './modules/contacts/contacts.routes';
+import { communityRoutes } from './modules/community/community.routes';
+import { messagingRoutes } from './modules/messaging/messaging.routes';
 import { successResponse } from './utils/response';
 import { NotFoundError } from './utils/errors';
 import { logger } from './utils/logger';
@@ -50,8 +53,11 @@ app.get('/health', (req: Request, res: Response) => {
 // API v1 Routers
 const apiV1Router = express.Router();
 
-// Mount Auth & User module
+// Mount modules
 apiV1Router.use('/users', authRoutes);
+apiV1Router.use('/', contactsRoutes);
+apiV1Router.use('/', communityRoutes);
+apiV1Router.use('/', messagingRoutes);
 
 // Base route for v1
 app.use('/api/v1', apiV1Router);
