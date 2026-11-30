@@ -368,7 +368,7 @@ describe('NIRBHAYA Phase 12 — Independent 500-Request SOS Stress & Failure Aud
 
       expect(res.status).toBe(200);
       expect(res.body.data.status).toBe('cancelled');
-      expect(res.body.data.cancellationReason).toContain('Safe test cancellation');
+      expect(res.body.data.notes).toContain('Safe test cancellation');
       cancelled++;
     }
 
