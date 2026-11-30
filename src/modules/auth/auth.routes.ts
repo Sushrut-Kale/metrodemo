@@ -13,6 +13,7 @@ router.post('/profile', standardRateLimiter, (req, res, next) => authController.
 router.get('/me', (req, res, next) => authController.getMe(req, res, next));
 router.patch('/me', standardRateLimiter, (req, res, next) => authController.updateMe(req, res, next));
 router.delete('/me', (req, res, next) => authController.deleteMe(req, res, next));
+router.get('/me/deletion-status', (req, res, next) => authController.getErasureStatus(req, res, next));
 
 // Moderation & safety actions
 router.post('/block', standardRateLimiter, (req, res, next) => authController.blockUser(req, res, next));

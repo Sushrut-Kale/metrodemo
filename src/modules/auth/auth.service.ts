@@ -182,39 +182,32 @@ export class AuthService {
   }
 
   /**
-   * Soft-delete user profile and revoke Firebase Auth tokens
+   * Complete physical data erasure and account deletion workflow (48-hour SLA)
    */
-  async deleteUserAccount(userId: string): Promise<void> {
+  async deleteUserAccount(userId: string, reason?: string): Promise<{ jobId: string; status: string; scheduledFor: Date }> {
     const userDocRef = this.usersCollection.doc(userId);
     const existing = await userDocRef.get();
     if (!existing.exists) {
       throw new NotFoundError('User profile not found', 'USER_NOT_FOUND');
     }
 
-    const now = Timestamp.now();
-    await userDocRef.update({
-      accountStatus: 'deleted',
-      updatedAt: now,
-    });
+    const { dataErasureService } = await import('../../services/dataErasure.service');
+    const job = await dataErasureService.requestAccountDeletion(userId, reason);
 
-    // Disable in Firebase Auth
-    try {
-      await auth.updateUser(userId, { disabled: true });
-      await auth.revokeRefreshTokens(userId);
-    } catch (authErr) {
-      logger.warn(`Could not disable Firebase Auth user ${userId}`, undefined, authErr as Error);
-    }
+    logger.info(`Durable user data erasure job scheduled for uid: ${userId} (Job: ${job.id})`);
+    return {
+      jobId: job.id,
+      status: job.status,
+      scheduledFor: job.scheduledFor.toDate(),
+    };
+  }
 
-    // Audit log
-    await this.auditLogsCollection.add({
-      actorId: userId,
-      action: 'USER_ACCOUNT_DELETED',
-      resourceType: 'users',
-      resourceId: userId,
-      timestamp: now,
-    });
-
-    logger.info(`User account deleted for uid: ${userId}`);
+  /**
+   * Retrieves data erasure job status
+   */
+  async getErasureStatus(userId: string) {
+    const { dataErasureService } = await import('../../services/dataErasure.service');
+    return await dataErasureService.getDeletionStatus(userId);
   }
 
   /**

@@ -64,8 +64,21 @@ export class AuthController {
         throw new UnauthorizedError('Authentication required');
       }
 
-      await authService.deleteUserAccount(req.user.uid);
-      successResponse(res, null, 200, 'Account successfully deleted');
+      const result = await authService.deleteUserAccount(req.user.uid, req.body?.reason);
+      successResponse(res, result, 200, 'Account data erasure scheduled successfully');
+    } catch (error) {
+      next(error);
+    }
+  }
+
+  async getErasureStatus(req: AuthenticatedRequest, res: Response, next: NextFunction): Promise<void> {
+    try {
+      if (!req.user) {
+        throw new UnauthorizedError('Authentication required');
+      }
+
+      const status = await authService.getErasureStatus(req.user.uid);
+      successResponse(res, status, 200, 'Data erasure job status retrieved');
     } catch (error) {
       next(error);
     }
