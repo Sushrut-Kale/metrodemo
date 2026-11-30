@@ -1,0 +1,531 @@
+import { Timestamp, GeoPoint } from 'firebase-admin/firestore';
+import { v4 as uuidv4 } from 'uuid';
+import { db } from '../../config/firebase';
+import {
+  SafetySessionDoc,
+  EmergencyAlertDoc,
+  LocationSnapshot,
+  TrustedContactDoc,
+  LocationUpdateDoc,
+  SafetyHeartbeatDoc,
+  AuditLogDoc,
+} from '../../types/firestore.types';
+import { UserProfile } from '../../types/user.types';
+import { notificationService } from '../../services/notification.service';
+import { NotFoundError, ForbiddenError, BadRequestError, ConflictError } from '../../utils/errors';
+import { logger } from '../../utils/logger';
+
+export class EmergencyService {
+  private sessionsCol = db.collection('safetySessions');
+  private alertsCol = db.collection('emergencyAlerts');
+  private contactsCol = db.collection('trustedContacts');
+  private circlesCol = db.collection('trustedCircles');
+  private locationUpdatesCol = db.collection('locationUpdates');
+  private heartbeatsCol = db.collection('safetyHeartbeats');
+  private usersCol = db.collection('users');
+  private auditLogsCol = db.collection('auditLogs');
+
+  /**
+   * Start a new safety session
+   */
+  async startSafetySession(
+    userId: string,
+    dto: {
+      destinationName?: string;
+      destinationLatitude?: number;
+      destinationLongitude?: number;
+      expectedDurationMinutes: number;
+      activeCircles: string[];
+      initialLocation?: {
+        latitude: number;
+        longitude: number;
+        accuracyMeters: number;
+        batteryLevelPercent?: number;
+        connectivity: 'wifi' | 'cellular' | 'offline' | 'unknown';
+      };
+    }
+  ): Promise<SafetySessionDoc> {
+    // Check if user already has an active session
+    const activeQuery = await this.sessionsCol
+      .where('userId', '==', userId)
+      .where('status', '==', 'active')
+      .limit(1)
+      .get();
+
+    if (!activeQuery.empty) {
+      throw new ConflictError('A safety session is already active', 'ACTIVE_SESSION_EXISTS');
+    }
+
+    const sessionRef = this.sessionsCol.doc();
+    const now = Timestamp.now();
+    const deadlineMs = Date.now() + dto.expectedDurationMinutes * 60 * 1000;
+    const scheduledDeadline = Timestamp.fromMillis(deadlineMs);
+
+    // Resolve authorized contacts from active circles
+    const contactsSnap = await this.contactsCol.where('userId', '==', userId).get();
+    const allContacts = contactsSnap.docs.map((doc) => doc.data() as TrustedContactDoc);
+
+    const authorizedContactIds = allContacts
+      .filter((contact) => {
+        if (contact.isPrimaryEmergencyContact) return true;
+        if (dto.activeCircles.length === 0) return true;
+        return contact.circleIds.some((cid) => dto.activeCircles.includes(cid));
+      })
+      .map((c) => c.id);
+
+    let lastKnownLocation: LocationSnapshot | undefined;
+    if (dto.initialLocation) {
+      lastKnownLocation = {
+        coordinates: new GeoPoint(dto.initialLocation.latitude, dto.initialLocation.longitude),
+        accuracyMeters: dto.initialLocation.accuracyMeters,
+        batteryLevelPercent: dto.initialLocation.batteryLevelPercent,
+        connectivity: dto.initialLocation.connectivity,
+        timestamp: now,
+      };
+    }
+
+    const session: SafetySessionDoc = {
+      id: sessionRef.id,
+      userId,
+      status: 'active',
+      destinationName: dto.destinationName,
+      destinationCoordinates:
+        dto.destinationLatitude && dto.destinationLongitude
+          ? new GeoPoint(dto.destinationLatitude, dto.destinationLongitude)
+          : undefined,
+      expectedDurationMinutes: dto.expectedDurationMinutes,
+      scheduledCheckinDeadline: scheduledDeadline,
+      lastHeartbeatAt: now,
+      lastKnownLocation,
+      severityLevel: 'green',
+      activeCircles: dto.activeCircles,
+      authorizedContactIds,
+      sharingToken: uuidv4(), // Token for live sharing view
+      startedAt: now,
+    };
+
+    const batch = db.batch();
+    batch.set(sessionRef, session);
+
+    if (lastKnownLocation) {
+      const updateRef = this.locationUpdatesCol.doc();
+      const locUpdate: LocationUpdateDoc = {
+        id: updateRef.id,
+        sessionId: sessionRef.id,
+        userId,
+        coordinates: lastKnownLocation.coordinates,
+        accuracyMeters: lastKnownLocation.accuracyMeters,
+        batteryLevelPercent: lastKnownLocation.batteryLevelPercent,
+        connectivity: lastKnownLocation.connectivity,
+        timestamp: now,
+      };
+      batch.set(updateRef, locUpdate);
+    }
+
+    await batch.commit();
+    logger.info(`Safety session started: ${sessionRef.id} for user ${userId}`);
+    return session;
+  }
+
+  /**
+   * Receive GPS Heartbeat & Location update from mobile device
+   */
+  async recordHeartbeat(
+    userId: string,
+    sessionId: string,
+    dto: {
+      latitude: number;
+      longitude: number;
+      accuracyMeters: number;
+      speedKmh?: number;
+      headingDegrees?: number;
+      batteryLevelPercent?: number;
+      isDeviceCharging?: boolean;
+      connectivity: 'wifi' | 'cellular' | 'offline' | 'unknown';
+    }
+  ): Promise<{ status: string; scheduledDeadline: Timestamp }> {
+    const sessionRef = this.sessionsCol.doc(sessionId);
+    const sessionSnap = await sessionRef.get();
+
+    if (!sessionSnap.exists) {
+      throw new NotFoundError('Safety session not found', 'SESSION_NOT_FOUND');
+    }
+
+    const sessionData = sessionSnap.data() as SafetySessionDoc;
+    if (sessionData.userId !== userId) {
+      throw new ForbiddenError('Not authorized for this safety session', 'SESSION_FORBIDDEN');
+    }
+
+    if (sessionData.status !== 'active') {
+      throw new BadRequestError(`Cannot send heartbeat for session in status: ${sessionData.status}`, 'SESSION_NOT_ACTIVE');
+    }
+
+    const now = Timestamp.now();
+    const snapshot: LocationSnapshot = {
+      coordinates: new GeoPoint(dto.latitude, dto.longitude),
+      accuracyMeters: dto.accuracyMeters,
+      speedKmh: dto.speedKmh,
+      headingDegrees: dto.headingDegrees,
+      batteryLevelPercent: dto.batteryLevelPercent,
+      isDeviceCharging: dto.isDeviceCharging,
+      connectivity: dto.connectivity,
+      timestamp: now,
+    };
+
+    const batch = db.batch();
+
+    // 1. Update session state
+    batch.update(sessionRef, {
+      lastHeartbeatAt: now,
+      lastKnownLocation: snapshot,
+    });
+
+    // 2. Append to location updates history
+    const updateRef = this.locationUpdatesCol.doc();
+    batch.set(updateRef, {
+      id: updateRef.id,
+      sessionId,
+      userId,
+      coordinates: snapshot.coordinates,
+      accuracyMeters: snapshot.accuracyMeters,
+      speedKmh: snapshot.speedKmh,
+      headingDegrees: snapshot.headingDegrees,
+      batteryLevelPercent: snapshot.batteryLevelPercent,
+      connectivity: snapshot.connectivity,
+      timestamp: now,
+    });
+
+    // 3. Record heartbeat
+    const hbRef = this.heartbeatsCol.doc();
+    batch.set(hbRef, {
+      id: hbRef.id,
+      sessionId,
+      userId,
+      clientTimestamp: now,
+      serverTimestamp: now,
+      batteryLevel: dto.batteryLevelPercent,
+      connectivity: dto.connectivity,
+      locationSnapshot: snapshot,
+    });
+
+    await batch.commit();
+    return {
+      status: 'heartbeat_received',
+      scheduledDeadline: sessionData.scheduledCheckinDeadline,
+    };
+  }
+
+  /**
+   * User check-in (confirms safety or extends journey duration)
+   */
+  async checkin(
+    userId: string,
+    sessionId: string,
+    dto: {
+      status: 'ok' | 'extend_journey';
+      extensionMinutes?: number;
+    }
+  ): Promise<SafetySessionDoc> {
+    const sessionRef = this.sessionsCol.doc(sessionId);
+    const sessionSnap = await sessionRef.get();
+
+    if (!sessionSnap.exists) {
+      throw new NotFoundError('Safety session not found', 'SESSION_NOT_FOUND');
+    }
+
+    const sessionData = sessionSnap.data() as SafetySessionDoc;
+    if (sessionData.userId !== userId) {
+      throw new ForbiddenError('Not authorized for this safety session', 'SESSION_FORBIDDEN');
+    }
+
+    const now = Timestamp.now();
+    let updatedDeadline = sessionData.scheduledCheckinDeadline;
+
+    if (dto.status === 'extend_journey' && dto.extensionMinutes) {
+      const newDeadlineMs = Date.now() + dto.extensionMinutes * 60 * 1000;
+      updatedDeadline = Timestamp.fromMillis(newDeadlineMs);
+    } else {
+      // Advance deadline by default expected duration window
+      const newDeadlineMs = Date.now() + sessionData.expectedDurationMinutes * 60 * 1000;
+      updatedDeadline = Timestamp.fromMillis(newDeadlineMs);
+    }
+
+    await sessionRef.update({
+      scheduledCheckinDeadline: updatedDeadline,
+      severityLevel: 'green',
+      lastHeartbeatAt: now,
+    });
+
+    logger.info(`Check-in recorded for session: ${sessionId}`);
+    const updatedSnap = await sessionRef.get();
+    return updatedSnap.data() as SafetySessionDoc;
+  }
+
+  /**
+   * End safety session & permanently revoke public location-sharing token
+   */
+  async endSafetySession(
+    userId: string,
+    sessionId: string,
+    reason: 'arrived_safely' | 'user_ended' | 'escalated_to_sos' | 'timeout'
+  ): Promise<void> {
+    const sessionRef = this.sessionsCol.doc(sessionId);
+    const sessionSnap = await sessionRef.get();
+
+    if (!sessionSnap.exists) {
+      throw new NotFoundError('Safety session not found', 'SESSION_NOT_FOUND');
+    }
+
+    const sessionData = sessionSnap.data() as SafetySessionDoc;
+    if (sessionData.userId !== userId) {
+      throw new ForbiddenError('Not authorized for this safety session', 'SESSION_FORBIDDEN');
+    }
+
+    const now = Timestamp.now();
+
+    await sessionRef.update({
+      status: 'completed',
+      endedAt: now,
+      endedReason: reason,
+      sharingToken: 'REVOKED', // Immediate revocation prevents any lingering location tracking
+    });
+
+    logger.info(`Safety session ${sessionId} ended with reason: ${reason}`);
+  }
+
+  /**
+   * Deterministic Emergency SOS Dispatch Engine
+   * Uses idempotency key to prevent accidental duplicate dispatches
+   */
+  async triggerSOS(
+    userId: string,
+    dto: {
+      severity: 'amber' | 'red';
+      triggerSource: 'manual_button' | 'volume_key' | 'missed_checkin_timeout' | 'fall_detected';
+      idempotencyKey: string;
+      sessionId?: string;
+      location?: {
+        latitude: number;
+        longitude: number;
+        accuracyMeters: number;
+        batteryLevelPercent?: number;
+        connectivity: 'wifi' | 'cellular' | 'offline' | 'unknown';
+      };
+      notes?: string;
+    }
+  ): Promise<EmergencyAlertDoc> {
+    // 1. Check idempotency key within existing alerts
+    const existingAlertQuery = await this.alertsCol
+      .where('userId', '==', userId)
+      .where('idempotencyKey', '==', dto.idempotencyKey)
+      .limit(1)
+      .get();
+
+    if (!existingAlertQuery.empty) {
+      logger.warn(`Idempotent SOS duplicate suppressed for key: ${dto.idempotencyKey}`);
+      return existingAlertQuery.docs[0].data() as EmergencyAlertDoc;
+    }
+
+    const now = Timestamp.now();
+    const alertRef = this.alertsCol.doc();
+
+    // 2. Fetch User Profile to get name and privacy settings
+    const userSnap = await this.usersCol.doc(userId).get();
+    const userData = userSnap.data() as UserProfile;
+    const userName = userData?.fullName || 'NIRBHAYA User';
+
+    // 3. Resolve Last Known Location
+    let locationSnapshot: LocationSnapshot | undefined;
+    if (dto.location) {
+      locationSnapshot = {
+        coordinates: new GeoPoint(dto.location.latitude, dto.location.longitude),
+        accuracyMeters: dto.location.accuracyMeters,
+        batteryLevelPercent: dto.location.batteryLevelPercent,
+        connectivity: dto.location.connectivity,
+        timestamp: now,
+      };
+    } else if (dto.sessionId) {
+      const sessionDoc = await this.sessionsCol.doc(dto.sessionId).get();
+      if (sessionDoc.exists) {
+        locationSnapshot = sessionDoc.data()?.lastKnownLocation;
+      }
+    }
+
+    // 4. Resolve Authorised Contacts for this Emergency Severity
+    const contactsSnap = await this.contactsCol.where('userId', '==', userId).get();
+    const contacts = contactsSnap.docs.map((d) => d.data() as TrustedContactDoc);
+
+    const targetContacts = contacts.filter((c) => {
+      if (dto.severity === 'red') {
+        return c.canReceiveSOS && c.canViewLocationOnRed;
+      } else {
+        // Amber severity
+        return c.isPrimaryEmergencyContact || c.canViewLocationOnAmber;
+      }
+    });
+
+    const notifiedContactsList: EmergencyAlertDoc['notifiedContacts'] = [];
+
+    // 5. Build emergency message with location accuracy & fallback
+    const locAccuracyText = locationSnapshot
+      ? `Accuracy: ±${locationSnapshot.accuracyMeters}m at ${new Date().toLocaleTimeString()}`
+      : 'Last known GPS unavailable';
+
+    const emergencyText =
+      dto.severity === 'red'
+        ? `[EMERGENCY SOS] ${userName} has activated an urgent safety SOS alert. ${locAccuracyText}. Please check immediately!`
+        : `[NIRBHAYA ALERT] ${userName} missed a safety check-in. ${locAccuracyText}.`;
+
+    // 6. Dispatch notifications to all eligible contacts
+    for (const contact of targetContacts) {
+      // Send push notification if contact has registered NIRBHAYA account
+      if (contact.contactUserId) {
+        await notificationService.sendPushNotification({
+          recipientUserId: contact.contactUserId,
+          title: dto.severity === 'red' ? 'EMERGENCY SOS ALERT' : 'SAFETY CHECK-IN ALERT',
+          body: emergencyText,
+          category: 'emergency_sos',
+          isUrgent: true,
+          data: {
+            alertId: alertRef.id,
+            severity: dto.severity,
+            senderUserId: userId,
+          },
+        });
+      }
+
+      // Dispatch emergency SMS as fallback/direct channel
+      await notificationService.sendEmergencySMS(
+        contact.phoneNumber,
+        emergencyText,
+        alertRef.id,
+        contact.id
+      );
+
+      notifiedContactsList.push({
+        contactId: contact.id,
+        name: contact.name,
+        phoneNumber: contact.phoneNumber,
+        channel: 'sms',
+        deliveryStatus: 'sent',
+      });
+    }
+
+    const alertDoc: EmergencyAlertDoc = {
+      id: alertRef.id,
+      userId,
+      sessionId: dto.sessionId,
+      severity: dto.severity,
+      triggerSource: dto.triggerSource,
+      status: 'active',
+      idempotencyKey: dto.idempotencyKey,
+      lastKnownLocation: locationSnapshot,
+      notifiedContacts: notifiedContactsList,
+      officialEmergencyServicesPresented: true, // Emergency numbers 112 / 181 presented in app
+      policeStationDispatched: false, // Strict requirement: NEVER claim police dispatched without verified live bridge
+      notes: dto.notes,
+      createdAt: now,
+    };
+
+    const batch = db.batch();
+    batch.set(alertRef, alertDoc);
+
+    // If an active session exists, escalate its severity
+    if (dto.sessionId) {
+      batch.update(this.sessionsCol.doc(dto.sessionId), {
+        severityLevel: dto.severity,
+      });
+    }
+
+    // Record audit log
+    const auditRef = this.auditLogsCol.doc();
+    const auditLog: AuditLogDoc = {
+      id: auditRef.id,
+      actorId: userId,
+      action: `EMERGENCY_SOS_${dto.severity.toUpperCase()}`,
+      resourceType: 'emergencyAlerts',
+      resourceId: alertRef.id,
+      details: {
+        triggerSource: dto.triggerSource,
+        contactsNotifiedCount: notifiedContactsList.length,
+      },
+      timestamp: now,
+    };
+    batch.set(auditRef, auditLog);
+
+    await batch.commit();
+    logger.warn(`EMERGENCY SOS DISPATCHED: ${alertRef.id} for user ${userId} (${dto.severity})`);
+    return alertDoc;
+  }
+
+  /**
+   * Contact acknowledges receiving the alert
+   */
+  async acknowledgeAlert(alertId: string, contactId: string, notes?: string): Promise<EmergencyAlertDoc> {
+    const alertRef = this.alertsCol.doc(alertId);
+    const alertSnap = await alertRef.get();
+
+    if (!alertSnap.exists) {
+      throw new NotFoundError('Emergency alert not found', 'ALERT_NOT_FOUND');
+    }
+
+    const alertData = alertSnap.data() as EmergencyAlertDoc;
+    const now = Timestamp.now();
+
+    const updatedContacts = alertData.notifiedContacts.map((c) => {
+      if (c.contactId === contactId) {
+        return {
+          ...c,
+          deliveryStatus: 'delivered' as const,
+          acknowledgedAt: now,
+        };
+      }
+      return c;
+    });
+
+    await alertRef.update({
+      notifiedContacts: updatedContacts,
+      status: 'acknowledged',
+    });
+
+    // Notify user who triggered the alert that their contact acknowledged
+    await notificationService.sendPushNotification({
+      recipientUserId: alertData.userId,
+      title: 'Alert Acknowledged',
+      body: 'One of your emergency contacts has acknowledged your alert.',
+      category: 'contact_acknowledgement',
+      isUrgent: true,
+      data: { alertId, contactId },
+    });
+
+    logger.info(`Alert ${alertId} acknowledged by contact ${contactId}`);
+    const updated = await alertRef.get();
+    return updated.data() as EmergencyAlertDoc;
+  }
+
+  /**
+   * Retrieve SOS details by ID
+   */
+  async getAlertById(alertId: string, requestingUserId: string): Promise<EmergencyAlertDoc> {
+    const alertRef = this.alertsCol.doc(alertId);
+    const alertSnap = await alertRef.get();
+
+    if (!alertSnap.exists) {
+      throw new NotFoundError('Emergency alert not found', 'ALERT_NOT_FOUND');
+    }
+
+    const alertData = alertSnap.data() as EmergencyAlertDoc;
+
+    // Check authorization: Owner or notified contact
+    if (alertData.userId !== requestingUserId) {
+      const isNotified = alertData.notifiedContacts.some((c) => c.contactId === requestingUserId);
+      if (!isNotified) {
+        throw new ForbiddenError('Not authorized to view this emergency alert', 'ALERT_FORBIDDEN');
+      }
+    }
+
+    return alertData;
+  }
+}
+
+export const emergencyService = new EmergencyService();

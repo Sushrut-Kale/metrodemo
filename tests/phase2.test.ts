@@ -55,7 +55,10 @@ jest.mock('../src/config/firebase', () => {
     };
   };
 
-  const createQuery = (collectionName: string, filters: Array<{ field: string; op: string; val: any }> = []) => {
+  const createQuery = (
+    collectionName: string,
+    filters: Array<{ field: string; op: string; val: any }> = []
+  ): any => {
     return {
       where: jest.fn((field: string, op: string, val: any) => {
         return createQuery(collectionName, [...filters, { field, op, val }]);
