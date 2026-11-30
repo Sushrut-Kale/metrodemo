@@ -79,5 +79,7 @@ export interface UpdateUserProfileDto {
   profileImage?: string;
   preferredLanguage?: SupportedLanguage;
   privacySettings?: Partial<PrivacySettings>;
-  notificationPreferences?: Partial<NotificationPreferences>;
+  notificationPreferences?: Partial<Omit<NotificationPreferences, 'channels'>> & {
+    channels?: Partial<NotificationPreferences['channels']>;
+  };
 }
