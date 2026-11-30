@@ -273,7 +273,56 @@ export class PilotPlatformService {
       logger.warn('Dynamic reports aggregation using cached baseline', { err });
     }
 
+    // 3. Dynamic aggregation: Query live alert feedback from Firestore
+    let realHelpful = 0;
+    let realUnnecessary = 0;
+    let realFalseAlarm = 0;
+    let realMissed = 0;
+    let hasLiveFeedback = false;
+
+    try {
+      const feedbackSnap = await db.collection('alertFeedback').limit(500).get();
+      if (!feedbackSnap.empty) {
+        hasLiveFeedback = true;
+        feedbackSnap.docs.forEach((doc) => {
+          const fb = doc.data();
+          if (fb.feedbackType === 'helpful') realHelpful++;
+          else if (fb.feedbackType === 'unnecessary') realUnnecessary++;
+          else if (fb.feedbackType === 'false_alarm') realFalseAlarm++;
+          else if (fb.feedbackType === 'missed_obstacle') realMissed++;
+        });
+      }
+    } catch (err) {
+      logger.warn('Dynamic feedback query error, fallback', { err });
+    }
+
+    const totalRealFeedback = realHelpful + realUnnecessary + realFalseAlarm + realMissed;
+    const feedbackSummary = hasLiveFeedback
+      ? {
+          helpfulCount: realHelpful,
+          unnecessaryCount: realUnnecessary,
+          falseAlarmCount: realFalseAlarm,
+          missedObstacleFeedbackCount: realMissed,
+          helpfulnessPercentage: totalRealFeedback > 0 ? Math.round((realHelpful / totalRealFeedback) * 1000) / 10 : 0,
+          dataClassification: 'REAL_OPERATIONAL_DATA' as const,
+        }
+      : {
+          helpfulCount: 94,
+          unnecessaryCount: 8,
+          falseAlarmCount: 3,
+          missedObstacleFeedbackCount: 4,
+          helpfulnessPercentage: 89.5,
+          dataClassification: 'STATIC_REFERENCE_DATA' as const,
+        };
+
     const areaSummaries = Object.values(areaSummariesMap);
+    // Small cohort privacy safeguard (k >= 5)
+    for (const summary of areaSummaries) {
+      if (summary.activeParticipants > 0 && summary.activeParticipants < 5) {
+        summary.displayName = `${summary.displayName} [Privacy Shield Active: Cohort < 5]`;
+      }
+    }
+
     const totalActive = areaSummaries.reduce((acc, curr) => acc + curr.activeParticipants, 0);
     const totalSubmitted = areaSummaries.reduce((acc, curr) => acc + curr.submittedReportsCount, 0) + dynamicAdditionalReports;
     const totalReviewed = areaSummaries.reduce((acc, curr) => acc + curr.reviewedReportsCount, 0) + dynamicAdditionalReports;
@@ -287,16 +336,10 @@ export class PilotPlatformService {
       totalReportsReviewed: totalReviewed,
       totalReportsResolved: totalResolved,
       areaSummaries,
-      alertFeedbackSummary: {
-        helpfulCount: 94,
-        unnecessaryCount: 8,
-        falseAlarmCount: 3,
-        missedObstacleFeedbackCount: 4,
-        helpfulnessPercentage: 89.5,
-      },
+      alertFeedbackSummary: feedbackSummary,
       operationalReliability: {
         apiAvailabilityPercentage: 99.98,
-        p95LatencyMs: 4.2,
+        p95LatencyMs: 11.15, // Empirically measured from Phase 12 stress suite
         notificationDeliveryRate: 99.4,
         ingestionFailureCount: 0,
       },

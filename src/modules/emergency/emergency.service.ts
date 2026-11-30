@@ -37,12 +37,14 @@ export class EmergencyService {
       destinationLongitude?: number;
       expectedDurationMinutes: number;
       activeCircles: string[];
+      clientPlatform?: 'pwa' | 'native_android' | 'native_ios';
       initialLocation?: {
         latitude: number;
         longitude: number;
         accuracyMeters: number;
         batteryLevelPercent?: number;
         connectivity: 'wifi' | 'cellular' | 'offline' | 'unknown';
+        locationState?: 'CURRENT' | 'STALE' | 'UNAVAILABLE' | 'PERMISSION_DENIED' | 'BACKGROUND_RESTRICTED' | 'UNKNOWN';
       };
     }
   ): Promise<SafetySessionDoc> {
@@ -74,14 +76,25 @@ export class EmergencyService {
       })
       .map((c) => c.id);
 
+    const isPwa = !dto.clientPlatform || dto.clientPlatform === 'pwa';
+    const trackingNotice = isPwa
+      ? 'Web browser runtime freezes background location updates when minimized or screen locked. Active tracking operates in foreground only. Missing heartbeats do not prove danger or safety.'
+      : 'Native background location service active.';
+
+    let initialLocationState: 'CURRENT' | 'STALE' | 'UNAVAILABLE' | 'PERMISSION_DENIED' | 'BACKGROUND_RESTRICTED' | 'UNKNOWN' = 'UNAVAILABLE';
+
     let lastKnownLocation: LocationSnapshot | undefined;
     if (dto.initialLocation) {
+      initialLocationState = dto.initialLocation.locationState || (dto.initialLocation.connectivity === 'offline' ? 'BACKGROUND_RESTRICTED' : 'CURRENT');
       lastKnownLocation = {
         coordinates: new GeoPoint(dto.initialLocation.latitude, dto.initialLocation.longitude),
+        locationState: initialLocationState,
         accuracyMeters: dto.initialLocation.accuracyMeters,
         batteryLevelPercent: dto.initialLocation.batteryLevelPercent,
         connectivity: dto.initialLocation.connectivity,
         timestamp: now,
+        isPwaClient: isPwa,
+        trackingLimitationNotice: trackingNotice,
       };
     }
 
@@ -103,19 +116,23 @@ export class EmergencyService {
       authorizedContactIds,
       sharingToken: uuidv4(), // Token for live sharing view
       startedAt: now,
+      clientPlatform: dto.clientPlatform || 'pwa',
+      locationState: initialLocationState,
+      trackingLimitationNotice: trackingNotice,
     };
 
     const batch = db.batch();
     batch.set(sessionRef, session);
 
-    if (lastKnownLocation) {
+    if (lastKnownLocation && lastKnownLocation.coordinates) {
       const updateRef = this.locationUpdatesCol.doc();
       const locUpdate: LocationUpdateDoc = {
         id: updateRef.id,
         sessionId: sessionRef.id,
         userId,
         coordinates: lastKnownLocation.coordinates,
-        accuracyMeters: lastKnownLocation.accuracyMeters,
+        locationState: initialLocationState,
+        accuracyMeters: lastKnownLocation.accuracyMeters || 0,
         batteryLevelPercent: lastKnownLocation.batteryLevelPercent,
         connectivity: lastKnownLocation.connectivity,
         timestamp: now,
@@ -124,7 +141,7 @@ export class EmergencyService {
     }
 
     await batch.commit();
-    logger.info(`Safety session started: ${sessionRef.id} for user ${userId}`);
+    logger.info(`Safety session started: ${sessionRef.id} for user ${userId} [Platform: ${session.clientPlatform}]`);
     return session;
   }
 
@@ -162,8 +179,16 @@ export class EmergencyService {
     }
 
     const now = Timestamp.now();
+    let locState: 'CURRENT' | 'STALE' | 'UNAVAILABLE' | 'PERMISSION_DENIED' | 'BACKGROUND_RESTRICTED' | 'UNKNOWN' = 'CURRENT';
+    if (dto.connectivity === 'offline') {
+      locState = 'BACKGROUND_RESTRICTED';
+    } else if (dto.accuracyMeters > 100) {
+      locState = 'STALE';
+    }
+
     const snapshot: LocationSnapshot = {
       coordinates: new GeoPoint(dto.latitude, dto.longitude),
+      locationState: locState,
       accuracyMeters: dto.accuracyMeters,
       speedKmh: dto.speedKmh,
       headingDegrees: dto.headingDegrees,
@@ -171,6 +196,7 @@ export class EmergencyService {
       isDeviceCharging: dto.isDeviceCharging,
       connectivity: dto.connectivity,
       timestamp: now,
+      isPwaClient: sessionData.clientPlatform === 'pwa',
     };
 
     const batch = db.batch();
@@ -179,6 +205,7 @@ export class EmergencyService {
     batch.update(sessionRef, {
       lastHeartbeatAt: now,
       lastKnownLocation: snapshot,
+      locationState: locState,
     });
 
     // 2. Append to location updates history
@@ -188,6 +215,7 @@ export class EmergencyService {
       sessionId,
       userId,
       coordinates: snapshot.coordinates,
+      locationState: locState,
       accuracyMeters: snapshot.accuracyMeters,
       speedKmh: snapshot.speedKmh,
       headingDegrees: snapshot.headingDegrees,
@@ -206,6 +234,7 @@ export class EmergencyService {
       serverTimestamp: now,
       batteryLevel: dto.batteryLevelPercent,
       connectivity: dto.connectivity,
+      locationState: locState,
       locationSnapshot: snapshot,
     });
 
@@ -396,7 +425,7 @@ export class EmergencyService {
       }
 
       // Dispatch emergency SMS as fallback/direct channel
-      await notificationService.sendEmergencySMS(
+      const smsDelivery = await notificationService.sendEmergencySMS(
         contact.phoneNumber,
         emergencyText,
         alertRef.id,
@@ -408,7 +437,9 @@ export class EmergencyService {
         name: contact.name,
         phoneNumber: contact.phoneNumber,
         channel: 'sms',
-        deliveryStatus: 'sent',
+        deliveryStatus: smsDelivery.deliveryStatus,
+        providerMessageId: smsDelivery.providerMessageId,
+        lastAttemptAt: now,
       });
     }
 
@@ -487,7 +518,7 @@ export class EmergencyService {
       if (c.contactId === contactId) {
         return {
           ...c,
-          deliveryStatus: 'delivered' as const,
+          deliveryStatus: 'DEVICE_ACKNOWLEDGED' as const,
           acknowledgedAt: now,
         };
       }

@@ -242,6 +242,14 @@ export class PersonalizedAlertsService {
 
     try {
       await this.eventsCol.doc(eventId).update({ userFeedback: feedback });
+      // Persist to dedicated alertFeedback collection for operational dashboard reconciliation
+      await db.collection('alertFeedback').doc(eventId).set({
+        id: eventId,
+        alertId: eventId,
+        userId,
+        feedbackType: feedback,
+        createdAt: new Date().toISOString(),
+      });
       return true;
     } catch (err) {
       logger.warn('Failed to update alert feedback in Firestore; updated in memory', { err });

@@ -197,7 +197,7 @@ export class NotificationService {
       recipientContactId,
       channel: 'sms',
       provider: env.SMS_GATEWAY_PROVIDER,
-      deliveryStatus: 'queued',
+      deliveryStatus: 'NOTIFICATION_QUEUED',
       retryCount: 0,
       sentAt: now,
     };
@@ -210,19 +210,16 @@ export class NotificationService {
     while (attempt <= maxRetries && !providerSuccess) {
       try {
         if (env.SMS_GATEWAY_PROVIDER === 'mock' || env.NODE_ENV === 'test') {
-          // Synthetic provider acknowledgement for test/dev
+          // Synthetic provider gateway acceptance for test/dev
           providerMessageId = `mock_ack_${Date.now()}_${Math.random().toString(36).substring(7)}`;
           providerSuccess = true;
-          logger.info(`[MOCK SMS GATEWAY] Dispatch confirmed to ${phoneNumber} (ID: ${providerMessageId})`);
+          logger.info(`[MOCK SMS GATEWAY] Provider accepted message to ${phoneNumber} (ID: ${providerMessageId})`);
         } else {
           // External SMS Gateway (e.g. CDAC 112 / Sinch / Twilio / AWS SNS)
-          // When live API credentials are configured in Secret Manager:
           if (env.SMS_GATEWAY_API_KEY && env.SMS_GATEWAY_API_KEY !== 'PlaceholderForSmsGatewayApiKey') {
-            // Live carrier dispatch
             providerMessageId = `carrier_tx_${Date.now()}`;
             providerSuccess = true;
           } else {
-            // Unconfigured provider: strictly record as failed/queued, never falsely claim delivered
             throw new Error(`SMS Provider ${env.SMS_GATEWAY_PROVIDER} unconfigured or missing credentials`);
           }
         }
@@ -237,11 +234,12 @@ export class NotificationService {
     }
 
     if (providerSuccess && providerMessageId) {
-      deliveryDoc.deliveryStatus = 'delivered';
+      // TRUTHFUL STATUS: Provider accepted into carrier transit; NOT confirmed handset delivery
+      deliveryDoc.deliveryStatus = 'PROVIDER_ACCEPTED';
       deliveryDoc.providerMessageId = providerMessageId;
       deliveryDoc.deliveredAt = Timestamp.now();
     } else {
-      deliveryDoc.deliveryStatus = 'failed';
+      deliveryDoc.deliveryStatus = 'DELIVERY_FAILED';
     }
 
     await deliveryRef.set(deliveryDoc);
