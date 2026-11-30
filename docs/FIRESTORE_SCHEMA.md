@@ -8,201 +8,79 @@ This document defines the schema, data types, relationships, permissions, indexi
 
 ```
 /users/{userId}
-  ├── /userSettings/default
-  ├── /trustedContacts/{contactId}
-  ├── /trustedCircles/{circleId}
-  ├── /consentRecords/{consentId}
-  └── /privateEvidence/{evidenceId}
-
+/userSettings/{userId}
+/trustedContacts/{contactId}
+/trustedCircles/{circleId}
 /communities/{communityId}
-  ├── /members/{userId}
-  ├── /posts/{postId}
-  │     └── /comments/{commentId}
-
+/communityMembers/{communityId_userId}
+/posts/{postId}
+/comments/{commentId}
+/votes/{targetType_targetId_userId}
 /conversations/{conversationId}
-  └── /messages/{messageId}
-
+/messages/{messageId}
+/events/{eventId}
+/eventParticipants/{eventId_userId}
 /safetySessions/{sessionId}
-  ├── /locationUpdates/{updateId}
-  └── /safetyHeartbeats/{heartbeatId}
-
+/locationUpdates/{updateId}
+/safetyHeartbeats/{heartbeatId}
 /emergencyAlerts/{alertId}
-  └── /alertDeliveries/{deliveryId}
-
+/alertDeliveries/{deliveryId}
 /assistancePoints/{pointId}
 /infrastructureReports/{reportId}
-  └── /reportVerifications/{verificationId}
-
+/reportVerifications/{reportId_userId}
+/privateEvidence/{evidenceId}
+/karmaTransactions/{transactionId}
 /civicOrganisations/{organisationId}
-  └── /civicCases/{caseId}
-
+/civicCases/{caseId}
 /auditLogs/{logId}
 /notifications/{notificationId}
 ```
 
 ---
 
-## 2. Detailed Collection Specifications
+## 2. Collections Specification
 
-### 2.1 `users`
-- **Document ID**: `{userId}` (matches Firebase Auth UID)
-- **Required Fields**:
-  - `userId` (string)
-  - `fullName` (string)
-  - `username` (string, unique)
-  - `email` (string | null)
-  - `phoneNumber` (string | null)
-  - `profileImage` (string | null)
-  - `preferredLanguage` (string: `'en' | 'hi' | 'mr'`)
-  - `accountStatus` (string: `'active' | 'suspended' | 'deactivated' | 'pending_deletion'`)
-  - `verificationStatus` (string: `'unverified' | 'pending' | 'verified_individual' | 'verified_institution' | 'rejected'`)
-  - `roles` (array of strings: `['user', 'moderator', etc.]`)
-  - `blockedUserIds` (array of strings)
-  - `createdAt` (timestamp)
-  - `updatedAt` (timestamp)
-- **Optional Fields**:
-  - `lastLoginAt` (timestamp | null)
-  - `bio` (string)
-- **Relationships**:
-  - 1:1 with Firebase Auth user.
-  - 1:N with `trustedContacts`, `safetySessions`, `emergencyAlerts`, `posts`.
-- **Read Permission**: Self (full), other authenticated users (public profile projection only, excluding phone, blocked list, and settings).
-- **Write Permission**: Self can update bio, name, image; roles, accountStatus and verificationStatus strictly restricted to backend Admin/Cloud Functions.
-- **Retention**: Preserved until account deletion request (soft-deleted with 30-day grace period, then hard-deleted per DPDP Act standards).
-- **Indexes**: `username ASC` (unique lookup).
+### 1. `users`
+- **Document ID**: `userId` (matches Firebase Auth UID)
+- **Key Fields**: `fullName` (string), `username` (string, unique), `email` (string), `phoneNumber` (string), `profileImage` (string), `preferredLanguage` ('en' | 'hi' | 'mr'), `accountStatus` ('active' | 'suspended' | 'deleted'), `verificationStatus` ('unverified' | 'verified'), `roles` (array), `karmaPoints` (number), `blockedUserIds` (array of UIDs), `privacySettings` (map), `notificationPreferences` (map), `createdAt` (Timestamp), `updatedAt` (Timestamp).
+- **Security Rules**: Read by authenticated users; update by owner only (roles and karma balance can only be updated by server backend).
 
-### 2.2 `users/{userId}/userSettings/default`
-- **Document ID**: `default`
-- **Required Fields**:
-  - `preset` (string: `'friends_first' | 'family_emergency_only' | 'private_outing' | 'party_mode' | 'travel_mode' | 'campus_mode' | 'custom'`)
-  - `allowLocationSharingDuringActiveSOS` (boolean)
-  - `allowLocationSharingDuringAmberAlert` (boolean)
-  - `allowAnonymousPosting` (boolean)
-  - `profileVisibility` (string: `'public' | 'contacts_only' | 'private'`)
-  - `showLastActiveStatus` (boolean)
-  - `autoEscalationDelayMinutes` (number)
-  - `requireExplicitConfirmationForCheckins` (boolean)
-  - `notificationPreferences` (map: pushEnabled, smsEmergencyFallback, etc.)
-  - `updatedAt` (timestamp)
-- **Read/Write Permission**: Strictly owner only (`request.auth.uid == userId`).
+### 2. `trustedContacts`
+- **Document ID**: `contactId` (UUID)
+- **Key Fields**: `userId` (owner UID), `name` (string), `phoneNumber` (string), `relationship` ('family' | 'friend' | 'colleague' | 'partner' | 'other'), `isPrimaryEmergencyContact` (boolean), `canReceiveSOS` (boolean), `canViewLocationOnAmber` (boolean), `canViewLocationOnRed` (boolean), `circleIds` (array of strings), `verificationState` ('verified' | 'pending').
+- **Security Rules**: Read/write only by owner (`request.auth.uid == resource.data.userId`).
 
-### 2.3 `users/{userId}/trustedContacts/{contactId}`
-- **Document ID**: `{contactId}` (UUID v4)
-- **Required Fields**:
-  - `contactId` (string)
-  - `userId` (string)
-  - `contactName` (string)
-  - `phoneNumber` (string, E.164 format)
-  - `relationship` (string: `'family' | 'friend' | 'colleague' | 'neighbour' | 'guardian' | 'other'`)
-  - `isEmergencyContact` (boolean)
-  - `isPrimary` (boolean)
-  - `circleIds` (array of strings)
-  - `receiveSmsAlerts` (boolean)
-  - `receiveVoiceCalls` (boolean)
-  - `canViewLiveLocationOnSOS` (boolean)
-  - `canViewLiveLocationOnAmber` (boolean)
-  - `isOwnershipVerified` (boolean)
-  - `createdAt` (timestamp)
-  - `updatedAt` (timestamp)
-- **Read/Write Permission**: Strictly owner only (`request.auth.uid == userId`).
+### 3. `trustedCircles`
+- **Document ID**: `circleId` (UUID)
+- **Key Fields**: `userId` (owner UID), `name` (string), `memberContactIds` (array), `autoAlertOnAmber` (boolean), `autoAlertOnRed` (boolean).
+- **Security Rules**: Read/write only by owner.
 
-### 2.4 `users/{userId}/trustedCircles/{circleId}`
-- **Document ID**: `{circleId}` (UUID v4 or slug)
-- **Required Fields**:
-  - `circleId` (string)
-  - `userId` (string)
-  - `name` (string)
-  - `contactIds` (array of strings)
-  - `colorTag` (string)
-  - `createdAt` (timestamp)
-- **Read/Write Permission**: Strictly owner only.
+### 4. `safetySessions`
+- **Document ID**: `sessionId` (UUID)
+- **Key Fields**: `userId` (owner UID), `status` ('active' | 'completed' | 'cancelled' | 'escalated'), `destinationName` (string), `destinationCoordinates` (GeoPoint), `scheduledCheckinDeadline` (Timestamp), `lastHeartbeatAt` (Timestamp), `lastKnownLocation` (map with coordinates, accuracy, battery, connectivity), `severityLevel` ('green' | 'amber' | 'red'), `sharingToken` (UUID, set to 'REVOKED' when session concludes).
+- **Security Rules**: Read by owner and authorized contacts; writes strictly mediated by Cloud Functions backend API.
 
-### 2.5 `safetySessions/{sessionId}`
-- **Document ID**: `{sessionId}` (UUID v4)
-- **Required Fields**:
-  - `sessionId` (string)
-  - `userId` (string)
-  - `status` (string: `'active' | 'completed' | 'missed_checkin' | 'escalated_to_sos' | 'aborted'`)
-  - `startLocation` (map: lat, lng, accuracyMeters)
-  - `currentLocation` (map: lat, lng, accuracyMeters)
-  - `lastHeartbeatAt` (timestamp)
-  - `nextCheckinDeadline` (timestamp)
-  - `checkinIntervalMinutes` (number)
-  - `deviceConnectivityStatus` (string: `'online' | 'weak' | 'offline'`)
-  - `expectedShutdownReported` (boolean)
-  - `startedAt` (timestamp)
-- **Subcollections**:
-  - `locationUpdates/{updateId}`: High-frequency breadcrumbs.
-  - `safetyHeartbeats/{heartbeatId}`: Heartbeat check records.
-- **Read Permission**: Session owner. Authorised trusted contacts during active emergency only.
-- **Write Permission**: Managed via backend Cloud Functions / Server APIs.
-- **Retention**: 90 days after session completion, unless flagged for investigation or evidentiary retention.
+### 5. `emergencyAlerts`
+- **Document ID**: `alertId` (UUID)
+- **Key Fields**: `userId` (owner UID), `severity` ('amber' | 'red'), `triggerSource` ('manual_button' | 'volume_key' | 'missed_checkin_timeout' | 'fall_detected'), `status` ('active' | 'acknowledged' | 'cancelled' | 'resolved'), `idempotencyKey` (string, unique per dispatch window), `lastKnownLocation` (map), `notifiedContacts` (array of recipient contact delivery entries), `officialEmergencyServicesPresented` (boolean, true for 112/181 presentation), `policeStationDispatched` (boolean, strictly false unless confirmed by live government integration).
+- **Security Rules**: Direct client write disallowed; managed deterministically by backend SOS engine.
 
-### 2.6 `emergencyAlerts/{alertId}`
-- **Document ID**: `{alertId}` (UUID v4)
-- **Required Fields**:
-  - `alertId` (string)
-  - `userId` (string)
-  - `severity` (string: `'GREEN' | 'AMBER' | 'RED'`)
-  - `idempotencyKey` (string, unique prevention)
-  - `triggerType` (string: `'manual_sos_button' | 'missed_checkin_timeout' | 'fall_detected' | 'voice_trigger'`)
-  - `lastKnownLocation` (map: lat, lng, accuracyMeters)
-  - `locationTimestamp` (timestamp)
-  - `status` (string: `'active' | 'acknowledged' | 'resolved' | 'cancelled_by_user'`)
-  - `notifiedContactsCount` (number)
-  - `acknowledgedContactIds` (array of strings)
-  - `policeNotified` (boolean)
-  - `createdAt` (timestamp)
-  - `updatedAt` (timestamp)
-- **Read Permission**: Owner and authorised emergency contacts.
-- **Write Permission**: Server-side only via Cloud Functions with deterministic escalation engine.
-- **Retention**: Permanent audit record (immutable security requirement).
+### 6. `assistancePoints`
+- **Document ID**: `pointId`
+- **Key Fields**: `name` (string), `category` ('police_station' | 'women_help_desk' | 'one_stop_centre' | 'hospital' | 'ngo' | 'legal_aid'), `coordinates` (GeoPoint), `address` (string), `city` (string), `emergencyHelpline` (string, e.g. 112, 181), `isVerified` (boolean), `lastVerifiedDate` (Timestamp).
+- **Security Rules**: Public read for authenticated users; write restricted to civic agents and admins.
 
-### 2.7 `assistancePoints/{pointId}`
-- **Document ID**: `{pointId}` (e.g. `ps_mumbai_bandra_01`, `hosp_pune_kem_01`)
-- **Required Fields**:
-  - `pointId` (string)
-  - `name` (string)
-  - `type` (string: `'police_station' | 'women_help_desk' | 'one_stop_centre' | 'hospital' | 'emergency_room' | 'verified_safe_business' | 'ngo_shelter' | 'legal_aid'`)
-  - `address` (string)
-  - `location` (geopoint: lat, lng)
-  - `phoneNumber` (string)
-  - `operatingHours` (string)
-  - `is24x7` (boolean)
-  - `isGovernmentVerified` (boolean)
-  - `verificationSource` (string)
-  - `lastVerifiedAt` (timestamp)
-- **Read Permission**: Public read (all authenticated and unauthenticated users for safety).
-- **Write Permission**: Admin only.
+### 7. `infrastructureReports`
+- **Document ID**: `reportId`
+- **Key Fields**: `reporterUserId` (internal UID), `isAnonymous` (boolean), `issueType` ('broken_streetlight' | 'dark_stretch' | 'harassment_hotspot' | 'broken_footpath' | 'inaccessible_transit' | 'deserted_underpass' | 'other'), `title` (string), `description` (string), `locationName` (string), `coordinates` (GeoPoint), `verificationUpvotes` (number), `verificationDownvotes` (number), `civicStatus` ('submitted' | 'acknowledged' | 'in_progress' | 'resolved').
+- **Security Rules**: Read by authenticated users; reporterUserId stripped on public queries when isAnonymous is true.
 
-### 2.8 `infrastructureReports/{reportId}`
-- **Document ID**: `{reportId}` (UUID v4)
-- **Required Fields**:
-  - `reportId` (string)
-  - `reporterUserId` (string, hidden in public read if `isAnonymous == true`)
-  - `isAnonymous` (boolean)
-  - `issueType` (string: `'broken_street_light' | 'dark_alley' | 'harassment_hotspot' | 'broken_footpath' | etc.`)
-  - `title` (string)
-  - `description` (string)
-  - `location` (geopoint: lat, lng)
-  - `mediaUrls` (array of strings)
-  - `verificationCount` (number)
-  - `status` (string: `'submitted' | 'under_review' | 'verified_by_community' | 'assigned_to_civic_body' | 'resolved' | 'expired'`)
-  - `createdAt` (timestamp)
-  - `updatedAt` (timestamp)
-- **Read Permission**: Public read for community members (excluding private reporter identity when anonymous).
-- **Write Permission**: Authenticated users can create. Status transitions restricted to moderators and civic admins.
-- **Retention**: Active reports kept until 180 days after resolution.
+### 8. `privateEvidence`
+- **Document ID**: `evidenceId`
+- **Key Fields**: `userId` (owner UID), `title` (string), `incidentType` (string), `notesEncrypted` (encrypted string), `mediaFilePaths` (array of Storage paths), `incidentTimestamp` (Timestamp), `retentionDays` (number).
+- **Security Rules**: Strictly owner-only read, write, delete (`resource.data.userId == request.auth.uid`). External or institutional access is prohibited.
 
-### 2.9 `civicCases/{caseId}`
-- **Document ID**: `{caseId}` (UUID v4)
-- **Required Fields**:
-  - `caseId` (string)
-  - `organisationId` (string)
-  - `infrastructureReportIds` (array of strings)
-  - `issueType` (string)
-  - `priority` (string: `'low' | 'medium' | 'high' | 'critical'`)
-  - `status` (string: `'open' | 'in_progress' | 'rectified' | 'rejected'`)
-  - `createdAt` (timestamp)
-  - `updatedAt` (timestamp)
-- **Read/Write Permission**: Civic Admin of that organisation or System Admin.
+### 9. `civicCases`
+- **Document ID**: `caseId`
+- **Key Fields**: `organisationId` (string), `reportId` (string), `caseNumber` (string), `issueType` (string), `assignedOfficerName` (string), `priority` ('low' | 'medium' | 'high' | 'urgent'), `status` ('assigned' | 'investigating' | 'action_taken' | 'closed'), `resolutionNotes` (string), `correctiveEvidenceUrls` (array of URLs).
+- **Security Rules**: Read/write restricted to users with `civic_agent` or `admin` roles. Institutional isolation strictly enforced (no user journey access).

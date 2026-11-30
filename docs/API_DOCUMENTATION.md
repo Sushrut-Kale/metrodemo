@@ -14,7 +14,6 @@ Base URL:
 | `Authorization` | `string` | Yes | `Bearer <Firebase_ID_Token>` |
 | `Content-Type` | `string` | Yes | `application/json` |
 | `X-Firebase-AppCheck` | `string` | Optional | Firebase App Check token (enforced in prod) |
-| `X-Correlation-ID` | `string` | Optional | Client UUID for end-to-end request tracing |
 
 ### 1.2 Standard Success Response
 ```json
@@ -26,8 +25,7 @@ Base URL:
     "page": 1,
     "limit": 20,
     "total": 100,
-    "hasMore": true,
-    "timestamp": "2026-11-30T17:15:00.000Z"
+    "hasMore": true
   },
   "timestamp": "2026-11-30T17:15:00.000Z"
 }
@@ -38,212 +36,77 @@ Base URL:
 {
   "success": false,
   "error": {
-    "code": "VALIDATION_ERROR",
-    "message": "Request validation failed",
-    "details": [
-      {
-        "path": "username",
-        "message": "Username can only contain alphanumeric characters and underscores"
-      }
-    ]
+    "code": "BAD_REQUEST",
+    "message": "Invalid request parameters",
+    "details": null
   },
   "timestamp": "2026-11-30T17:15:00.000Z"
 }
 ```
-
-### 1.4 Error Codes Matrix
-| HTTP Status | Error Code | Description |
-|---|---|---|
-| `400` | `VALIDATION_ERROR` | Schema validation failed (Zod) |
-| `400` | `CANNOT_BLOCK_SELF` | Attempted to block self |
-| `400` | `CANNOT_REPORT_SELF` | Attempted to report self |
-| `401` | `UNAUTHORIZED` | Missing or invalid Bearer token |
-| `401` | `TOKEN_EXPIRED` | Firebase ID token has expired; client must refresh |
-| `403` | `ACCOUNT_SUSPENDED` | User account was suspended by moderation |
-| `403` | `ACCOUNT_DELETED` | User account was deleted |
-| `403` | `APP_CHECK_INVALID` | Invalid Firebase App Check token |
-| `404` | `USER_NOT_FOUND` | Profile document does not exist |
-| `404` | `ENDPOINT_NOT_FOUND`| Endpoint does not exist |
-| `409` | `PROFILE_EXISTS` | User profile already initialized for this UID |
-| `409` | `USERNAME_TAKEN` | Chosen username is already claimed |
-| `429` | `RATE_LIMIT_EXCEEDED`| Exceeded API request allowance |
-| `500` | `INTERNAL_SERVER_ERROR`| Unhandled server exception |
 
 ---
 
-## 2. Endpoints: Authentication & User Management
+## 2. API Endpoints Catalog
 
-### 2.1 `POST /users/profile`
-Initialises a complete user profile in Firestore immediately after the client performs Firebase Auth signup (Google / Phone / Email).
+### MODULE A: Authentication & User Management
+- `POST /users/profile`: Create user profile document tied to Auth UID.
+- `GET /users/me`: Fetch authenticated user profile.
+- `PATCH /users/me`: Update profile fields, preferred language, or notifications.
+- `DELETE /users/me`: Soft delete account and disable Auth tokens.
+- `POST /users/block`: Block a user by target ID.
+- `POST /users/report`: Submit moderation report against a user.
 
-**Request Body:**
-```json
-{
-  "fullName": "Aarohi Deshmukh",
-  "username": "aarohi_d",
-  "phoneNumber": "+919876543210",
-  "profileImage": "https://storage.googleapis.com/nirbhaya/profile/pic.jpg",
-  "preferredLanguage": "hi",
-  "privacyPreset": "friends_first"
-}
-```
-*Note: `preferredLanguage` accepts `"en"`, `"hi"`, or `"mr"`. `privacyPreset` accepts `"friends_first"`, `"family_emergency_only"`, `"private_outing"`, `"party_mode"`, `"travel_mode"`, `"campus_mode"`, `"custom_mode"`.*
+### MODULE B: Community & Social Networking
+- `POST /communities`: Create a moderated community.
+- `GET /communities`: List or search communities with pagination.
+- `POST /communities/:id/join`: Join a community.
+- `POST /posts`: Create public or anonymous community post.
+- `GET /posts`: List posts sorted by newest or top score.
+- `GET /posts/:id`: Get post details (anonymized for regular users).
+- `POST /posts/:id/comments`: Add comment or nested reply.
+- `GET /posts/:id/comments`: Get all comments for a post.
+- `POST /posts/:id/vote`: Upvote/downvote (+1 / -1) with karma adjustment.
+- `POST /events`: Create local meetup/event.
+- `POST /events/:id/register`: Register for event.
 
-**Response (201 Created):**
-```json
-{
-  "success": true,
-  "message": "User profile created successfully",
-  "data": {
-    "userId": "firebase_auth_uid_here",
-    "fullName": "Aarohi Deshmukh",
-    "username": "aarohi_d",
-    "email": "aarohi@example.com",
-    "phoneNumber": "+919876543210",
-    "profileImage": "https://storage.googleapis.com/nirbhaya/profile/pic.jpg",
-    "preferredLanguage": "hi",
-    "accountStatus": "active",
-    "verificationStatus": "unverified",
-    "roles": ["user"],
-    "karmaPoints": 10,
-    "blockedUserIds": [],
-    "privacySettings": {
-      "activePreset": "friends_first",
-      "allowLocationSharingWithCircles": [],
-      "allowActivityStatus": true,
-      "allowPublicAnonymousPosts": true,
-      "maskContactInfoInCommunity": true,
-      "autoEscalationDelayMinutes": 5,
-      "emergencySeverityThreshold": "medium",
-      "requireExplicitConsentForTracking": true
-    },
-    "notificationPreferences": {
-      "fcmTokens": [],
-      "pushEnabled": true,
-      "smsEnabled": true,
-      "voiceEnabled": false,
-      "channels": {
-        "emergencyAlerts": true,
-        "safetyCheckins": true,
-        "directMessages": true,
-        "communityActivity": true,
-        "civicUpdates": true
-      }
-    },
-    "createdAt": { "_seconds": 1700000000, "_nanoseconds": 0 },
-    "updatedAt": { "_seconds": 1700000000, "_nanoseconds": 0 }
-  },
-  "timestamp": "2026-11-30T17:15:00.000Z"
-}
-```
+### MODULE C: Trusted Contacts & Privacy Management
+- `POST /contacts`: Add emergency contact with recipient permissions.
+- `GET /contacts`: List all trusted contacts.
+- `DELETE /contacts/:id`: Remove emergency contact.
+- `POST /circles`: Create trusted circle (Family, Hostel, Commute).
+- `GET /circles`: List user circles.
+- `PATCH /privacy/preferences`: Update privacy preset (`friends_first`, `private_outing`, `family_emergency_only`, etc.).
 
-### 2.2 `GET /users/me`
-Retrieves the logged-in user's profile and privacy configuration.
+### MODULE D & E: Safety Sessions & Emergency SOS Engine
+- `POST /safety/sessions`: Start journey session with deadline and active circles.
+- `POST /safety/sessions/:id/heartbeat`: Ingest GPS heartbeat and battery status.
+- `POST /safety/sessions/:id/checkin`: Check-in safely or extend journey duration.
+- `POST /safety/sessions/:id/end`: Conclude journey and revoke sharing token.
+- `POST /sos`: Dispatch deterministic Emergency SOS alert with deduplication.
+- `GET /sos/:id`: Retrieve SOS alert status and contact delivery logs.
+- `POST /sos/:id/acknowledge`: Contact acknowledges receiving the alert.
 
-**Response (200 OK):**
-```json
-{
-  "success": true,
-  "message": "Profile retrieved successfully",
-  "data": {
-    "userId": "firebase_auth_uid_here",
-    "fullName": "Aarohi Deshmukh",
-    "username": "aarohi_d",
-    "email": "aarohi@example.com",
-    "phoneNumber": "+919876543210",
-    "profileImage": "",
-    "preferredLanguage": "hi",
-    "accountStatus": "active",
-    "verificationStatus": "unverified",
-    "roles": ["user"],
-    "karmaPoints": 10,
-    "blockedUserIds": [],
-    "privacySettings": { ... },
-    "notificationPreferences": { ... },
-    "createdAt": { ... },
-    "updatedAt": { ... }
-  },
-  "timestamp": "2026-11-30T17:15:00.000Z"
-}
-```
+### MODULE F & G: Maps, Routes & Assistance Directory
+- `GET /maps/nearby`: Find nearby verified police, hospitals, Sakhi centres, and emergency helplines.
+- `GET /maps/routes`: Compare alternative routes with community observation overlays.
+- `GET /maps/assistance-points`: Search verified assistance points directory.
 
-### 2.3 `PATCH /users/me`
-Updates user profile information, privacy presets, or notification preferences.
+### MODULE H: Multilingual AI Services
+- `POST /ai/translate`: Translate text between English, Hindi, and Marathi.
+- `POST /ai/moderate`: Toxicity, harassment, and personal contact leak check.
+- `POST /ai/structure-report`: Extract structured civic report from raw narrative.
+- `POST /ai/transcribe`: Audio note transcription.
 
-**Request Body (Partial):**
-```json
-{
-  "fullName": "Aarohi D.",
-  "preferredLanguage": "mr",
-  "privacySettings": {
-    "activePreset": "travel_mode",
-    "autoEscalationDelayMinutes": 3
-  },
-  "notificationPreferences": {
-    "channels": {
-      "communityActivity": false
-    }
-  }
-}
-```
-
-**Response (200 OK):**
-Returns updated `UserProfile` payload.
-
-### 2.4 `DELETE /users/me`
-Soft-deletes the user's account, revokes all Firebase Auth refresh tokens, disables login, and records an immutable audit log entry.
-
-**Response (200 OK):**
-```json
-{
-  "success": true,
-  "message": "Account successfully deleted",
-  "data": null,
-  "timestamp": "2026-11-30T17:15:00.000Z"
-}
-```
-
-### 2.5 `POST /users/block`
-Blocks a target user ID. Blocked users cannot send direct messages or view location updates.
-
-**Request Body:**
-```json
-{
-  "targetUserId": "harassing_user_id_xyz"
-}
-```
-
-**Response (200 OK):**
-```json
-{
-  "success": true,
-  "message": "User successfully blocked",
-  "data": null,
-  "timestamp": "2026-11-30T17:15:00.000Z"
-}
-```
-
-### 2.6 `POST /users/report`
-Files a moderation report against a user.
-
-**Request Body:**
-```json
-{
-  "targetUserId": "abusive_user_id_xyz",
-  "category": "harassment",
-  "reason": "Repeated unsolicited private messages in community"
-}
-```
-*Categories: `"harassment"`, `"hate_speech"`, `"spam"`, `"impersonation"`, `"inappropriate_content"`, `"other"`.*
-
-**Response (201 Created):**
-```json
-{
-  "success": true,
-  "message": "User report submitted successfully",
-  "data": {
-    "reportId": "mock-report-id-123"
-  },
-  "timestamp": "2026-11-30T17:15:00.000Z"
-}
-```
+### MODULE I & J: Infrastructure Reports, Evidence & Civic Dashboard
+- `POST /reports`: Submit infrastructure hazard report (lighting, footpath, harassment hotspot).
+- `GET /reports`: List public infrastructure reports.
+- `POST /reports/:id/verify`: Community verification (confirm or dispute report).
+- `POST /evidence`: Upload encrypted private evidence to isolated vault.
+- `GET /evidence`: List caller's private evidence records.
+- `GET /evidence/:id`: Get private evidence with short-lived signed URL.
+- `DELETE /evidence/:id`: Delete private evidence permanently.
+- `GET /civic/dashboard`: Aggregated civic metrics (isolated from user private data).
+- `POST /civic/cases`: Open municipal/police resolution case (Requires `civic_agent` role).
+- `PATCH /civic/cases/:id`: Update resolution status and attach corrective evidence.
+- `GET /notifications`: List user notifications.
+- `PATCH /notifications/:id/read`: Mark notification as read.

@@ -1,6 +1,6 @@
 # NIRBHAYA — Frontend Integration Guide
 
-This guide is designed for the Frontend Engineer developing the mobile and web client apps for NIRBHAYA.
+This guide is designed for the Frontend Engineer developing the mobile (React Native / Flutter / Android) and web client applications for **NIRBHAYA**.
 
 ---
 
@@ -10,9 +10,9 @@ This guide is designed for the Frontend Engineer developing the mobile and web c
 ```typescript
 import { initializeApp } from 'firebase/app';
 import { getAuth, GoogleAuthProvider, PhoneAuthProvider, signInWithCredential } from 'firebase/auth';
-import { getFirestore } from 'firebase/firestore';
+import { getFirestore, onSnapshot, doc, collection, query, where, orderBy } from 'firebase/firestore';
 import { getStorage } from 'firebase/storage';
-import { getMessaging, getToken } from 'firebase/messaging';
+import { getMessaging, getToken, onMessage } from 'firebase/messaging';
 
 const firebaseConfig = {
   apiKey: process.env.EXPO_PUBLIC_FIREBASE_API_KEY,
@@ -48,68 +48,83 @@ sequenceDiagram
   User->>MobileApp: Sign In (Google / Phone OTP / Email)
   MobileApp->>FirebaseAuth: Authenticate user
   FirebaseAuth-->>MobileApp: Returns UserCredential & ID Token
-  MobileApp->>Backend: GET /api/v1/users/me (Bearer ID_Token)
-  alt User Profile Exists
-    Backend->>Firestore: Read /users/{uid}
-    Firestore-->>Backend: Returns UserProfile
-    Backend-->>MobileApp: 200 OK (UserProfile)
-  else First Time User (404)
-    Backend-->>MobileApp: 404 USER_NOT_FOUND
-    MobileApp->>Backend: POST /api/v1/users/profile (fullName, username, etc.)
-    Backend->>Firestore: Atomically set /users/{uid} with default privacy preset
-    Backend-->>MobileApp: 201 Created (UserProfile)
-  end
+  MobileApp->>Backend: POST /api/v1/users/profile (Bearer ID_Token)
+  Backend->>Firestore: Creates user profile & initializes privacy settings
+  Backend-->>MobileApp: Returns UserProfile { userId, fullName, roles, ... }
+  MobileApp->>MobileApp: Cache ID Token & Schedule Automatic Refresh
 ```
 
-### 2.1 Fetching and Refreshing Bearer Tokens
+### 2.1 Fetching and Attaching the ID Token
+All backend requests must include the Firebase ID Token in the `Authorization` header:
+
 ```typescript
-// In your HTTP client (e.g. Axios / fetch wrapper)
-import { auth } from './firebaseClient';
+import axios from 'axios';
+import { auth } from './firebaseConfig';
 
-export async function getAuthHeaders() {
-  const currentUser = auth.currentUser;
-  if (!currentUser) {
-    throw new Error('User not logged in');
-  }
-
-  // getIdToken(true) force refreshes if expired; getIdToken(false) uses cached token
-  const idToken = await currentUser.getIdToken();
-
-  return {
-    'Authorization': `Bearer ${idToken}`,
+const apiClient = axios.create({
+  baseURL: 'https://asia-south1-nirbhaya-safety-prod.cloudfunctions.net/api/api/v1',
+  headers: {
     'Content-Type': 'application/json',
-    'X-Correlation-ID': crypto.randomUUID(),
-  };
+  },
+});
+
+apiClient.interceptors.request.use(async (config) => {
+  const currentUser = auth.currentUser;
+  if (currentUser) {
+    // Force refresh if token is nearing expiration (< 5 mins left)
+    const idToken = await currentUser.getIdToken(false);
+    config.headers.Authorization = `Bearer ${idToken}`;
+  }
+  return config;
+});
+
+export default apiClient;
+```
+
+---
+
+## 3. Standard API Response Structure
+
+### 3.1 Success Envelope
+```json
+{
+  "success": true,
+  "message": "Safety session started successfully",
+  "data": {
+    "id": "sess_91238491",
+    "status": "active",
+    "sharingToken": "e7b0a7c4-82a1-42cb-b1b7-a3cfd73d6b8b",
+    "scheduledCheckinDeadline": "2026-11-30T18:45:00.000Z"
+  },
+  "timestamp": "2026-11-30T17:45:00.000Z"
+}
+```
+
+### 3.2 Error Envelope
+```json
+{
+  "success": false,
+  "error": {
+    "code": "ACTIVE_SESSION_EXISTS",
+    "message": "A safety session is already active",
+    "details": null
+  },
+  "timestamp": "2026-11-30T17:45:00.000Z"
 }
 ```
 
 ---
 
-## 3. Realtime Firestore Listeners
+## 4. Realtime Firestore Listeners (Live Client Subscriptions)
 
-Certain features like messaging and active safety sessions use Firestore Realtime Listeners for instant client synchronisation.
+Direct realtime subscriptions should be used on the client for live chat and active emergency status:
 
-### 3.1 Listening to Active Safety Session updates
+### 4.1 Listening to Conversation Messages in Realtime
 ```typescript
-import { doc, onSnapshot } from 'firebase/firestore';
-import { db } from './firebaseClient';
-
-export function subscribeToSafetySession(sessionId: string, onUpdate: (data: any) => void) {
-  const sessionRef = doc(db, 'safetySessions', sessionId);
-  return onSnapshot(sessionRef, (snapshot) => {
-    if (snapshot.exists()) {
-      onUpdate(snapshot.data());
-    }
-  });
-}
-```
-
-### 3.2 Reading Direct Messages in Realtime
-```typescript
+import { db } from './firebaseConfig';
 import { collection, query, where, orderBy, onSnapshot } from 'firebase/firestore';
-import { db } from './firebaseClient';
 
-export function subscribeToMessages(conversationId: string, onMessages: (msgs: any[]) => void) {
+export const subscribeToMessages = (conversationId: string, onNewMessages: (msgs: any[]) => void) => {
   const q = query(
     collection(db, 'messages'),
     where('conversationId', '==', conversationId),
@@ -117,57 +132,75 @@ export function subscribeToMessages(conversationId: string, onMessages: (msgs: a
   );
 
   return onSnapshot(q, (snapshot) => {
-    const messages = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() }));
-    onMessages(messages);
+    const messages = snapshot.docs.map((doc) => ({
+      id: doc.id,
+      ...doc.data(),
+    }));
+    onNewMessages(messages);
   });
-}
+};
+```
+
+### 4.2 Listening to Active Emergency SOS Acknowledgements
+```typescript
+export const subscribeToAlert = (alertId: string, onAlertUpdate: (alert: any) => void) => {
+  return onSnapshot(doc(db, 'emergencyAlerts', alertId), (docSnap) => {
+    if (docSnap.exists()) {
+      onAlertUpdate({ id: docSnap.id, ...docSnap.data() });
+    }
+  });
+};
 ```
 
 ---
 
-## 4. Handling Error Responses
+## 5. Background GPS Heartbeat Loop (Client Best Practices)
 
-The backend always responds with structured JSON:
+To ensure device continuity during active safety sessions:
+1. When starting journey: call `POST /api/v1/safety/sessions`.
+2. Schedule a periodic background task (e.g., using `expo-task-manager` or Android Foreground Service) every **60 to 120 seconds**.
+3. Call `POST /api/v1/safety/sessions/:id/heartbeat` with the current GPS coordinates and battery percentage.
+4. If connectivity is lost, cache the offline coordinates locally and sync once connection returns. The server will use the last authorized timestamp and display an accuracy indicator.
+5. When journey concludes: call `POST /api/v1/safety/sessions/:id/end` to immediately revoke the sharing link.
+
+---
+
+## 6. FCM Push Notification Registration
+
 ```typescript
-interface ApiErrorPayload {
-  success: false;
-  error: {
-    code: string;
-    message: string;
-    details?: any;
-  };
-  timestamp: string;
-}
+import { getMessaging, getToken, onMessage } from 'firebase/messaging';
 
-// Client error handler example:
-try {
-  await apiClient.post('/api/v1/users/profile', payload);
-} catch (error: any) {
-  const apiError: ApiErrorPayload = error.response?.data;
-  if (apiError?.error?.code === 'USERNAME_TAKEN') {
-    showToast('This username is already taken. Please choose another.');
-  } else if (apiError?.error?.code === 'TOKEN_EXPIRED') {
-    await auth.currentUser?.getIdToken(true); // force refresh
-    // retry request
-  } else {
-    showToast(apiError?.error?.message || 'Something went wrong');
+export const registerForPushNotifications = async () => {
+  const messaging = getMessaging();
+  const permission = await Notification.requestPermission();
+  
+  if (permission === 'granted') {
+    const fcmToken = await getToken(messaging, {
+      vapidKey: process.env.EXPO_PUBLIC_FIREBASE_VAPID_KEY,
+    });
+
+    // Save token to user profile
+    await apiClient.patch('/users/me', {
+      notificationPreferences: {
+        fcmTokens: [fcmToken],
+        pushEnabled: true,
+      },
+    });
   }
-}
+};
 ```
 
 ---
 
-## 5. Local Development with Firebase Emulators
+## 7. Error Codes Reference
 
-If testing against the local emulator suite:
-```typescript
-import { connectAuthEmulator } from 'firebase/auth';
-import { connectFirestoreEmulator } from 'firebase/firestore';
-import { connectStorageEmulator } from 'firebase/storage';
-
-if (__DEV__) {
-  connectAuthEmulator(auth, 'http://10.0.2.2:9099');       // Android emulator host or 127.0.0.1 for web/iOS
-  connectFirestoreEmulator(db, '10.0.2.2', 8080);
-  connectStorageEmulator(storage, '10.0.2.2', 9199);
-}
-```
+| Error Code | HTTP Status | Description | User Action Required |
+|---|---|---|---|
+| `UNAUTHORIZED` | 401 | Missing or invalid ID token | Prompt user to log in again |
+| `TOKEN_EXPIRED` | 401 | Firebase Auth token has expired | Call `user.getIdToken(true)` to refresh |
+| `FORBIDDEN` | 403 | Insufficient role or access permissions | Show permission error |
+| `ACTIVE_SESSION_EXISTS` | 409 | User already has an active safety session | Prompt to resume or end active session |
+| `CANNOT_BLOCK_SELF` | 400 | User tried to block themselves | Invalid input |
+| `RATE_LIMIT_EXCEEDED` | 429 | Rate limit exceeded | Back off for 60 seconds |
+| `EVIDENCE_FORBIDDEN` | 403 | Attempted to access another user's private evidence | Access denied |
+| `APP_CHECK_INVALID` | 403 | App Check token failed validation | Verify device integrity |

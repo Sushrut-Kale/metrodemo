@@ -8,7 +8,7 @@
 
 ```
                       +---------------------------------------+
-                      |       Mobile / Web Client App        |
+                      |       Mobile / Web Client App         |
                       |   (Firebase Auth SDK & Realtime)      |
                       +---------------------------------------+
                                           |
@@ -22,8 +22,8 @@
       +-----------------+        |         |        |       +-----------------+
       v                          v         v        v                         v
 +-------------+            +-----------+ +-----+ +-------+             +-------------+
-| Firestore   |            | Firebase  | | FCM | | Cloud |             | Google Maps |
-| (Database)  |            |  Storage  | |Push | | Tasks |             |  & Gemini   |
+|  Firestore  |            | Firebase  | | FCM | | Cloud |             | Google Maps |
+|  (Database) |            |  Storage  | |Push | | Tasks |             |  & Gemini   |
 +-------------+            +-----------+ +-----+ +-------+             +-------------+
 ```
 
@@ -33,9 +33,9 @@
 
 - **Runtime**: Node.js v20+ / TypeScript 5+
 - **Framework**: Express.js with Cloud Functions Gen 2 (`asia-south1` Mumbai region)
-- **Database**: Cloud Firestore (NoSQL, realtime listeners, subcollections)
-- **Auth**: Firebase Authentication (Email, Google OAuth, Phone OTP)
-- **Storage**: Cloud Storage for Firebase (isolated vaults, profile pictures, evidence)
+- **Database**: Cloud Firestore (NoSQL, realtime listeners, composite indexes)
+- **Authentication**: Firebase Authentication (Email, Google OAuth, Phone OTP)
+- **Storage**: Cloud Storage for Firebase (isolated vaults, media, evidence)
 - **Notifications**: Firebase Cloud Messaging (FCM)
 - **Security**: Firebase App Check, Firestore Security Rules, Storage Security Rules, Helmet, Rate Limiting
 - **Intelligence**: Google Gemini (Vertex AI), Google Maps Platform, ElevenLabs (optional)
@@ -48,47 +48,28 @@
 ```
 nirbhaya-backend/
 ├── docs/
-│   ├── FIRESTORE_SCHEMA.md          # Complete 28+ collection schemas & indexes
-│   ├── API_DOCUMENTATION.md         # Full REST API v1 specification
-│   ├── FRONTEND_INTEGRATION_GUIDE.md# Frontend integration and SDK guide
-│   └── nirbhaya_postman_collection.json # Ready-to-import Postman collection
+│   ├── API_DOCUMENTATION.md           # Complete REST API reference
+│   ├── FRONTEND_INTEGRATION_GUIDE.md  # Client guide for mobile team
+│   ├── FIRESTORE_SCHEMA.md            # Firestore schema & security matrix
+│   ├── openapi.json                   # OpenAPI 3.1 Specification
+│   └── nirbhaya_postman_collection.json # Ready-to-run Postman collection
 ├── src/
-│   ├── config/
-│   │   ├── environment.ts           # Type-safe Zod-validated environment config
-│   │   └── firebase.ts              # Firebase Admin SDK & emulator initialisation
-│   ├── middleware/
-│   │   ├── auth.middleware.ts       # Firebase ID token & App Check verification
-│   │   ├── correlationId.ts         # X-Correlation-ID tracing
-│   │   ├── error.middleware.ts      # Global API error handler
-│   │   └── rateLimiter.ts           # Standard & strict rate limiters
-│   ├── modules/
-│   │   └── auth/
-│   │       ├── auth.controller.ts   # Route controllers
-│   │       ├── auth.routes.ts       # Express router definitions
-│   │       └── auth.service.ts      # Firestore transaction logic & business rules
-│   ├── types/
-│   │   ├── api.types.ts             # Express & HTTP contract types
-│   │   ├── index.ts                 # Master domain interfaces
-│   │   └── user.types.ts            # User profile, privacy & notification types
-│   ├── utils/
-│   │   ├── errors.ts                # Custom ApiError hierarchy
-│   │   ├── logger.ts                # Cloud Logging structured JSON logger
-│   │   └── response.ts              # Uniform success & error response helpers
-│   ├── validators/
-│   │   └── auth.validator.ts        # Zod input schemas
-│   ├── app.ts                       # Express application wiring
-│   └── index.ts                     # Cloud Functions Gen 2 export & standalone listener
-├── tests/
-│   ├── mocks/
-│   │   └── mockFirestore.ts         # Deterministic in-memory Firestore mock
-│   └── auth.test.ts                 # Jest unit & integration test suite
-├── firebase.json                    # Firebase emulator & deployment config
-├── firestore.rules                  # Firestore database security rules
-├── firestore.indexes.json           # Composite database indexes
-├── storage.rules                    # Cloud Storage security rules
-├── .env.example                     # Environment template
+│   ├── config/                        # Environment & Firebase Admin initialization
+│   ├── middleware/                    # Auth, App Check, Rate Limiter, Error Handling
+│   ├── modules/                       # Feature modules (Auth, Contacts, Community, etc.)
+│   ├── services/                      # AI, Maps, Notifications, Reports services
+│   ├── types/                         # TypeScript interfaces and Firestore schema types
+│   ├── utils/                         # Logger, Errors, Response formatters
+│   ├── validators/                    # Zod validation schemas
+│   ├── app.ts                         # Express app pipeline
+│   └── index.ts                       # Cloud Functions Gen 2 export & standalone runner
+├── tests/                             # Unit & integration test suites (Phases 1 - 6)
+├── firestore.rules                    # Production Firestore security rules
+├── storage.rules                      # Production Storage security rules
+├── firestore.indexes.json             # Firestore composite indexes
 ├── package.json
-└── tsconfig.json
+├── tsconfig.json
+└── README.md
 ```
 
 ---
@@ -100,36 +81,64 @@ nirbhaya-backend/
 - npm >= 10.0.0
 - Firebase CLI (`npm install -g firebase-tools`)
 
-### 2. Installation
-```bash
-git clone <repo-url>
-cd nirbhaya-backend
-npm install
-```
-
-### 3. Environment Setup
+### 2. Environment Setup
+Copy the environment template:
 ```bash
 cp .env.example .env
 ```
-Populate `.env` with your project configuration.
+Fill in the credentials in `.env` (or link to Google Secret Manager in production).
+
+### 3. Installation
+```bash
+npm install
+```
 
 ### 4. Running Tests
+Execute the comprehensive test suite (43+ passing tests across all modules):
 ```bash
 npm test
 ```
-All 10 unit and integration tests execute against the test harness.
 
-### 5. Running with Firebase Emulator Suite
+### 5. Building TypeScript
 ```bash
-# Start local emulators (Auth, Firestore, Functions, Storage, Emulator UI on :4000)
+npm run build
+```
+
+### 6. Local Development Server
+To run standalone:
+```bash
+npm start
+```
+To run with Firebase Emulator Suite:
+```bash
 npm run serve
 ```
 
-### 6. Deployment to Google Cloud / Firebase
-```bash
-# Deploy database & storage security rules
-npm run deploy:rules
+---
 
-# Deploy Cloud Functions Gen 2 API
-npm run deploy
+## Firebase Deployment Commands
+
+### Deploy Security Rules and Indexes
+```bash
+firebase deploy --only firestore:rules,storage:rules,firestore:indexes
 ```
+
+### Deploy Cloud Functions Gen 2
+```bash
+firebase deploy --only functions
+```
+
+### Full Deployment
+```bash
+firebase deploy
+```
+
+---
+
+## Security & Privacy Invariants
+
+1. **Deterministic Emergency Dispatch**: Dispatches are strictly rule-based and idempotent. Never delegated to an AI model.
+2. **Authentic Police Integration**: Alerts never claim police dispatch unless a verified live government dispatch receipt is received.
+3. **Private Evidence Isolation**: Private incident notes and audio recordings are stored in a strictly user-isolated vault.
+4. **Institutional Privacy**: The Civic Dashboard only aggregates civic infrastructure issues (lighting, footpaths). User journeys, real-time tracking, and emergency SOS alerts are permanently inaccessible to civic authorities.
+5. **Location Sharing Revocation**: Ending a safety journey immediately revokes live sharing tokens.
