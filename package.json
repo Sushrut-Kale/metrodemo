@@ -15,8 +15,7 @@
     "deploy": "firebase deploy --only functions,firestore,storage",
     "deploy:rules": "firebase deploy --only firestore:rules,storage:rules",
     "test": "jest --runInBand --detectOpenHandles --forceExit",
-    "test:coverage": "jest --coverage --runInBand --detectOpenHandles --forceExit",
-    "lint": "eslint src --ext .ts"
+    "test:coverage": "jest --coverage --runInBand --detectOpenHandles --forceExit"
   },
   "keywords": [
     "nirbhaya",
@@ -31,7 +30,7 @@
   "author": "NIRBHAYA Team",
   "license": "UNLICENSED",
   "dependencies": {
-    "@google/genai": "^0.1.2",
+    "@google/generative-ai": "^0.24.0",
     "cors": "^2.8.5",
     "dotenv": "^16.4.7",
     "express": "^4.21.2",

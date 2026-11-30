@@ -1,0 +1,67 @@
+import express, { Application, Request, Response } from 'express';
+import cors from 'cors';
+import helmet from 'helmet';
+import { env } from './config/environment';
+import { errorHandler } from './middleware/error.middleware';
+import { authRoutes } from './modules/auth/auth.routes';
+import { successResponse } from './utils/response';
+import { NotFoundError } from './utils/errors';
+import { logger } from './utils/logger';
+
+const app: Application = express();
+
+// Security middlewares
+app.use(helmet());
+
+// CORS configuration
+const allowedOrigins = env.ALLOWED_ORIGINS.split(',').map((origin) => origin.trim());
+app.use(
+  cors({
+    origin: (origin, callback) => {
+      // Allow requests with no origin (like mobile apps, curl, server-to-server)
+      if (!origin || allowedOrigins.includes('*') || allowedOrigins.includes(origin)) {
+        return callback(null, true);
+      }
+      return callback(new Error('Blocked by CORS policy'));
+    },
+    credentials: true,
+  })
+);
+
+// Body parsers
+app.use(express.json({ limit: '10mb' }));
+app.use(express.urlencoded({ extended: true, limit: '10mb' }));
+
+// Request logging
+app.use((req: Request, res: Response, next) => {
+  const start = Date.now();
+  res.on('finish', () => {
+    const duration = Date.now() - start;
+    logger.info(`${req.method} ${req.originalUrl} ${res.statusCode} - ${duration}ms`);
+  });
+  next();
+});
+
+// Health check endpoint
+app.get('/health', (req: Request, res: Response) => {
+  successResponse(res, { status: 'healthy', environment: env.NODE_ENV }, 200, 'NIRBHAYA backend operational');
+});
+
+// API v1 Routers
+const apiV1Router = express.Router();
+
+// Mount Auth & User module
+apiV1Router.use('/users', authRoutes);
+
+// Base route for v1
+app.use('/api/v1', apiV1Router);
+
+// 404 Catch-all handler
+app.use((req: Request, res: Response, next) => {
+  next(new NotFoundError(`Resource not found at ${req.method} ${req.originalUrl}`, 'ENDPOINT_NOT_FOUND'));
+});
+
+// Global error handling middleware
+app.use(errorHandler);
+
+export { app, apiV1Router };
