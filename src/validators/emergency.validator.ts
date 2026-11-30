@@ -58,6 +58,18 @@ export const acknowledgeSOSSchema = z.object({
   notes: z.string().max(200).optional(),
 });
 
+export const cancelAlertSchema = z.object({
+  cancellationReason: z.string().min(3, 'Cancellation reason must be at least 3 characters').max(300),
+});
+
+export const expectedShutdownSchema = z.object({
+  reason: z.enum(['low_battery', 'user_powered_off', 'flight_mode']).default('low_battery'),
+  latitude: z.number().min(-90).max(90).optional(),
+  longitude: z.number().min(-180).max(180).optional(),
+  accuracyMeters: z.number().min(0).default(10),
+  batteryLevelPercent: z.number().min(0).max(100).optional(),
+});
+
 export const endSafetySessionSchema = z.object({
   reason: z.enum(['arrived_safely', 'user_ended', 'escalated_to_sos', 'timeout']).default('arrived_safely'),
 });

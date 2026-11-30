@@ -17,8 +17,10 @@ service cloud.firestore {
 
     function hasRole(role) {
       return isAuthenticated() && (
-        role in request.auth.token.roles ||
-        role in getUserData().roles
+        ('roles' in request.auth.token && role in request.auth.token.roles) ||
+        (exists(/databases/$(database)/documents/users/$(request.auth.uid)) &&
+         'roles' in getUserData() &&
+         role in getUserData().roles)
       );
     }
 
@@ -38,10 +40,16 @@ service cloud.firestore {
     match /users/{userId} {
       // Anyone authenticated can read user profile (sensitive fields masked at API layer)
       allow read: if isAuthenticated();
-      // Only user can create/update profile, but cannot arbitrarily modify karma, roles, or verification
+      
+      // CRITICAL SECURITY HARDENING:
+      // Clients can only create profile with role == ['user'], cannot self-assign admin/moderator/civic roles,
+      // cannot artificially inflate karma, and must start unverified/active.
       allow create: if isOwner(userId)
-                    && !('roles' in request.resource.data && request.resource.data.roles.size() > 1)
-                    && (!('karmaPoints' in request.resource.data) || request.resource.data.karmaPoints <= 10);
+                    && (!('roles' in request.resource.data) || request.resource.data.roles == ['user'])
+                    && (!('karmaPoints' in request.resource.data) || request.resource.data.karmaPoints <= 10)
+                    && (!('verificationStatus' in request.resource.data) || request.resource.data.verificationStatus == 'unverified')
+                    && (!('accountStatus' in request.resource.data) || request.resource.data.accountStatus == 'active');
+
       allow update: if (isOwner(userId)
                     && !request.resource.data.diff(resource.data).affectedKeys().hasAny(['roles', 'verificationStatus', 'karmaPoints', 'accountStatus']))
                     || isAdmin();
@@ -168,7 +176,7 @@ service cloud.firestore {
       allow write: if isAuthenticated() && request.resource.data.userId == request.auth.uid;
     }
 
-    // 10. Private Evidence (Zero external access, owner only)
+    // 10. Private Evidence (Zero external access, strictly owner only)
     match /privateEvidence/{evidenceId} {
       allow read, write, delete: if isAuthenticated() && (
         resource.data.userId == request.auth.uid ||

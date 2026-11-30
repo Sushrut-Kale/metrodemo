@@ -526,6 +526,225 @@ export class EmergencyService {
 
     return alertData;
   }
+
+  /**
+   * Cancel an active emergency alert
+   * Dispatches 'All Clear' notification to all notified contacts
+   */
+  async cancelAlert(
+    userId: string,
+    alertId: string,
+    cancellationReason: string
+  ): Promise<EmergencyAlertDoc> {
+    const alertRef = this.alertsCol.doc(alertId);
+    const alertSnap = await alertRef.get();
+
+    if (!alertSnap.exists) {
+      throw new NotFoundError('Emergency alert not found', 'ALERT_NOT_FOUND');
+    }
+
+    const alertData = alertSnap.data() as EmergencyAlertDoc;
+    if (alertData.userId !== userId) {
+      throw new ForbiddenError('Not authorized to cancel this alert', 'ALERT_FORBIDDEN');
+    }
+
+    if (alertData.status === 'cancelled') {
+      return alertData;
+    }
+
+    const now = Timestamp.now();
+    const batch = db.batch();
+
+    batch.update(alertRef, {
+      status: 'cancelled',
+      resolvedAt: now,
+      notes: `${alertData.notes || ''} [Cancelled: ${cancellationReason}]`.trim(),
+    });
+
+    // If an associated safety session exists, reset severity to green
+    if (alertData.sessionId) {
+      batch.update(this.sessionsCol.doc(alertData.sessionId), {
+        severityLevel: 'green',
+      });
+    }
+
+    // Audit log
+    const auditRef = this.auditLogsCol.doc();
+    batch.set(auditRef, {
+      id: auditRef.id,
+      actorId: userId,
+      action: 'EMERGENCY_ALERT_CANCELLED',
+      resourceType: 'emergencyAlerts',
+      resourceId: alertId,
+      details: { cancellationReason },
+      timestamp: now,
+    });
+
+    await batch.commit();
+
+    // Notify all contacted members that the alert is cancelled (All Clear)
+    const userDoc = await this.usersCol.doc(userId).get();
+    const userName = userDoc.data()?.fullName || 'NIRBHAYA User';
+    const allClearText = `[ALL CLEAR] ${userName} has marked their emergency alert as resolved: "${cancellationReason}".`;
+
+    for (const contact of alertData.notifiedContacts) {
+      // Send push if registered
+      await notificationService.sendPushNotification({
+        title: 'Safety Alert Resolved (All Clear)',
+        body: allClearText,
+        category: 'emergency_sos',
+        isUrgent: false,
+        data: { alertId, status: 'cancelled' },
+      });
+
+      // Send SMS update
+      await notificationService.sendEmergencySMS(
+        contact.phoneNumber,
+        allClearText,
+        alertId,
+        contact.contactId
+      );
+    }
+
+    logger.info(`Alert ${alertId} cancelled by user ${userId}`);
+    const updated = await alertRef.get();
+    return updated.data() as EmergencyAlertDoc;
+  }
+
+  /**
+   * Record Expected Device Shutdown (e.g. low battery intentional power off or flight mode)
+   * Prevents false panic escalation and sends expected shutdown advisory to primary contacts
+   */
+  async recordExpectedShutdown(
+    userId: string,
+    sessionId: string,
+    dto: {
+      reason: 'low_battery' | 'user_powered_off' | 'flight_mode';
+      latitude?: number;
+      longitude?: number;
+      accuracyMeters?: number;
+      batteryLevelPercent?: number;
+    }
+  ): Promise<{ status: string; expectedShutdown: boolean }> {
+    const sessionRef = this.sessionsCol.doc(sessionId);
+    const sessionSnap = await sessionRef.get();
+
+    if (!sessionSnap.exists) {
+      throw new NotFoundError('Safety session not found', 'SESSION_NOT_FOUND');
+    }
+
+    const sessionData = sessionSnap.data() as SafetySessionDoc;
+    if (sessionData.userId !== userId) {
+      throw new ForbiddenError('Not authorized for this safety session', 'SESSION_FORBIDDEN');
+    }
+
+    const now = Timestamp.now();
+    let locationSnapshot = sessionData.lastKnownLocation;
+
+    if (dto.latitude && dto.longitude) {
+      locationSnapshot = {
+        coordinates: new GeoPoint(dto.latitude, dto.longitude),
+        accuracyMeters: dto.accuracyMeters || 10,
+        batteryLevelPercent: dto.batteryLevelPercent,
+        connectivity: 'offline',
+        timestamp: now,
+      };
+    }
+
+    await sessionRef.update({
+      lastHeartbeatAt: now,
+      lastKnownLocation: locationSnapshot,
+      expectedShutdown: true,
+      shutdownReason: dto.reason,
+    });
+
+    // Notify primary emergency contacts of expected device shutdown
+    const contactsSnap = await this.contactsCol
+      .where('userId', '==', userId)
+      .where('isPrimaryEmergencyContact', '==', true)
+      .get();
+
+    const userDoc = await this.usersCol.doc(userId).get();
+    const userName = userDoc.data()?.fullName || 'NIRBHAYA User';
+
+    const shutdownMsg = `[NIRBHAYA ADVISORY] ${userName}'s phone reported expected shutdown (${dto.reason.replace(
+      '_',
+      ' '
+    )}). Battery: ${dto.batteryLevelPercent || 0}%. Last known location saved at ${new Date().toLocaleTimeString()}.`;
+
+    for (const cDoc of contactsSnap.docs) {
+      const contact = cDoc.data() as TrustedContactDoc;
+      await notificationService.sendEmergencySMS(
+        contact.phoneNumber,
+        shutdownMsg,
+        sessionId,
+        contact.id
+      );
+    }
+
+    logger.info(`Expected shutdown recorded for session ${sessionId} (${dto.reason})`);
+    return { status: 'expected_shutdown_acknowledged', expectedShutdown: true };
+  }
+
+  /**
+   * Durable Scheduled Escalation Engine (Cloud Tasks / Cloud Scheduler trigger)
+   * Evaluates active sessions for missed checkin deadlines or missed heartbeats (unexpected disconnection)
+   */
+  async escalateOverdueSafetySessions(): Promise<{
+    evaluatedCount: number;
+    escalatedCount: number;
+    escalatedSessionIds: string[];
+  }> {
+    const now = Timestamp.now();
+    const nowMillis = now.toMillis();
+    const fiveMinutesAgo = Timestamp.fromMillis(nowMillis - 5 * 60 * 1000);
+
+    const activeSessionsSnap = await this.sessionsCol.where('status', '==', 'active').get();
+    const activeSessions = activeSessionsSnap.docs.map((d) => d.data() as SafetySessionDoc & { expectedShutdown?: boolean });
+
+    const escalatedSessionIds: string[] = [];
+
+    for (const session of activeSessions) {
+      const deadlineMillis = session.scheduledCheckinDeadline.toMillis();
+      const lastHeartbeatMillis = session.lastHeartbeatAt.toMillis();
+
+      const isDeadlineOverdue = nowMillis > deadlineMillis;
+      const isHeartbeatLost = !session.expectedShutdown && lastHeartbeatMillis < fiveMinutesAgo.toMillis();
+
+      if (isDeadlineOverdue || isHeartbeatLost) {
+        logger.warn(
+          `Durable Escalation triggered for session ${session.id}: deadlineOverdue=${isDeadlineOverdue}, heartbeatLost=${isHeartbeatLost}`
+        );
+
+        // Auto-escalate to Amber alert
+        await this.triggerSOS(session.userId, {
+          severity: 'amber',
+          triggerSource: 'missed_checkin_timeout',
+          idempotencyKey: `auto_escalate_${session.id}_${Math.floor(nowMillis / 300000)}`,
+          sessionId: session.id,
+          notes: isDeadlineOverdue
+            ? 'Automatic Amber Escalation: Scheduled safety check-in deadline missed.'
+            : 'Automatic Amber Escalation: Unexpected device disconnection (no heartbeat for > 5 mins).',
+        });
+
+        await this.sessionsCol.doc(session.id).update({
+          severityLevel: 'amber',
+          status: 'escalated',
+          endedReason: 'timeout',
+          updatedAt: now,
+        });
+
+        escalatedSessionIds.push(session.id);
+      }
+    }
+
+    return {
+      evaluatedCount: activeSessions.length,
+      escalatedCount: escalatedSessionIds.length,
+      escalatedSessionIds,
+    };
+  }
 }
 
 export const emergencyService = new EmergencyService();
+

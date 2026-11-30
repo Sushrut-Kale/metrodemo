@@ -16,6 +16,7 @@ service firebase.storage {
       allow write: if isOwner(userId)
                    && request.resource.size < 5 * 1024 * 1024
                    && request.resource.contentType.matches('image/.*');
+      allow delete: if isOwner(userId);
     }
 
     // 2. Community media (posts & comments)
@@ -24,6 +25,7 @@ service firebase.storage {
       allow write: if isOwner(userId)
                    && request.resource.size < 10 * 1024 * 1024
                    && request.resource.contentType.matches('image/.*|video/.*');
+      allow delete: if isOwner(userId);
     }
 
     // 3. Infrastructure reports media (photos & voice notes)
@@ -32,12 +34,15 @@ service firebase.storage {
       allow write: if isOwner(userId)
                    && request.resource.size < 15 * 1024 * 1024
                    && (request.resource.contentType.matches('image/.*') || request.resource.contentType.matches('audio/.*'));
+      allow delete: if isOwner(userId);
     }
 
     // 4. Private Evidence Vault (CRITICAL: Strictly isolated per user)
+    // Read and delete do not check request.resource.size as request.resource is null on those actions
     match /private_evidence/{userId}/{fileName} {
-      allow read, write, delete: if isOwner(userId)
-                                 && request.resource.size < 50 * 1024 * 1024;
+      allow read, delete: if isOwner(userId);
+      allow write: if isOwner(userId)
+                   && request.resource.size < 50 * 1024 * 1024;
     }
 
     // 5. Civic resolution evidence
@@ -46,6 +51,7 @@ service firebase.storage {
       allow write: if isAuthenticated()
                    && request.auth.token.roles.hasAny(['civic_agent', 'admin'])
                    && request.resource.size < 20 * 1024 * 1024;
+      allow delete: if isAuthenticated() && request.auth.token.roles.hasAny(['admin']);
     }
   }
 }

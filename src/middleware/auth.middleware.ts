@@ -49,7 +49,8 @@ export const authenticate = async (
           roles: ['user'],
         };
       } else {
-        decodedToken = await auth.verifyIdToken(idToken);
+        // Enforce token revocation check (second argument true)
+        decodedToken = await auth.verifyIdToken(idToken, true);
       }
     } catch (tokenErr: unknown) {
       throw new UnauthorizedError('Invalid or expired authentication token', 'INVALID_AUTH_TOKEN');

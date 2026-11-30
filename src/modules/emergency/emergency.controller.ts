@@ -7,6 +7,8 @@ import {
   checkinSchema,
   createSOSSchema,
   acknowledgeSOSSchema,
+  cancelAlertSchema,
+  expectedShutdownSchema,
   endSafetySessionSchema,
 } from '../../validators/emergency.validator';
 import { successResponse } from '../../utils/response';
@@ -60,6 +62,18 @@ export class EmergencyController {
     }
   }
 
+  async recordExpectedShutdown(req: AuthenticatedRequest, res: Response, next: NextFunction): Promise<void> {
+    try {
+      if (!req.user) throw new UnauthorizedError('Authentication required');
+      const { id } = req.params;
+      const validated = expectedShutdownSchema.parse(req.body);
+      const result = await emergencyService.recordExpectedShutdown(req.user.uid, id, validated);
+      successResponse(res, result, 200, 'Expected device shutdown recorded');
+    } catch (error) {
+      next(error);
+    }
+  }
+
   async triggerSOS(req: AuthenticatedRequest, res: Response, next: NextFunction): Promise<void> {
     try {
       if (!req.user) throw new UnauthorizedError('Authentication required');
@@ -89,6 +103,28 @@ export class EmergencyController {
       const validated = acknowledgeSOSSchema.parse(req.body);
       const alert = await emergencyService.acknowledgeAlert(id, validated.contactId, validated.notes);
       successResponse(res, alert, 200, 'Alert acknowledged successfully');
+    } catch (error) {
+      next(error);
+    }
+  }
+
+  async cancelAlert(req: AuthenticatedRequest, res: Response, next: NextFunction): Promise<void> {
+    try {
+      if (!req.user) throw new UnauthorizedError('Authentication required');
+      const { id } = req.params;
+      const validated = cancelAlertSchema.parse(req.body);
+      const alert = await emergencyService.cancelAlert(req.user.uid, id, validated.cancellationReason);
+      successResponse(res, alert, 200, 'Emergency alert marked cancelled. All Clear broadcast.');
+    } catch (error) {
+      next(error);
+    }
+  }
+
+  async escalateOverdueSessions(req: AuthenticatedRequest, res: Response, next: NextFunction): Promise<void> {
+    try {
+      // Cloud Tasks or Admin trigger for durable periodic escalation
+      const result = await emergencyService.escalateOverdueSafetySessions();
+      successResponse(res, result, 200, 'Safety session escalation evaluation completed');
     } catch (error) {
       next(error);
     }
