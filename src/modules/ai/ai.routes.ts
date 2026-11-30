@@ -5,7 +5,7 @@ import { standardRateLimiter } from '../../middleware/rateLimiter';
 
 const router = Router();
 
-router.use(authenticate);
+router.use('/ai', authenticate);
 
 // Multilingual AI Endpoints
 router.post('/ai/translate', standardRateLimiter, (req, res, next) => aiController.translate(req, res, next));

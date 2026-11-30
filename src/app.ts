@@ -74,7 +74,7 @@ apiV1Router.use('/', emergencyRoutes);
 apiV1Router.use('/', mapsRoutes);
 apiV1Router.use('/', aiRoutes);
 apiV1Router.use('/', reportsRoutes);
-apiV1Router.use('/', threatRoutes);
+apiV1Router.use('/threat', threatRoutes);
 
 // Base route for v1
 app.use('/api/v1', apiV1Router);

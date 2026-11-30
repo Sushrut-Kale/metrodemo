@@ -5,7 +5,7 @@ import { standardRateLimiter } from '../../middleware/rateLimiter';
 
 const router = Router();
 
-router.use(authenticate);
+router.use(['/reports', '/evidence', '/civic', '/notifications'], authenticate);
 
 // Public Infrastructure Reports
 router.post('/reports', standardRateLimiter, (req, res, next) => reportsController.createReport(req, res, next));
