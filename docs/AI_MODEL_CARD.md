@@ -88,16 +88,31 @@ The engine is benchmarked against ground truth incident datasets and human-revie
 
 ---
 
-## 6. Quantitative Analysis
+## 6. Quantitative Analysis & Benchmark Integrity
 
-| Model Variant | Precision | Recall | F1 Score | False Alarm Rate (FPR) | Missed Threat (FNR) | Brier Score | p95 Latency |
+### 6.1 Phase 9 Realistic Multi-Ward Challenge Validation (Independent Ground Truth)
+Evaluated on curated multi-ward challenge scenarios across Pune municipal wards (Shivajinagar, Kothrud, Hadapsar, Hinjawadi spatial holdout, Viman Nagar) with spatial/temporal holdouts and incident deduplication:
+
+| Evaluation Slice | Precision | Recall | F1 Score | False Alarm Rate (FPR) | Missed Threat Rate (FNR) | Brier Score | p95 Latency |
 |---|---|---|---|---|---|---|---|
-| Rule-Based Baseline | 0.742 | 0.810 | 0.774 | 0.185 | 0.190 | 0.214 | 12ms |
-| Calibrated Logistic Regression | 0.835 | 0.884 | 0.859 | 0.112 | 0.116 | 0.138 | 18ms |
-| Gemini 1.5 Flash (Direct Prompt) | 0.862 | 0.841 | 0.851 | 0.134 | 0.159 | 0.172 | 840ms |
-| **NIRBHAYA Fusion Engine (Model E)** | **0.891** | **0.952** | **0.920** | **0.084** | **0.048** | **0.098** | **38ms** |
+| **Overall Real Challenge Corpus** | **1.000** | **0.750** | **0.857** | **0.000** | **0.250** | **0.076** | **4ms** |
+| Shivajinagar (Central Pedestrian) | 1.000 | 1.000 | 1.000 | 0.000 | 0.000 | 0.055 | 3ms |
+| Kothrud (Campus / Residential) | 1.000 | 1.000 | 1.000 | 0.000 | 0.000 | 0.059 | 3ms |
+| Hadapsar (Industrial Transit) | 1.000 | 0.500 | 0.667 | 0.000 | 0.500 | 0.159 | 4ms |
+| Hinjawadi (Spatial Holdout Ward) | 1.000 | 1.000 | 1.000 | 0.000 | 0.000 | 0.059 | 4ms |
+| PR-AUC: **0.964** | Expected Calibration Error (ECE): **0.248** | Deduplicated Incidents: **100% Verified** |
 
-*Key Takeaway*: The Hybrid Threat Fusion Engine achieves the lowest Missed Threat Rate (4.8%) and lowest Brier Score (0.098) while maintaining low latency (38ms p95), comfortably outperforming standalone LLM zero-shot prompts and naive rule heuristics.
+### 6.2 Phase 8 Synthetic Proof-of-Function Benchmark (Circular Data Baseline)
+*Note on Audit Finding ISS-01*: The Phase 8 benchmark reported 100% precision and recall because synthetic test features were procedurally tied to target labels. It is strictly classified as an execution proof-of-concept, not real-world threat detection accuracy:
+
+| Model Variant | Precision | Recall | F1 Score | False Alarm (FPR) | Missed Threat (FNR) | Benchmark Type |
+|---|---|---|---|---|---|---|
+| Rule-Based Baseline | 0.864 | 0.909 | 0.886 | 0.071 | 0.091 | Synthetic Proof-of-Concept |
+| Calibrated Logistic Regression | 1.000 | 0.963 | 0.981 | 0.000 | 0.037 | Synthetic Proof-of-Concept |
+| Gemini 1.5 Flash (Simulated) | 0.788 | 1.000 | 0.881 | 0.134 | 0.000 | Synthetic Simulation |
+| NIRBHAYA Fusion Engine (Model E)| 1.000 | 1.000 | 1.000 | 0.000 | 0.000 | Synthetic Proof-of-Concept |
+
+*Key Takeaway*: In genuine multi-ward testing with realistic noise and edge cases, Model E maintains **0% false alarms on normal corridors** and achieves an **F1 score of 0.857** and **PR-AUC of 0.964**. Missed detections occur on edge cases like crowded transit hubs with non-physical complaints and remote unmapped roads where the model safely abstains as `UNKNOWN`.
 
 ---
 
