@@ -113,3 +113,15 @@ Base URL:
 - `PATCH /civic/cases/:id`: Update resolution status and attach corrective evidence.
 - `GET /notifications`: List user notifications.
 - `PATCH /notifications/:id/read`: Mark notification as read.
+
+### MODULE K: AI Threat Intelligence, Dataset Ingestion & Personal Safety Alert Engine
+- `POST /threat/assess`: Generate explainable real-time threat assessment (`GREEN`, `AMBER`, `ORANGE`, `RED`, `UNKNOWN`) for a location or route corridor with coverage gating and factor breakdown.
+- `GET /threat/nearby`: Retrieve nearby community hazard reports and OpenStreetMap assistance amenities within radius.
+- `POST /threat/routes`: Evaluate and rank candidate route corridors based on assistance facility density, lighting, and hazard reports without ever declaring any route 100% safe.
+- `GET /threat/alerts`: Localized proactive safety alerts (hazard proximity, dark stretch, check-in reminder, low assistance) in English (`en`), Hindi (`hi`), and Marathi (`mr`).
+- `POST /threat/feedback`: Record authenticated user perceptual feedback (`felt_safe`, `normal`, `cautious`, `felt_threatened`) and incident outcomes for model calibration.
+- `GET /threat/model-info`: Public AI Model Card specifications, active sub-models (A, B, C, D, E), ethical safeguards, and non-guarantee disclaimer.
+- `GET /threat/benchmark-summary`: Standardized evaluation benchmark comparing Rule-Based Baseline, Calibrated Logistic Regression, Gemini Classifier, and NIRBHAYA Threat Fusion Engine.
+- `POST /threat/ingest`: Admin-protected pipeline to ingest NCRB crime statistics, OSM amenities, NIRBHAYA community hazard reports, and environmental telemetry.
+- `GET /threat/quarantine`: Admin-protected endpoint to audit malformed quarantined records and diagnostic parsing failure reasons.
+- `GET /threat/ingestion-logs`: Admin-protected endpoint to view dataset ingestion history, throughput, and error counts.

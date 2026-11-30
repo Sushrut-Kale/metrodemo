@@ -493,6 +493,105 @@
           }
         }
       ]
+    },
+    {
+      "name": "Module K: AI Threat Intelligence & Safety Alerts",
+      "item": [
+        {
+          "name": "Assess Real-Time Threat",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{idToken}}" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"latitude\": 18.5204,\n  \"longitude\": 73.8567,\n  \"districtName\": \"PUNE\"\n}"
+            },
+            "url": "{{baseUrl}}/threat/assess"
+          }
+        },
+        {
+          "name": "Get Nearby Hazards & Amenities",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/threat/nearby?latitude=18.5204&longitude=73.8567&radiusMeters=1000",
+              "host": ["{{baseUrl}}"],
+              "path": ["threat", "nearby"],
+              "query": [
+                { "key": "latitude", "value": "18.5204" },
+                { "key": "longitude", "value": "73.8567" },
+                { "key": "radiusMeters", "value": "1000" }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Evaluate Candidate Routes",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"origin\": {\n    \"latitude\": 18.5204,\n    \"longitude\": 73.8415\n  },\n  \"destination\": {\n    \"latitude\": 18.5520,\n    \"longitude\": 73.8730\n  }\n}"
+            },
+            "url": "{{baseUrl}}/threat/routes"
+          }
+        },
+        {
+          "name": "Get Proactive Safety Alerts",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/threat/alerts?latitude=18.5204&longitude=73.8567&language=en",
+              "host": ["{{baseUrl}}"],
+              "path": ["threat", "alerts"],
+              "query": [
+                { "key": "latitude", "value": "18.5204" },
+                { "key": "longitude", "value": "73.8567" },
+                { "key": "language", "value": "en" }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Submit Calibration Feedback",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{idToken}}" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"assessmentId\": \"ASSESSMENT_UUID_HERE\",\n  \"userPerception\": \"normal\",\n  \"actualIncidentOccurred\": false,\n  \"notes\": \"Well-lit stretch with open shops\"\n}"
+            },
+            "url": "{{baseUrl}}/threat/feedback"
+          }
+        },
+        {
+          "name": "Get Model Info & Invariants",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/threat/model-info"
+          }
+        },
+        {
+          "name": "Get Benchmark Summary",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/threat/benchmark-summary"
+          }
+        }
+      ]
     }
   ]
 }

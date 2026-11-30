@@ -456,6 +456,99 @@
           "200": { "description": "Notifications list" }
         }
       }
+    },
+    "/threat/assess": {
+      "post": {
+        "summary": "Evaluate explainable real-time threat level for coordinates or route corridor",
+        "tags": ["Threat Intelligence"],
+        "responses": {
+          "200": { "description": "Threat assessment with score, factors, alerts, and disclaimer" }
+        }
+      }
+    },
+    "/threat/nearby": {
+      "get": {
+        "summary": "Retrieve nearby community hazard reports and OpenStreetMap amenities",
+        "tags": ["Threat Intelligence"],
+        "responses": {
+          "200": { "description": "Nearby infrastructure and hazard elements" }
+        }
+      }
+    },
+    "/threat/routes": {
+      "post": {
+        "summary": "Compare candidate route alternatives by assistance density and condition observations",
+        "tags": ["Threat Intelligence"],
+        "responses": {
+          "200": { "description": "Ranked route safety comparisons" }
+        }
+      }
+    },
+    "/threat/alerts": {
+      "get": {
+        "summary": "Retrieve proactive, localized safety alerts (en, hi, mr)",
+        "tags": ["Threat Intelligence"],
+        "responses": {
+          "200": { "description": "Proactive safety alerts list" }
+        }
+      }
+    },
+    "/threat/feedback": {
+      "post": {
+        "summary": "Record user perceptual safety feedback and incident ground truth for calibration",
+        "tags": ["Threat Intelligence"],
+        "responses": {
+          "201": { "description": "Feedback recorded successfully" }
+        }
+      }
+    },
+    "/threat/model-info": {
+      "get": {
+        "summary": "Retrieve public AI Model Card metadata, ethical constraints, and non-guarantee disclaimer",
+        "tags": ["Threat Intelligence"],
+        "responses": {
+          "200": { "description": "Model architecture and governance specifications" }
+        }
+      }
+    },
+    "/threat/benchmark-summary": {
+      "get": {
+        "summary": "Retrieve evaluation benchmark comparing Rule-Based, Logistic Regression, Gemini, and Model E",
+        "tags": ["Threat Intelligence"],
+        "responses": {
+          "200": { "description": "Standardized benchmark metrics" }
+        }
+      }
+    },
+    "/threat/ingest": {
+      "post": {
+        "summary": "Ingest NCRB, OSM, community hazards, or environmental datasets (Admin only)",
+        "tags": ["Threat Intelligence"],
+        "responses": {
+          "200": { "description": "Dataset ingested with valid/quarantined counts" },
+          "403": { "description": "Requires admin role" }
+        }
+      }
+    },
+    "/threat/quarantine": {
+      "get": {
+        "summary": "Retrieve quarantined malformed dataset records with error reasons (Admin only)",
+        "tags": ["Threat Intelligence"],
+        "responses": {
+          "200": { "description": "Quarantined records list" },
+          "403": { "description": "Requires admin role" }
+        }
+      }
+    },
+    "/threat/ingestion-logs": {
+      "get": {
+        "summary": "Retrieve dataset ingestion execution history and logs (Admin only)",
+        "tags": ["Threat Intelligence"],
+        "responses": {
+          "200": { "description": "Ingestion audit logs" },
+          "403": { "description": "Requires admin role" }
+        }
+      }
     }
   }
 }

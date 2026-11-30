@@ -67,6 +67,7 @@ const apiV1Router = express.Router();
 
 // Mount modules
 apiV1Router.use('/users', authRoutes);
+apiV1Router.use('/threat', threatRoutes);
 apiV1Router.use('/', contactsRoutes);
 apiV1Router.use('/', communityRoutes);
 apiV1Router.use('/', messagingRoutes);
@@ -74,7 +75,6 @@ apiV1Router.use('/', emergencyRoutes);
 apiV1Router.use('/', mapsRoutes);
 apiV1Router.use('/', aiRoutes);
 apiV1Router.use('/', reportsRoutes);
-apiV1Router.use('/threat', threatRoutes);
 
 // Base route for v1
 app.use('/api/v1', apiV1Router);
