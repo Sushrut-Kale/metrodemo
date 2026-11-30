@@ -74,6 +74,7 @@ export interface PilotOverview {
     falseAlarmCount: number;
     missedObstacleFeedbackCount: number;
     helpfulnessPercentage: number;
+    dataClassification?: 'REAL_OPERATIONAL_DATA' | 'STATIC_REFERENCE_DATA' | 'UNAVAILABLE_DATA';
   };
   operationalReliability: {
     apiAvailabilityPercentage: number;

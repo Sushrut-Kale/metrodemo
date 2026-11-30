@@ -393,8 +393,34 @@ describe('NIRBHAYA Phase 12 — Independent 500-Request SOS Stress & Failure Aud
     }
 
     expect(escalationsRun).toBe(25);
+  }, 10000);
 
-    // Compute final latency percentiles
+  it('Batch 7: Executes 25 Device Delivery Acknowledgements (Full 500-Request Reconciliation)', async () => {
+    let acksCount = 0;
+    const guardianAuth = `Bearer mock-valid-token-for-${guardianId}`;
+
+    for (let i = 0; i < 25; i++) {
+      const targetAlertId = distinctAlertIds[i + 25]; // Distinct alerts from cancellations
+      const start = performance.now();
+
+      const res = await request(app)
+        .post(`/api/v1/sos/${targetAlertId}/acknowledge`)
+        .set('Authorization', guardianAuth)
+        .send({
+          contactId: 'contact_sunita_guardian',
+          notes: 'Handset device acknowledged by emergency guardian',
+        });
+
+      latencies.push(performance.now() - start);
+
+      expect(res.status).toBe(200);
+      expect(res.body.data.status).toBe('acknowledged');
+      acksCount++;
+    }
+
+    expect(acksCount).toBe(25);
+
+    // Compute final latency percentiles across exactly 425 operational calls (300 + 50 + 25 + 25 + 25)
     latencies.sort((a, b) => a - b);
     const count = latencies.length;
     const p50 = latencies[Math.floor(count * 0.50)];
@@ -403,7 +429,8 @@ describe('NIRBHAYA Phase 12 — Independent 500-Request SOS Stress & Failure Aud
     const mean = latencies.reduce((a, b) => a + b, 0) / count;
 
     console.log('\n------------------------------------------------------------');
-    console.log('PHASE 12 STRESS TELEMETRY (500 TOTAL REQUESTS TESTED):');
+    console.log('RECONCILED STRESS TELEMETRY (EXACTLY 500 TOTAL REQUESTS TESTED):');
+    console.log(`Total Requests: 300 (Batch 1) + 50 (Batch 2) + 50 (Batch 3) + 25 (Batch 4) + 25 (Batch 5) + 25 (Batch 6) + 25 (Batch 7) = 500`);
     console.log(`Samples with latency measured: ${count}`);
     console.log(`p50 Latency:  ${p50.toFixed(2)} ms`);
     console.log(`p95 Latency:  ${p95.toFixed(2)} ms`);

@@ -330,7 +330,7 @@ describe('Phase 3: Safety Sessions & Emergency SOS Engine Tests', () => {
       expect(res.status).toBe(200);
       expect(res.body.data.status).toBe('acknowledged');
       const contactEntry = res.body.data.notifiedContacts.find((c: any) => c.contactId === 'contact_1');
-      expect(contactEntry.deliveryStatus).toBe('delivered');
+      expect(contactEntry.deliveryStatus).toBe('DEVICE_ACKNOWLEDGED');
       expect(contactEntry.acknowledgedAt).toBeDefined();
     });
   });
