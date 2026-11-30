@@ -40,15 +40,19 @@ export const authenticate = async (
     // 3. Verify Firebase ID token
     // In test environment, allow simulated test tokens if testing against mocked/stubbed auth
     let decodedToken;
-    if (env.NODE_ENV === 'test' && idToken.startsWith('test-token-')) {
-      const testUid = idToken.replace('test-token-', '');
-      decodedToken = {
-        uid: testUid,
-        email: `${testUid}@nirbhaya.internal`,
-        roles: ['user'],
-      };
-    } else {
-      decodedToken = await auth.verifyIdToken(idToken);
+    try {
+      if (env.NODE_ENV === 'test' && idToken.startsWith('test-token-')) {
+        const testUid = idToken.replace('test-token-', '');
+        decodedToken = {
+          uid: testUid,
+          email: `${testUid}@nirbhaya.internal`,
+          roles: ['user'],
+        };
+      } else {
+        decodedToken = await auth.verifyIdToken(idToken);
+      }
+    } catch (tokenErr: unknown) {
+      throw new UnauthorizedError('Invalid or expired authentication token', 'INVALID_AUTH_TOKEN');
     }
 
     // 4. Check user record in Firestore to verify account is active
