@@ -11,6 +11,7 @@ export interface AuthenticatedUser {
 export interface AuthenticatedRequest extends Request {
   user?: AuthenticatedUser;
   idempotencyKey?: string;
+  correlationId?: string;
 }
 
 export interface PaginationParams {

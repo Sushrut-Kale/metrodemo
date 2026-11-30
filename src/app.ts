@@ -3,6 +3,7 @@ import cors from 'cors';
 import helmet from 'helmet';
 import { env } from './config/environment';
 import { errorHandler } from './middleware/error.middleware';
+import { correlationIdMiddleware } from './middleware/correlationId';
 import { authRoutes } from './modules/auth/auth.routes';
 import { contactsRoutes } from './modules/contacts/contacts.routes';
 import { communityRoutes } from './modules/community/community.routes';
@@ -39,12 +40,18 @@ app.use(
 app.use(express.json({ limit: '10mb' }));
 app.use(express.urlencoded({ extended: true, limit: '10mb' }));
 
+// Correlation ID for distributed tracing
+app.use(correlationIdMiddleware);
+
 // Request logging
 app.use((req: Request, res: Response, next) => {
   const start = Date.now();
   res.on('finish', () => {
     const duration = Date.now() - start;
-    logger.info(`${req.method} ${req.originalUrl} ${res.statusCode} - ${duration}ms`);
+    logger.info(`${req.method} ${req.originalUrl} ${res.statusCode} - ${duration}ms`, {
+      correlationId: (req as any).correlationId,
+      statusCode: res.statusCode,
+    });
   });
   next();
 });

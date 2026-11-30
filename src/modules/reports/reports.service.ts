@@ -9,6 +9,7 @@ import {
   InfrastructureIssueType,
 } from '../../types/firestore.types';
 import { aiService } from '../../services/ai.service';
+import { bigQueryService } from '../../services/bigquery.service';
 import { NotFoundError, ForbiddenError, BadRequestError } from '../../utils/errors';
 import { logger } from '../../utils/logger';
 
@@ -85,6 +86,17 @@ export class ReportsService {
 
     await batch.commit();
     logger.info(`Infrastructure report created: ${reportRef.id} (${dto.issueType})`);
+
+    // Stream anonymized metric to BigQuery analytics
+    await bigQueryService.streamInfrastructureMetric({
+      reportId: reportRef.id,
+      issueType: dto.issueType,
+      city: dto.locationName.split(',').pop()?.trim() || 'General Area',
+      timestamp: now.toDate().toISOString(),
+      moderationStatus: report.moderationStatus,
+      civicStatus: report.civicStatus,
+      verifiedUpvotes: 1,
+    });
 
     return this.maskReport(report, userId, false);
   }

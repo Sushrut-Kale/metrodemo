@@ -81,10 +81,13 @@ Base URL:
 - `POST /safety/sessions`: Start journey session with deadline and active circles.
 - `POST /safety/sessions/:id/heartbeat`: Ingest GPS heartbeat and battery status.
 - `POST /safety/sessions/:id/checkin`: Check-in safely or extend journey duration.
+- `POST /safety/sessions/:id/shutdown`: Record expected device shutdown (prevents false panic escalation).
 - `POST /safety/sessions/:id/end`: Conclude journey and revoke sharing token.
+- `POST /safety/escalate`: Durable scheduled escalation evaluation (Cloud Tasks / Cloud Scheduler trigger).
 - `POST /sos`: Dispatch deterministic Emergency SOS alert with deduplication.
 - `GET /sos/:id`: Retrieve SOS alert status and contact delivery logs.
 - `POST /sos/:id/acknowledge`: Contact acknowledges receiving the alert.
+- `POST /sos/:id/cancel`: Cancel active SOS alert and broadcast 'All Clear' advisory.
 
 ### MODULE F & G: Maps, Routes & Assistance Directory
 - `GET /maps/nearby`: Find nearby verified police, hospitals, Sakhi centres, and emergency helplines.

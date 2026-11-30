@@ -12,6 +12,7 @@ import {
 } from '../../types/firestore.types';
 import { UserProfile } from '../../types/user.types';
 import { notificationService } from '../../services/notification.service';
+import { bigQueryService } from '../../services/bigquery.service';
 import { NotFoundError, ForbiddenError, BadRequestError, ConflictError } from '../../utils/errors';
 import { logger } from '../../utils/logger';
 
@@ -455,6 +456,16 @@ export class EmergencyService {
 
     await batch.commit();
     logger.warn(`EMERGENCY SOS DISPATCHED: ${alertRef.id} for user ${userId} (${dto.severity})`);
+
+    // Stream anonymized emergency metric to BigQuery (Zero PII)
+    await bigQueryService.streamEmergencyMetric({
+      alertId: alertRef.id,
+      severity: dto.severity,
+      triggerSource: dto.triggerSource,
+      timestamp: now.toDate().toISOString(),
+      contactCount: notifiedContactsList.length,
+    });
+
     return alertDoc;
   }
 

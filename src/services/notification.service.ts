@@ -130,18 +130,20 @@ export class NotificationService {
       // TOKEN ROTATION & PRUNING:
       // Detect expired or unregistered tokens and prune them from user profile
       const staleTokens: string[] = [];
-      response.responses.forEach((resp, idx) => {
-        if (!resp.success && resp.error) {
-          const errCode = resp.error.code;
-          if (
-            errCode === 'messaging/registration-token-not-registered' ||
-            errCode === 'messaging/invalid-registration-token' ||
-            errCode === 'messaging/invalid-argument'
-          ) {
-            staleTokens.push(tokens[idx]);
+      if (response.responses && Array.isArray(response.responses)) {
+        response.responses.forEach((resp, idx) => {
+          if (!resp.success && resp.error) {
+            const errCode = resp.error.code;
+            if (
+              errCode === 'messaging/registration-token-not-registered' ||
+              errCode === 'messaging/invalid-registration-token' ||
+              errCode === 'messaging/invalid-argument'
+            ) {
+              staleTokens.push(tokens[idx]);
+            }
           }
-        }
-      });
+        });
+      }
 
       if (staleTokens.length > 0 && payload.recipientUserId) {
         const remainingTokens = tokens.filter((t) => !staleTokens.includes(t));

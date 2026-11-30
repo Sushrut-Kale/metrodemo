@@ -213,6 +213,35 @@
         }
       }
     },
+    "/safety/sessions/{id}/shutdown": {
+      "post": {
+        "summary": "Record expected device shutdown (prevents false panic escalation)",
+        "tags": ["Safety & SOS"],
+        "parameters": [
+          { "name": "id", "in": "path", "required": true, "schema": { "type": "string" } }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "reason": { "type": "string", "enum": ["low_battery", "user_powered_off", "flight_mode"] },
+                  "latitude": { "type": "number" },
+                  "longitude": { "type": "number" },
+                  "accuracyMeters": { "type": "number" },
+                  "batteryLevelPercent": { "type": "number" }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": { "description": "Expected shutdown recorded" }
+        }
+      }
+    },
     "/safety/sessions/{id}/end": {
       "post": {
         "summary": "End journey safely and permanently revoke live tracking token",
@@ -222,6 +251,15 @@
         ],
         "responses": {
           "200": { "description": "Session ended safely" }
+        }
+      }
+    },
+    "/safety/escalate": {
+      "post": {
+        "summary": "Trigger durable scheduled escalation evaluation for overdue sessions",
+        "tags": ["Safety & SOS"],
+        "responses": {
+          "200": { "description": "Escalation evaluation completed" }
         }
       }
     },
@@ -255,6 +293,32 @@
         ],
         "responses": {
           "200": { "description": "Alert acknowledged" }
+        }
+      }
+    },
+    "/sos/{id}/cancel": {
+      "post": {
+        "summary": "Cancel active emergency SOS and broadcast All Clear to contacts",
+        "tags": ["Safety & SOS"],
+        "parameters": [
+          { "name": "id", "in": "path", "required": true, "schema": { "type": "string" } }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": ["cancellationReason"],
+                "properties": {
+                  "cancellationReason": { "type": "string", "minLength": 3, "maxLength": 300 }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": { "description": "Alert cancelled successfully" }
         }
       }
     },
