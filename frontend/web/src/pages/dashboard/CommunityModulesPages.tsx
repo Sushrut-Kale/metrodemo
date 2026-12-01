@@ -473,8 +473,9 @@ export function MessagesPage() {
                   key={conv.id}
                   type="button"
                   onClick={() => setSelectedConv(conv.id)}
-                  className={`w-full rounded-2xl border p-3 text-left text-xs cursor-pointer ${activeId === conv.id ? 'border-[var(--primary)] bg-[var(--surface-elevated)]' : 'border-[var(--border)]'
-                    }`}
+                  className={`w-full rounded-2xl border p-3 text-left text-xs cursor-pointer ${
+                    activeId === conv.id ? 'border-[var(--primary)] bg-[var(--surface-elevated)]' : 'border-[var(--border)]'
+                  }`}
                 >
                   <p className="font-bold">{conv.title || 'Circle Thread'}</p>
                   <p className="mt-0.5 text-[var(--text-muted)] truncate">{conv.lastMessage?.text || 'No messages yet'}</p>
@@ -492,10 +493,11 @@ export function MessagesPage() {
               messages.map((m) => (
                 <div
                   key={m.id}
-                  className={`max-w-[80%] rounded-2xl px-4 py-2.5 text-sm ${m.senderId === firebaseUser?.uid
+                  className={`max-w-[80%] rounded-2xl px-4 py-2.5 text-sm ${
+                    m.senderId === firebaseUser?.uid
                       ? 'ml-auto bg-[var(--plum-cta)] text-[var(--on-plum-cta)]'
                       : 'bg-[var(--surface-elevated)] text-[var(--text)]'
-                    }`}
+                  }`}
                 >
                   <p>{m.text}</p>
                   <span className="mt-1 block text-[10px] opacity-70">{formatTimestamp(m.createdAt)}</span>

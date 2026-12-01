@@ -295,10 +295,11 @@ export function LandingPage() {
                 key={feat.id}
                 type="button"
                 onClick={() => setActiveTab(idx)}
-                className={`w-full rounded-3xl border p-5 text-left transition cursor-pointer ${activeTab === idx
+                className={`w-full rounded-3xl border p-5 text-left transition cursor-pointer ${
+                  activeTab === idx
                     ? 'border-[var(--primary)] bg-[var(--surface)] shadow-sm'
                     : 'border-[var(--border)] bg-[var(--surface-soft)] hover:bg-[var(--surface)]'
-                  }`}
+                }`}
               >
                 <p className="text-xs font-bold text-[var(--primary)]">{feat.eyebrow}</p>
                 <h3 className="mt-1 font-display text-lg font-bold">{feat.title}</h3>
@@ -471,10 +472,11 @@ export function LandingPage() {
                   key={st.label}
                   type="button"
                   onClick={() => setHeartbeatStep(idx)}
-                  className={`w-full text-left rounded-2xl border p-3.5 transition cursor-pointer ${heartbeatStep === idx
+                  className={`w-full text-left rounded-2xl border p-3.5 transition cursor-pointer ${
+                    heartbeatStep === idx
                       ? 'border-[var(--primary)] bg-[var(--surface-elevated)]'
                       : 'border-[var(--border)] bg-[var(--surface-soft)] opacity-80 hover:opacity-100'
-                    }`}
+                  }`}
                 >
                   <div className="flex items-center justify-between gap-2">
                     <span className="text-sm font-bold">{st.label}</span>

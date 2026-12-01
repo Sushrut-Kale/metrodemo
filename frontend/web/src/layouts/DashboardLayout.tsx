@@ -119,8 +119,9 @@ export function DashboardLayout({ children }: { children: React.ReactNode }) {
       {/* Desktop Collapsible Sidebar */}
       <aside
         aria-label="Consumer workspace sidebar"
-        className={`hidden md:flex flex-col border-r border-[var(--border)] bg-[var(--surface)] transition-all duration-200 ${collapsed ? 'w-20' : 'w-68'
-          }`}
+        className={`hidden md:flex flex-col border-r border-[var(--border)] bg-[var(--surface)] transition-all duration-200 ${
+          collapsed ? 'w-20' : 'w-68'
+        }`}
       >
         <div className="flex items-center justify-between gap-2 border-b border-[var(--border)] px-4 py-4">
           <Link to="/" className="flex items-center gap-2.5 no-underline overflow-hidden">
@@ -155,9 +156,10 @@ export function DashboardLayout({ children }: { children: React.ReactNode }) {
                       end={item.end}
                       title={collapsed ? item.label : undefined}
                       className={({ isActive }) =>
-                        `flex items-center gap-3 rounded-2xl px-3 py-2 text-sm font-medium transition ${isActive
-                          ? 'bg-[var(--surface-elevated)] text-[var(--primary)] font-semibold'
-                          : 'text-[var(--text-secondary)] hover:bg-[var(--surface-soft)]'
+                        `flex items-center gap-3 rounded-2xl px-3 py-2 text-sm font-medium transition ${
+                          isActive
+                            ? 'bg-[var(--surface-elevated)] text-[var(--primary)] font-semibold'
+                            : 'text-[var(--text-secondary)] hover:bg-[var(--surface-soft)]'
                         }`
                       }
                     >
@@ -354,7 +356,8 @@ export function DashboardLayout({ children }: { children: React.ReactNode }) {
           to="/dashboard"
           end
           className={({ isActive }) =>
-            `flex flex-col items-center gap-0.5 text-[11px] font-semibold ${isActive ? 'text-[var(--primary)]' : 'text-[var(--text-muted)]'
+            `flex flex-col items-center gap-0.5 text-[11px] font-semibold ${
+              isActive ? 'text-[var(--primary)]' : 'text-[var(--text-muted)]'
             }`
           }
         >
@@ -364,7 +367,8 @@ export function DashboardLayout({ children }: { children: React.ReactNode }) {
         <NavLink
           to="/dashboard/explore"
           className={({ isActive }) =>
-            `flex flex-col items-center gap-0.5 text-[11px] font-semibold ${isActive ? 'text-[var(--primary)]' : 'text-[var(--text-muted)]'
+            `flex flex-col items-center gap-0.5 text-[11px] font-semibold ${
+              isActive ? 'text-[var(--primary)]' : 'text-[var(--text-muted)]'
             }`
           }
         >
@@ -374,7 +378,8 @@ export function DashboardLayout({ children }: { children: React.ReactNode }) {
         <NavLink
           to="/dashboard/community"
           className={({ isActive }) =>
-            `flex flex-col items-center gap-0.5 text-[11px] font-semibold ${isActive ? 'text-[var(--primary)]' : 'text-[var(--text-muted)]'
+            `flex flex-col items-center gap-0.5 text-[11px] font-semibold ${
+              isActive ? 'text-[var(--primary)]' : 'text-[var(--text-muted)]'
             }`
           }
         >
@@ -384,7 +389,8 @@ export function DashboardLayout({ children }: { children: React.ReactNode }) {
         <NavLink
           to="/dashboard/emergency"
           className={({ isActive }) =>
-            `flex flex-col items-center gap-0.5 text-[11px] font-semibold ${isActive ? 'text-[var(--emergency)]' : 'text-[var(--text-muted)]'
+            `flex flex-col items-center gap-0.5 text-[11px] font-semibold ${
+              isActive ? 'text-[var(--emergency)]' : 'text-[var(--text-muted)]'
             }`
           }
         >
@@ -394,7 +400,8 @@ export function DashboardLayout({ children }: { children: React.ReactNode }) {
         <NavLink
           to="/dashboard/reports"
           className={({ isActive }) =>
-            `flex flex-col items-center gap-0.5 text-[11px] font-semibold ${isActive ? 'text-[var(--primary)]' : 'text-[var(--text-muted)]'
+            `flex flex-col items-center gap-0.5 text-[11px] font-semibold ${
+              isActive ? 'text-[var(--primary)]' : 'text-[var(--text-muted)]'
             }`
           }
         >
