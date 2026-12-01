@@ -4,8 +4,8 @@ import { Activity, AlertTriangle, BatteryLow, CheckCircle2, MapPin, Plus, Shield
 import { DashboardLayout } from '@/layouts/DashboardLayout';
 import { Badge, Button, Card, Input, Select, StatusNotice } from '@/components/ui/Primitives';
 import { EmergencyControls } from '@/components/emergency/EmergencyControls';
-import { JourneyTimelineLineChart, RouteComparisonRadar } from '@/components/charts/NirbhayaCharts';
-import { PuneSafetyMap } from '@/components/maps/PuneSafetyMap';
+import { JourneyTimelineLineChart, RouteComparisonRadar } from '@/components/charts/LazyNirbhayaCharts';
+import { PuneSafetyMap } from '@/components/maps/LazyPuneSafetyMap';
 import { PUNE_SAMPLE_ROUTES } from '@/lib/routeGeometry';
 import { extractCoords, formatTimestamp } from '@/lib/utils';
 import { nirbhayaApi } from '@/services/api';

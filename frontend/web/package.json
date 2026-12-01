@@ -36,7 +36,12 @@
     "recharts": "^3.1.2",
     "tailwind-merge": "^3.3.0",
     "three": "^0.187.0",
-    "zod": "^3.25.23"
+    "zod": "^4.6.7"
+  },
+  "overrides": {
+    "@firebase/firestore": {
+      "@grpc/grpc-js": "1.14.7"
+    }
   },
   "devDependencies": {
     "@tailwindcss/vite": "^4.1.7",
@@ -47,5 +52,10 @@
     "tailwindcss": "^4.1.7",
     "typescript": "^5.8.3",
     "vite": "^6.3.5"
+  },
+  "allowScripts": {
+    "@firebase/util@1.12.1": true,
+    "esbuild@0.25.12": true,
+    "protobufjs@7.6.6": true
   }
 }

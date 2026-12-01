@@ -1,7 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
-import gsap from 'gsap';
-import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import { QRCodeSVG } from 'qrcode.react';
 import {
   Activity,
@@ -19,15 +17,14 @@ import {
   NirbhayaEmblem,
   TrustedCircleIllustration,
 } from '@/components/brand/NirbhayaBrand';
-import { Hero3DMobilityScene } from '@/components/motion/Hero3DMobilityScene';
+import { Hero3DMobilityScene } from '@/components/motion/LazyHero3DMobilityScene';
 import { BlurReveal, PlacardCard, SplitHeadline } from '@/components/motion/StoryPrimitives';
-import { CaseLifecycleFunnel, CivicActivityAreaChart, RouteComparisonRadar } from '@/components/charts/NirbhayaCharts';
-import { PuneSafetyMap } from '@/components/maps/PuneSafetyMap';
+import { CaseLifecycleFunnel, CivicActivityAreaChart, RouteComparisonRadar } from '@/components/charts/LazyNirbhayaCharts';
+import { PuneSafetyMap } from '@/components/maps/LazyPuneSafetyMap';
+import { DeferredViewport, WidgetLoadingFallback } from '@/components/ui/AsyncBoundaries';
 import { Badge, Button, Card, Interactive3DCard } from '@/components/ui/Primitives';
 import { UI_COPY } from '@/lib/i18n';
 import { useAuth } from '@/stores/authStore';
-
-gsap.registerPlugin(ScrollTrigger);
 
 const STICKY_FEATURES = [
   {
@@ -143,19 +140,32 @@ export function LandingPage() {
     if (!heroRef.current || !parallaxRef.current) return;
     if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
 
-    const ctx = gsap.context(() => {
-      gsap.to(parallaxRef.current, {
-        y: -22,
-        ease: 'none',
-        scrollTrigger: {
-          trigger: heroRef.current,
-          start: 'top top',
-          end: 'bottom top',
-          scrub: true,
-        },
-      });
-    }, heroRef);
-    return () => ctx.revert();
+    let cancelled = false;
+    let revertFn: (() => void) | undefined;
+
+    void Promise.all([import('gsap'), import('gsap/ScrollTrigger')]).then(([gsapMod, stMod]) => {
+      if (cancelled || !heroRef.current || !parallaxRef.current) return;
+      const gsap = gsapMod.default;
+      gsap.registerPlugin(stMod.ScrollTrigger);
+      const ctx = gsap.context(() => {
+        gsap.to(parallaxRef.current, {
+          y: -22,
+          ease: 'none',
+          scrollTrigger: {
+            trigger: heroRef.current,
+            start: 'top top',
+            end: 'bottom top',
+            scrub: true,
+          },
+        });
+      }, heroRef);
+      revertFn = () => ctx.revert();
+    });
+
+    return () => {
+      cancelled = true;
+      revertFn?.();
+    };
   }, []);
 
   const geminiPreview = {
@@ -380,10 +390,14 @@ export function LandingPage() {
 
           <div className="grid gap-6 lg:grid-cols-12">
             <div className="lg:col-span-7">
-              <PuneSafetyMap heightClass="h-[380px]" />
+              <DeferredViewport placeholder={<WidgetLoadingFallback label="Interactive map loads as you scroll…" heightClass="h-[380px]" />}>
+                <PuneSafetyMap heightClass="h-[380px]" />
+              </DeferredViewport>
             </div>
             <div className="lg:col-span-5 space-y-6">
-              <RouteComparisonRadar />
+              <DeferredViewport placeholder={<WidgetLoadingFallback label="Route radar loads as you scroll…" />}>
+                <RouteComparisonRadar />
+              </DeferredViewport>
             </div>
           </div>
         </div>
@@ -539,10 +553,14 @@ export function LandingPage() {
         <div className="mx-auto max-w-7xl space-y-10">
           <div className="grid gap-6 lg:grid-cols-12">
             <div className="lg:col-span-5">
-              <CaseLifecycleFunnel />
+              <DeferredViewport placeholder={<WidgetLoadingFallback label="Case funnel loads as you scroll…" />}>
+                <CaseLifecycleFunnel />
+              </DeferredViewport>
             </div>
             <div className="lg:col-span-7">
-              <CivicActivityAreaChart />
+              <DeferredViewport placeholder={<WidgetLoadingFallback label="Civic activity chart loads as you scroll…" />}>
+                <CivicActivityAreaChart />
+              </DeferredViewport>
             </div>
           </div>
 

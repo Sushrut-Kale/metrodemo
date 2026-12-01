@@ -3,8 +3,8 @@ import { Link } from 'react-router-dom';
 import { Building2, CheckCircle2, Lock, Phone, Shield, Sparkles, Users } from 'lucide-react';
 import { PublicLayout } from '@/layouts/PublicLayout';
 import { Badge, Button, Card, StatusNotice } from '@/components/ui/Primitives';
-import { PuneSafetyMap } from '@/components/maps/PuneSafetyMap';
-import { RouteComparisonRadar } from '@/components/charts/NirbhayaCharts';
+import { PuneSafetyMap } from '@/components/maps/LazyPuneSafetyMap';
+import { RouteComparisonRadar } from '@/components/charts/LazyNirbhayaCharts';
 import { nirbhayaApi } from '@/services/api';
 import type { Community, CommunityPost } from '@/types/api';
 
