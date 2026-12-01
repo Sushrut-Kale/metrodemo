@@ -29,9 +29,10 @@ import {
 } from 'lucide-react';
 import { NirbhayaEmblem } from '@/components/brand/NirbhayaBrand';
 import { EmergencyControls } from '@/components/emergency/EmergencyControls';
-import { Badge, Button, Card } from '@/components/ui/Primitives';
+import { Badge, Button, Card, StatusNotice } from '@/components/ui/Primitives';
 import { DEMO_USERS, isFirebaseEmulatorMode } from '@/lib/firebase';
 import { LOCALE_LABELS } from '@/lib/i18n';
+import { isBackendConfigured } from '@/services/api';
 import { useAuth } from '@/stores/authStore';
 import type { SupportedLocale } from '@/types/api';
 
@@ -292,6 +293,12 @@ export function DashboardLayout({ children }: { children: React.ReactNode }) {
         )}
 
         <main id="dashboard-main" className="flex-1 p-4 md:p-6 lg:p-8 max-w-7xl w-full mx-auto space-y-6">
+          {!isBackendConfigured && (
+            <StatusNotice tone="amber">
+              <strong>Standalone Frontend Mode:</strong> No NIRBHAYA backend API URL (<code>VITE_API_BASE_URL</code>) is configured. Interactive maps, charts, helplines (112 / 181), and client previews work locally, while live authentication profiles, journeys, SOS dispatch, and civic persistence require a running backend.
+            </StatusNotice>
+          )}
+
           {sessionNotice && (
             <div className="flex items-center justify-between gap-4 rounded-2xl border border-[#A93749]/40 bg-[#A93749]/10 px-4 py-3 text-sm">
               <span>{sessionNotice}</span>

@@ -2,8 +2,9 @@ import React from 'react';
 import { Link, NavLink } from 'react-router-dom';
 import { BarChart3, Building2, ClipboardList, MapPin, ShieldCheck, TrendingUp } from 'lucide-react';
 import { NirbhayaWordmark } from '@/components/brand/NirbhayaBrand';
-import { Badge, Button, Card } from '@/components/ui/Primitives';
+import { Badge, Button, Card, StatusNotice } from '@/components/ui/Primitives';
 import { isFirebaseEmulatorMode } from '@/lib/firebase';
+import { isBackendConfigured } from '@/services/api';
 import { useAuth } from '@/stores/authStore';
 
 const INST_NAV = [
@@ -68,6 +69,12 @@ export function InstitutionLayout({ children }: { children: React.ReactNode }) {
       </header>
 
       <main className="mx-auto w-full max-w-7xl flex-1 space-y-6 px-4 py-6 md:px-8">
+        {!isBackendConfigured && (
+          <StatusNotice tone="amber">
+            <strong>Backend Disconnected:</strong> Set <code>VITE_API_BASE_URL</code> to connect live ward cases, municipal telemetry, and case actions. Static charts below show illustrative fallback layout data only.
+          </StatusNotice>
+        )}
+
         <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-[#528573]/30 bg-[#528573]/10 px-4 py-3 text-xs text-[var(--text-secondary)]">
           <div className="flex items-center gap-2">
             <ShieldCheck className="h-4 w-4 text-[#528573] shrink-0" />

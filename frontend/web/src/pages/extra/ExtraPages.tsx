@@ -3,7 +3,7 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { CheckCircle2, RefreshCw, ShieldAlert } from 'lucide-react';
 import { PublicLayout } from '@/layouts/PublicLayout';
 import { Badge, Button, Card, Input, Select, StatusNotice, Textarea } from '@/components/ui/Primitives';
-import { nirbhayaApi } from '@/services/api';
+import { isBackendConfigured, nirbhayaApi, resolveBackendUrl } from '@/services/api';
 
 export function DemoSandboxPage() {
   const qc = useQueryClient();
@@ -13,15 +13,20 @@ export function DemoSandboxPage() {
   const [noteText, setNoteText] = useState('');
   const [feedback, setFeedback] = useState<string | null>(null);
 
-  const { data: state, isLoading } = useQuery({
+  const { data: state, isLoading, isError, error } = useQuery({
     queryKey: ['prototype-state'],
     queryFn: () => nirbhayaApi.prototypeState(),
   });
+  const classicPrototypeUrl = resolveBackendUrl('/prototype');
 
   const handleActorChange = async (actor: string) => {
-    await nirbhayaApi.prototypeActor(actor);
-    qc.invalidateQueries({ queryKey: ['prototype-state'] });
-    setFeedback(`Switched synthetic account to ${actor}.`);
+    try {
+      await nirbhayaApi.prototypeActor(actor);
+      qc.invalidateQueries({ queryKey: ['prototype-state'] });
+      setFeedback(`Switched synthetic account to ${actor}.`);
+    } catch (err) {
+      setFeedback(err instanceof Error ? err.message : 'Unable to switch sandbox account.');
+    }
   };
 
   return (
@@ -51,20 +56,33 @@ export function DemoSandboxPage() {
             <Button
               variant="outline"
               size="sm"
+              disabled={!isBackendConfigured}
               onClick={async () => {
-                await nirbhayaApi.prototypeReset();
-                qc.invalidateQueries({ queryKey: ['prototype-state'] });
-                setFeedback('Sandbox workspace reset to clean resident state.');
+                try {
+                  await nirbhayaApi.prototypeReset();
+                  qc.invalidateQueries({ queryKey: ['prototype-state'] });
+                  setFeedback('Sandbox workspace reset to clean resident state.');
+                } catch (err) {
+                  setFeedback(err instanceof Error ? err.message : 'Unable to reset sandbox workspace.');
+                }
               }}
             >
               <RefreshCw className="h-3.5 w-3.5" /> Reset workspace
             </Button>
-            <a href="/prototype" className="text-xs font-semibold text-[var(--primary)] underline">
-              Classic HTML view (/prototype)
-            </a>
+            {classicPrototypeUrl && (
+              <a href={classicPrototypeUrl} target="_blank" rel="noreferrer" className="text-xs font-semibold text-[var(--primary)] underline">
+                Classic HTML view (/prototype)
+              </a>
+            )}
           </div>
         </div>
 
+        {isError && (
+          <StatusNotice tone="amber">
+            <strong>Sandbox Backend Unavailable:</strong>{' '}
+            {error instanceof Error ? error.message : 'Connect VITE_API_BASE_URL to an active NIRBHAYA backend to run interactive sandbox mutations.'}
+          </StatusNotice>
+        )}
         {feedback && <StatusNotice tone="sage">{feedback}</StatusNotice>}
 
         {isLoading ? (
@@ -116,10 +134,15 @@ export function DemoSandboxPage() {
                   <Button
                     size="sm"
                     variant="plum"
+                    disabled={!isBackendConfigured}
                     onClick={async () => {
-                      await nirbhayaApi.prototypeStartJourney({ shareWithFriend: true, shareRedWithParent: true });
-                      qc.invalidateQueries({ queryKey: ['prototype-state'] });
-                      setFeedback('Simulated sandbox journey started.');
+                      try {
+                        await nirbhayaApi.prototypeStartJourney({ shareWithFriend: true, shareRedWithParent: true });
+                        qc.invalidateQueries({ queryKey: ['prototype-state'] });
+                        setFeedback('Simulated sandbox journey started.');
+                      } catch (err) {
+                        setFeedback(err instanceof Error ? err.message : 'Unable to start sandbox journey.');
+                      }
                     }}
                   >
                     Start Journey
@@ -127,10 +150,15 @@ export function DemoSandboxPage() {
                   <Button
                     size="sm"
                     variant="amber"
+                    disabled={!isBackendConfigured}
                     onClick={async () => {
-                      await nirbhayaApi.prototypeJourneyAction('yellow', crypto.randomUUID());
-                      qc.invalidateQueries({ queryKey: ['prototype-state'] });
-                      setFeedback('Simulated Yellow Ping recorded.');
+                      try {
+                        await nirbhayaApi.prototypeJourneyAction('yellow', crypto.randomUUID());
+                        qc.invalidateQueries({ queryKey: ['prototype-state'] });
+                        setFeedback('Simulated Yellow Ping recorded.');
+                      } catch (err) {
+                        setFeedback(err instanceof Error ? err.message : 'Unable to record Yellow Ping.');
+                      }
                     }}
                   >
                     Yellow Ping
@@ -138,10 +166,15 @@ export function DemoSandboxPage() {
                   <Button
                     size="sm"
                     variant="emergency"
+                    disabled={!isBackendConfigured}
                     onClick={async () => {
-                      await nirbhayaApi.prototypeJourneyAction('red', crypto.randomUUID());
-                      qc.invalidateQueries({ queryKey: ['prototype-state'] });
-                      setFeedback('Simulated Red SOS recorded.');
+                      try {
+                        await nirbhayaApi.prototypeJourneyAction('red', crypto.randomUUID());
+                        qc.invalidateQueries({ queryKey: ['prototype-state'] });
+                        setFeedback('Simulated Red SOS recorded.');
+                      } catch (err) {
+                        setFeedback(err instanceof Error ? err.message : 'Unable to record Red SOS.');
+                      }
                     }}
                   >
                     <ShieldAlert className="h-3.5 w-3.5" /> Red SOS
@@ -202,7 +235,7 @@ export function DemoSandboxPage() {
 }
 
 export function EvaluationPortalPage() {
-  const { data: sys } = useQuery({
+  const { data: sys, isError: sysError, error: sysErr } = useQuery({
     queryKey: ['system-status'],
     queryFn: () => nirbhayaApi.getSystemStatus(),
   });
@@ -214,6 +247,7 @@ export function EvaluationPortalPage() {
     queryKey: ['eval-json'],
     queryFn: () => nirbhayaApi.getPrototypeEvaluation(),
   });
+  const backendEvalUrl = resolveBackendUrl('/evaluation');
 
   return (
     <PublicLayout>
@@ -223,21 +257,30 @@ export function EvaluationPortalPage() {
             <Badge tone="sage">Verification &amp; System Diagnostics</Badge>
             <h1 className="mt-1 font-display text-3xl font-extrabold">Evaluation, Features &amp; Live Connectivity</h1>
           </div>
-          <a href="/evaluation" className="text-xs font-semibold text-[var(--primary)] underline">
-            OpenAPI &amp; static evaluation assets
-          </a>
+          {backendEvalUrl && (
+            <a href={backendEvalUrl} target="_blank" rel="noreferrer" className="text-xs font-semibold text-[var(--primary)] underline">
+              Backend evaluation page &amp; static artifacts
+            </a>
+          )}
         </div>
+
+        {sysError && (
+          <StatusNotice tone="amber">
+            <strong>Backend Diagnostics Unavailable:</strong>{' '}
+            {sysErr instanceof Error ? sysErr.message : 'Connect VITE_API_BASE_URL to fetch live backend connectivity and evidence artifacts.'}
+          </StatusNotice>
+        )}
 
         <Card>
           <h2 className="font-display text-lg font-bold">Live Runtime Connectivity</h2>
           <div className="mt-3 grid gap-3 sm:grid-cols-4 text-sm">
             <div className="rounded-2xl bg-[var(--surface-soft)] p-3 border border-[var(--border)]">
               <p className="text-xs text-[var(--text-muted)]">Express API</p>
-              <p className="font-bold">{sys?.api ?? 'checking…'}</p>
+              <p className="font-bold">{sys?.api ?? (sysError ? 'unavailable' : 'checking…')}</p>
             </div>
             <div className="rounded-2xl bg-[var(--surface-soft)] p-3 border border-[var(--border)]">
               <p className="text-xs text-[var(--text-muted)]">Database ({sys?.databaseMode ?? '—'})</p>
-              <p className="font-bold">{sys?.database ?? 'checking…'}</p>
+              <p className="font-bold">{sys?.database ?? (sysError ? 'unavailable' : 'checking…')}</p>
             </div>
             <div className="rounded-2xl bg-[var(--surface-soft)] p-3 border border-[var(--border)]">
               <p className="text-xs text-[var(--text-muted)]">Gemini Provider</p>

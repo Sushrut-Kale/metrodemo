@@ -23,7 +23,24 @@ import type {
   UserProfile,
 } from '@/types/api';
 
-const BASE_URL = (import.meta.env.VITE_API_BASE_URL as string | undefined) ?? '';
+const RAW_BASE_URL = ((import.meta.env.VITE_API_BASE_URL as string | undefined) ?? '').trim().replace(/\/+$/, '');
+const isLoopbackApiUrl = /^https?:\/\/(localhost|127\.0\.0\.1)(:\d+)?(\/|$)/i.test(RAW_BASE_URL);
+const isBrowserLocalhost =
+  typeof window !== 'undefined' &&
+  (window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1');
+
+// In production (e.g., Vercel), require a non-loopback VITE_API_BASE_URL instead of hitting the SPA origin or localhost.
+export const isBackendConfigured = import.meta.env.PROD
+  ? Boolean(RAW_BASE_URL) && (!isLoopbackApiUrl || isBrowserLocalhost)
+  : true;
+
+export const API_BASE_URL = isBackendConfigured ? RAW_BASE_URL : '';
+
+export function resolveBackendUrl(path: string): string | null {
+  if (!isBackendConfigured) return null;
+  const normalizedPath = path.startsWith('/') ? path : `/${path}`;
+  return `${API_BASE_URL}${normalizedPath}`;
+}
 
 export class ApiClientError extends Error {
   status: number;
@@ -54,6 +71,16 @@ async function requestJson<T>(
   path: string,
   options: RequestInit & { auth?: boolean; unwrapEnvelope?: boolean } = {}
 ): Promise<T> {
+  if (!isBackendConfigured) {
+    throw new ApiClientError(
+      503,
+      isLoopbackApiUrl
+        ? 'Backend API URL points to localhost and is disabled in production. Configure a public HTTPS VITE_API_BASE_URL.'
+        : 'NIRBHAYA backend API is not connected (VITE_API_BASE_URL is not configured for this frontend deployment).',
+      'BACKEND_NOT_CONFIGURED'
+    );
+  }
+
   const { auth = false, unwrapEnvelope = true, headers, ...init } = options;
 
   const buildHeaders = async (forceRefresh = false): Promise<HeadersInit> => {
@@ -65,35 +92,53 @@ async function requestJson<T>(
     };
   };
 
-  let res = await fetch(`${BASE_URL}${path}`, {
-    ...init,
-    credentials: 'include',
-    headers: await buildHeaders(false),
-  });
-
-  if (res.status === 401 && auth && firebaseAuth.currentUser) {
-    res = await fetch(`${BASE_URL}${path}`, {
+  let res: Response;
+  try {
+    res = await fetch(`${API_BASE_URL}${path}`, {
       ...init,
       credentials: 'include',
-      headers: await buildHeaders(true),
+      headers: await buildHeaders(false),
     });
-    if (res.status === 401) {
-      onSessionExpired?.();
+
+    if (res.status === 401 && auth && firebaseAuth.currentUser) {
+      res = await fetch(`${API_BASE_URL}${path}`, {
+        ...init,
+        credentials: 'include',
+        headers: await buildHeaders(true),
+      });
+      if (res.status === 401) {
+        onSessionExpired?.();
+      }
     }
+  } catch {
+    throw new ApiClientError(
+      503,
+      'Unable to reach the NIRBHAYA backend API. Confirm the backend server is running and allows this origin in CORS.',
+      'BACKEND_UNREACHABLE'
+    );
   }
 
   const contentType = res.headers.get('content-type') || '';
-  const payload = contentType.includes('application/json') ? await res.json() : await res.text();
+  const isJson = contentType.includes('application/json');
+  const payload = isJson ? await res.json() : await res.text();
 
   if (!res.ok) {
     const errObj = typeof payload === 'object' && payload !== null ? (payload as Record<string, unknown>) : {};
     const msg =
       (typeof errObj.message === 'string' && errObj.message) ||
       (typeof errObj.error === 'string' && errObj.error) ||
-      (typeof payload === 'string' && payload) ||
+      (typeof payload === 'string' && !isJson ? `Service unavailable (${res.status})` : '') ||
       `Request failed (${res.status})`;
     const code = typeof errObj.errorCode === 'string' ? errObj.errorCode : undefined;
     throw new ApiClientError(res.status, msg, code);
+  }
+
+  if (!isJson) {
+    throw new ApiClientError(
+      502,
+      'Backend returned non-JSON content (possible SPA fallback or misconfigured VITE_API_BASE_URL).',
+      'INVALID_API_RESPONSE'
+    );
   }
 
   if (unwrapEnvelope && typeof payload === 'object' && payload !== null && 'success' in payload && 'data' in payload) {

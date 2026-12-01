@@ -14,7 +14,7 @@ import {
   searchNominatimPune,
   type MapPlacePoint,
 } from '@/lib/routeGeometry';
-import { nirbhayaApi } from '@/services/api';
+import { isBackendConfigured, nirbhayaApi } from '@/services/api';
 
 type LayerKey = 'police' | 'hospital' | 'sakhi' | 'metro' | 'bus' | 'hazard' | 'event' | 'routes';
 type MapEngine = 'osm' | 'gmaps' | 'spatial3d';
@@ -86,6 +86,7 @@ export function PuneSafetyMap({
   const { data: mapsConfig } = useQuery({
     queryKey: ['maps-config'],
     queryFn: () => nirbhayaApi.getMapsConfig(),
+    enabled: isBackendConfigured,
     staleTime: 60_000,
   });
 

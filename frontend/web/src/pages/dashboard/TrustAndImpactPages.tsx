@@ -147,7 +147,7 @@ export function ReferralsPage() {
 
   const latestCode = summary?.referrals?.[0]?.code ?? 'NBH-PUNE2026';
   const inviteUrl =
-    typeof window !== 'undefined' ? `${window.location.origin}/register?invite=${latestCode}` : `http://localhost:5173/register?invite=${latestCode}`;
+    typeof window !== 'undefined' ? `${window.location.origin}/register?invite=${latestCode}` : `/register?invite=${latestCode}`;
 
   return (
     <DashboardLayout>
