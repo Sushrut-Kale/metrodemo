@@ -4,7 +4,8 @@ import AxeBuilder from '@axe-core/playwright';
 test('walks from a Marathi report through independent closure and route update', async ({ page }) => {
   const errors: string[] = [];
   page.on('pageerror', error => errors.push(error.message));
-  await page.goto('/prototype');
+  await page.goto('/dashboard');
+  await page.getByRole('button', { name: 'New report', exact: true }).click();
   await page.getByLabel('Language', { exact: true }).selectOption('mr');
   await page.getByRole('button', { name: 'Load sample in selected language' }).click();
   await expect(page.getByLabel('अडथळ्याचे वर्णन करा')).toHaveValue(/फरशी/u);
@@ -48,24 +49,26 @@ test('labels simulation and prevents private notes and alert access for the wron
 
 test('does not queue a report when the API goes offline', async ({ page, context }) => {
   await page.goto('/prototype');
+  await page.getByRole('button', { name: 'New report', exact: true }).click();
   await page.getByRole('button', { name: 'Load sample in selected language' }).click();
   await context.setOffline(true);
   await page.getByRole('button', { name: 'Submit report for review' }).click();
-  await expect(page.getByRole('status')).toContainText('Offline');
+  await expect(page.locator('#report-feedback')).toContainText('Offline');
   await context.setOffline(false);
   await expect(page.getByLabel('Describe the barrier')).toHaveValue(/cracked footpath/);
+  await page.getByRole('button', { name: 'Close', exact: true }).click();
   await expect(page.locator('#reports').getByText('No reports are visible to this account.')).toBeVisible();
 });
 
 for (const width of [320, 375, 390, 430, 768, 1280, 1600]) {
   test('fits both prototype pages at ' + width + ' px', async ({ page }, testInfo) => {
     await page.setViewportSize({ width, height: 880 });
-    for (const route of ['prototype', 'evaluation']) {
+    for (const route of ['dashboard', 'evaluation']) {
       await page.goto('/' + route);
       await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
       await expect.poll(() => page.locator('body').evaluate(body => body.scrollWidth)).toBeLessThanOrEqual(width);
       if (width === 390 || width === 1280) {
-        if (route === 'prototype') await expect(page.getByRole('status')).toContainText('Sandbox workspace ready');
+        if (route === 'dashboard') await expect(page.locator('#feedback')).toContainText('Sandbox workspace ready');
         else await expect(page.getByText(/registered capabilities shown/)).toBeVisible();
         await page.screenshot({ path: testInfo.outputPath(route + '-' + width + '.png'), fullPage: true });
       }
@@ -79,8 +82,13 @@ test('@accessibility covers keyboard access and automated WCAG A/AA checks', asy
   await expect(page.getByRole('link', { name: 'Skip to content' })).toBeFocused();
   await page.keyboard.press('Enter');
   await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
-  await expect(page.getByRole('status')).toContainText('ready');
+  await expect(page.locator('#feedback')).toContainText('ready');
   expect((await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa']).analyze()).violations).toEqual([]);
+  await page.getByRole('button', { name: 'New report', exact: true }).click();
+  await expect(page.getByRole('dialog', { name: 'Create a report' })).toBeVisible();
+  expect((await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa']).analyze()).violations).toEqual([]);
+  await page.keyboard.press('Escape');
+  await expect(page.getByRole('button', { name: 'New report', exact: true })).toBeFocused();
   await page.goto('/evaluation');
   await expect(page.getByText(/registered capabilities shown/)).toBeVisible();
   expect((await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa']).analyze()).violations).toEqual([]);
@@ -96,4 +104,33 @@ test('filters verified project evidence and opens the published contract', async
   const spec = await request.get('/evidence/openapi.json');
   expect(spec.ok()).toBe(true);
   expect((await spec.json()).openapi).toBe('3.1.0');
+});
+
+
+test('dashboard filters role-scoped counts and confirms workspace reset on mobile', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto('/dashboard');
+  await page.getByRole('button', { name: 'New report', exact: true }).click();
+  await page.getByRole('button', { name: 'Load sample in selected language' }).click();
+  await page.getByRole('button', { name: 'Submit report for review' }).click();
+  await expect(page.locator('#total-count')).toHaveText('1');
+  await expect(page.locator('#action-count')).toHaveText('0');
+  await page.getByLabel('Synthetic account').selectOption('reviewer');
+  await expect(page.locator('#action-count')).toHaveText('1');
+  await page.getByRole('button', { name: /Needs your action/ }).click();
+  await expect(page.getByLabel('Report status')).toHaveValue('actionable');
+  await page.getByRole('searchbox', { name: 'Search reports' }).fill('market lane');
+  await expect(page.getByText('No reports match these filters.')).toBeVisible();
+  await page.getByRole('button', { name: 'Clear filters' }).click();
+  await expect(page.getByRole('button', { name: 'Approve observation' })).toBeVisible();
+  await page.getByRole('button', { name: 'Menu' }).click();
+  await expect(page.getByRole('navigation', { name: 'Dashboard navigation' })).toBeVisible();
+  await page.getByRole('button', { name: 'Reset workspace', exact: true }).click();
+  const dialog = page.getByRole('alertdialog', { name: 'Reset the workspace?' });
+  await dialog.getByRole('button', { name: 'Cancel' }).click();
+  await expect(page.locator('#total-count')).toHaveText('1');
+  await page.getByRole('button', { name: 'Reset workspace', exact: true }).click();
+  await dialog.getByRole('button', { name: 'Reset workspace', exact: true }).click();
+  await expect(page.locator('#total-count')).toHaveText('0');
+  await expect(page.getByLabel('Synthetic account')).toHaveValue('resident');
 });

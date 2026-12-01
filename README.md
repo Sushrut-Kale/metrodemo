@@ -20,7 +20,7 @@ npm run build
 npm run start:prototype
 ```
 
-Open <http://localhost:8080/prototype> and <http://localhost:8080/evaluation>. Load the sample and submit it in manual mode. The full prior-work application starts with `npm start`. It has separate Firebase configuration and a legacy frontend.
+Open <http://localhost:8080/dashboard> and <http://localhost:8080/evaluation>. Select New report, load the sample and submit it in manual mode. The full prior-work application starts with `npm start`. It has separate Firebase configuration and a legacy frontend.
 
 | Configuration | Purpose |
 | --- | --- |

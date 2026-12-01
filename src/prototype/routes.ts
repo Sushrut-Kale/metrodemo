@@ -75,15 +75,18 @@ export function createPrototypeRouter(options: RouterOptions = {}) {
   const stateResponse = (res: Response, workspace: Workspace, at: number) =>
     res.json({ ...workspaceView(workspace, at), actors, aiAvailable: Boolean(provider), storage: store.mode });
 
-  router.get('/prototype', (_req, res) => {
+  router.get(['/dashboard', '/prototype'], (_req, res) => {
     res.set('X-Robots-Tag', 'noindex');
     sendPage(res, 'index.html');
   });
   router.get('/evaluation', (_req, res) => sendPage(res, 'evaluation.html'));
   router.get('/prototype-assets/:file', (req, res, next) => {
     const name = req.params.file;
-    const branding: Record<string, string> = { 'emblem.svg': 'nirbhaya.svg', 'pune-walk.webp': 'pune-walk.webp' };
+    const branding: Record<string, string> = { 'emblem.svg': 'nirbhaya.svg', 'icons.svg': 'icons.svg', 'pune-walk.webp': 'pune-walk.webp' };
     if (Object.hasOwn(branding, name)) return res.sendFile(path.join(PUBLIC, 'assets', branding[name]));
+    if (/^poppins-(latin|devanagari)-(400|500|600)\.woff2$/.test(name)) {
+      return res.sendFile(path.join(PUBLIC, 'assets', name));
+    }
     if (['workspace.js', 'evaluation.js', 'prototype.css', 'footpath-sample.png'].includes(name)) return sendPage(res, name);
     return next();
   });
@@ -126,7 +129,7 @@ export function createPrototypeRouter(options: RouterOptions = {}) {
     res.type('text/plain').send(docs.map(doc => readFileSync(path.join(ROOT, doc), 'utf8').trim()).join('\n\n'));
   });
   router.get('/robots.txt', (_req, res) => {
-    res.type('text/plain').send(`User-agent: *\nDisallow: /api/\nDisallow: /prototype\nAllow: /prototype-assets/\nDisallow: /pilot-dashboard.html\n${base ? `Sitemap: ${base}/sitemap.xml\n` : ''}`);
+    res.type('text/plain').send(`User-agent: *\nDisallow: /api/\nDisallow: /prototype\nDisallow: /dashboard\nAllow: /prototype-assets/\nDisallow: /pilot-dashboard.html\n${base ? `Sitemap: ${base}/sitemap.xml\n` : ''}`);
   });
   router.get('/sitemap.xml', (_req, res) => {
     const urls = base ? ['/evaluation', '/evidence/architecture.md', '/evidence/demo.md', '/evidence/limitations.md']

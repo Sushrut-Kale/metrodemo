@@ -9,7 +9,7 @@ export function createPrototypeApp() {
   app.use(helmet({
     contentSecurityPolicy: { directives: { upgradeInsecureRequests: null } },
   }));
-  app.get('/', (_req, res) => res.redirect(302, '/prototype'));
+  app.get('/', (_req, res) => res.redirect(302, '/dashboard'));
   app.use(createPrototypeRouter());
   app.use((_req, res) => res.status(404).type('text/plain').send('Page not found.'));
   return app;
