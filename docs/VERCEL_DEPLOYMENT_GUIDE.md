@@ -63,6 +63,7 @@ Because the Vercel domain (`https://<project>.vercel.app`) is separate from your
 2. **Firebase Authorized Domains:** In **Firebase Console → Authentication → Settings → Authorized domains**, add your Vercel production domain (`your-app.vercel.app` and any custom domain).
 3. **Google Maps Key Restrictions (if using `VITE_GOOGLE_MAPS_API_KEY`):** Restrict the browser key in Google Cloud Console to **Maps JavaScript API** and **HTTP referrers** matching your Vercel domains.
 4. **Standalone / Unconnected Backend Behavior:** If `VITE_API_BASE_URL` is omitted on Vercel, static/public pages, Leaflet/OpenStreetMap maps, OSRM/Nominatim lookups, 3D WebGL view, charts, and direct `tel:112`/`tel:181` links work; authenticated persistence, journeys, SOS dispatch, civic submissions, and AI endpoints clearly report service unavailability instead of falsely succeeding.
+5. **Cross-Site Sandbox (`/demo`, `/api/prototype/*`):** The isolated prototype router in [`src/prototype/routes.ts`](../src/prototype/routes.ts) enforces same-origin `Sec-Fetch-Site` protection (`403 Cross-site sandbox requests are disabled`) and `SameSite=Strict` cookies; interactive `/api/prototype/*` mutations are intended for same-origin Cloud Run or local hosting rather than cross-domain Vercel calls.
 
 ---
 
