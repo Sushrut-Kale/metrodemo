@@ -15,3 +15,11 @@ Keep provider credentials server-side. Use relative TypeScript imports within a 
 The Gemini adapter accepts bounded civic text and optional re-encoded media and validates all returned fields. It supplies drafts only. Emergency paths are deterministic and require explicit consent. Tests and sandbox deployments must never send real alerts. Label police, identity, voice or carrier simulations accurately. Keep existing tests, and mark implemented features verified only when evidence exists.
 
 Definition of done includes a working normal entry point, scoped regression tests, matching API/docs and evidence derived from execution. See [Architecture](docs/ARCHITECTURE.md) and [Limitations](docs/LIMITATIONS.md).
+
+## Git and Version Control Policy
+
+- Never automatically create Git commits or push changes.
+- Developers create commits manually using their own configured Git name and verified GitHub email. Never commit under an automated agent account.
+- Leave changes in the working tree for human review. Summarize the changed files and suggest a commit message so the developer can review, stage, and commit manually.
+- Preserve accurate author and co-author attribution and disclose AI assistance accurately.
+- Obtain explicit repository-owner approval before rewriting shared Git history or force-pushing.
