@@ -7,7 +7,8 @@
     "node": ">=22.19.0"
   },
   "scripts": {
-    "build": "tsc",
+    "build": "tsc && npm run build:dashboard",
+    "build:dashboard": "esbuild frontend/dashboard/workspace.mjs --bundle --format=iife --target=es2022 --outfile=public/prototype/workspace.js",
     "watch": "tsc -w",
     "serve": "npm run build && firebase emulators:start --only functions,firestore,auth,storage",
     "shell": "npm run build && firebase functions:shell",
@@ -17,7 +18,7 @@
     "test": "jest --runInBand --detectOpenHandles --forceExit",
     "test:coverage": "jest --coverage --runInBand --detectOpenHandles --forceExit",
     "typecheck": "tsc --noEmit",
-    "lint": "node --check public/prototype/workspace.js && node --check public/prototype/evaluation.js && node --check public/sw.js && tsc --noEmit --noFallthroughCasesInSwitch",
+    "lint": "node scripts/check-browser-syntax.mjs && tsc --noEmit --noFallthroughCasesInSwitch",
     "start:prototype": "node dist/prototype/server.js",
     "test:integration": "jest --runInBand tests/prototype.test.ts tests/e2e.test.ts",
     "test:e2e": "playwright test",
@@ -69,6 +70,7 @@
     "@types/supertest": "^7.2.1",
     "@types/uuid": "^10.0.0",
     "ajv": "^8.20.0",
+    "esbuild": "^0.28.2",
     "firebase": "^13.4.0",
     "firebase-tools": "^15.37.0",
     "jest": "^29.7.0",
