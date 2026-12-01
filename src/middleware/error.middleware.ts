@@ -42,7 +42,7 @@ export const errorHandler = (
   // 4. Unhandled / Unexpected Errors
   logger.error('Unhandled server exception', err, {
     method: req.method,
-    url: req.originalUrl,
+    url: req.path,
     ip: req.ip,
   });
 

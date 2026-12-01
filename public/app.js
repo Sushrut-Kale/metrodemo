@@ -157,7 +157,7 @@ function initMap() {
 
     L.marker([hz.lat, hz.lon], { icon: customIcon })
       .addTo(mapInstance)
-      .bindPopup(`<strong>${hz.title}</strong><br>${hz.description}<br><small>👍 ${hz.upvotes} Confirmations</small>`);
+      .bindPopup(`<strong>${escapeReportText(hz.title)}</strong><br>${escapeReportText(hz.description)}<br><small>👍 ${hz.upvotes} Confirmations</small>`);
   });
 
   // Plot Recommended Route Corridor Polyline (FC Road to Kothrud)
@@ -178,7 +178,13 @@ function searchMapLocation() {
   alert(`Searching Pune pilot boundaries for "${query}". Map centered on Shivajinagar / FC Road corridor.`);
 }
 
-// Data Rendering
+// Legacy hazard cards and Leaflet popups interpolate user-entered report text.
+function escapeReportText(text) {
+  const span = document.createElement('span');
+  span.textContent = text;
+  return span.innerHTML;
+}
+
 function renderHazardsList() {
   const homeMini = document.getElementById('homeRecentHazardsList');
   const fullList = document.getElementById('fullHazardsList');
@@ -190,10 +196,10 @@ function renderHazardsList() {
         (h) => `
       <div class="hazard-card">
         <div class="hazard-header">
-          <span class="hazard-title">⚠️ ${h.title}</span>
+          <span class="hazard-title">⚠️ ${escapeReportText(h.title)}</span>
           <span class="badge ${h.upvotes >= 5 ? 'verified' : 'info'}">${h.upvotes} Confirmations</span>
         </div>
-        <p class="hazard-desc">${h.description}</p>
+        <p class="hazard-desc">${escapeReportText(h.description)}</p>
         <div class="hazard-footer">
           <span>${h.location}</span>
           <span class="freshness-label">${h.freshness}</span>
@@ -210,10 +216,10 @@ function renderHazardsList() {
         (h) => `
       <div class="hazard-card">
         <div class="hazard-header">
-          <span class="hazard-title">⚠️ ${h.title}</span>
+          <span class="hazard-title">⚠️ ${escapeReportText(h.title)}</span>
           <span class="badge ${h.upvotes >= 5 ? 'verified' : 'info'}">👍 ${h.upvotes} Verified</span>
         </div>
-        <p class="hazard-desc">${h.description}</p>
+        <p class="hazard-desc">${escapeReportText(h.description)}</p>
         <div class="hazard-footer">
           <span>Status: <strong>${h.civicStatus.toUpperCase()}</strong></span>
           <button class="text-link-btn" onclick="upvoteHazard('${h.id}')">+ Confirm This Issue</button>
