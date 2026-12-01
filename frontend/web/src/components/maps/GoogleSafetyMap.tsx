@@ -76,9 +76,19 @@ export function GoogleSafetyMap({
             title: pt.name,
           });
           marker.addListener('click', () => {
-            infoWindow.setContent(
-              `<div style="font-family:Manrope,sans-serif;color:#1A0C42;max-width:220px;"><strong>${pt.name}</strong><div style="font-size:12px;margin-top:4px;">${pt.detail}</div></div>`
-            );
+            const box = document.createElement('div');
+            box.style.fontFamily = 'Manrope,sans-serif';
+            box.style.color = '#1A0C42';
+            box.style.maxWidth = '220px';
+            const titleEl = document.createElement('strong');
+            titleEl.textContent = pt.name;
+            const detailEl = document.createElement('div');
+            detailEl.style.fontSize = '12px';
+            detailEl.style.marginTop = '4px';
+            detailEl.textContent = pt.detail;
+            box.appendChild(titleEl);
+            box.appendChild(detailEl);
+            infoWindow.setContent(box);
             infoWindow.open(map, marker);
           });
         }

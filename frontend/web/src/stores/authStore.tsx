@@ -6,8 +6,8 @@ import {
   signOut,
   type User,
 } from 'firebase/auth';
-import { DEMO_USERS, firebaseAuth, isFirebaseEmulatorMode } from '@/lib/firebase';
-import { nirbhayaApi, registerSessionExpiredHandler } from '@/services/api';
+import { DEMO_USERS, firebaseAuth, isFirebaseConfigured, isFirebaseEmulatorMode } from '@/lib/firebase';
+import { ApiClientError, isBackendConfigured, nirbhayaApi, registerSessionExpiredHandler } from '@/services/api';
 import type { SupportedLocale, UserProfile } from '@/types/api';
 
 interface AuthContextValue {
@@ -58,7 +58,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   }, [locale]);
 
   const loadProfile = useCallback(async (user: User | null) => {
-    if (!user) {
+    if (!user || !isBackendConfigured) {
       setProfile(null);
       return;
     }
@@ -87,12 +87,27 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   }, [loadProfile]);
 
   const signInWithEmail = async (email: string, password: string) => {
+    if (!isFirebaseConfigured) {
+      throw new Error(
+        'Firebase Authentication is not configured for this deployment. Set VITE_FIREBASE_API_KEY and VITE_FIREBASE_PROJECT_ID.'
+      );
+    }
     setSessionNotice(null);
     const cred = await signInWithEmailAndPassword(firebaseAuth, email, password);
     await loadProfile(cred.user);
   };
 
   const registerWithEmail: AuthContextValue['registerWithEmail'] = async (params) => {
+    if (!isFirebaseConfigured) {
+      throw new Error(
+        'Firebase Authentication is not configured for this deployment. Set VITE_FIREBASE_API_KEY and VITE_FIREBASE_PROJECT_ID.'
+      );
+    }
+    if (!isBackendConfigured) {
+      throw new Error(
+        'Account registration requires a connected NIRBHAYA backend (VITE_API_BASE_URL) to create your Firestore profile.'
+      );
+    }
     setSessionNotice(null);
     const cred = await createUserWithEmailAndPassword(firebaseAuth, params.email, params.password);
     try {
@@ -104,8 +119,12 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         privacyPreset: params.privacyPreset || 'friends_first',
       });
       setProfile(created);
-    } catch {
-      await loadProfile(cred.user);
+    } catch (err) {
+      if (err instanceof ApiClientError && err.status === 409) {
+        await loadProfile(cred.user);
+        return;
+      }
+      throw err;
     }
   };
 

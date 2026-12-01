@@ -5,9 +5,9 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
 import { PublicLayout } from '@/layouts/PublicLayout';
 import { Badge, Button, Card, Input, Select, StatusNotice } from '@/components/ui/Primitives';
-import { DEMO_USERS, isFirebaseEmulatorMode } from '@/lib/firebase';
+import { DEMO_USERS, isFirebaseConfigured, isFirebaseEmulatorMode } from '@/lib/firebase';
 import { useAuth } from '@/stores/authStore';
-import { nirbhayaApi } from '@/services/api';
+import { isBackendConfigured, nirbhayaApi } from '@/services/api';
 
 const loginSchema = z.object({
   email: z.string().email('Enter a valid email address'),
@@ -72,6 +72,13 @@ export function LoginPage() {
             </p>
           </div>
 
+          {(!isFirebaseConfigured || !isBackendConfigured) && (
+            <StatusNotice tone="amber">
+              {!isFirebaseConfigured
+                ? 'Firebase Web Auth is not configured for this deployment (VITE_FIREBASE_API_KEY / VITE_FIREBASE_PROJECT_ID missing). Public pages remain accessible.'
+                : 'Backend API is not connected (VITE_API_BASE_URL missing). Sign-in may succeed via Firebase Auth, but profile, journey, and SOS endpoints remain unavailable.'}
+            </StatusNotice>
+          )}
           {error && <StatusNotice tone="emergency">{error}</StatusNotice>}
 
           <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
@@ -168,6 +175,13 @@ export function RegisterPage() {
               Backed by Firebase Auth + Firestore user profiles with strict owner-only privacy defaults.
             </p>
           </div>
+          {(!isFirebaseConfigured || !isBackendConfigured) && (
+            <StatusNotice tone="amber">
+              {!isFirebaseConfigured
+                ? 'Firebase Web Auth is not configured for this deployment (VITE_FIREBASE_API_KEY / VITE_FIREBASE_PROJECT_ID missing). Public pages remain accessible.'
+                : 'Backend API is not connected (VITE_API_BASE_URL missing). Sign-in may succeed via Firebase Auth, but profile, journey, and SOS endpoints remain unavailable.'}
+            </StatusNotice>
+          )}
           {error && <StatusNotice tone="emergency">{error}</StatusNotice>}
           <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
             <div className="grid gap-4 sm:grid-cols-2">

@@ -182,7 +182,7 @@ export function LandingPage() {
     { label: '03 · Missed check-in escalation', detail: 'Server sends discreet Yellow Ping to Hostel Friends', tone: 'amber' as const },
   ];
 
-  const shareOrigin = typeof window !== 'undefined' ? window.location.origin : 'http://localhost:5173';
+  const shareOrigin = typeof window !== 'undefined' ? window.location.origin : '/';
   const sim = PRESET_SIMULATIONS[circlePreset];
 
   return (

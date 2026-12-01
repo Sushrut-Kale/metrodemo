@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 import { AlertTriangle, Phone, ShieldAlert } from 'lucide-react';
 import { Button, Modal, StatusNotice } from '@/components/ui/Primitives';
 import { useAuth } from '@/stores/authStore';
-import { nirbhayaApi } from '@/services/api';
+import { isBackendConfigured, nirbhayaApi } from '@/services/api';
 
 export function EmergencyControls({
   compact = false,
@@ -19,11 +19,21 @@ export function EmergencyControls({
   const [confirmKind, setConfirmKind] = useState<'yellow' | 'red' | null>(null);
   const [notes, setNotes] = useState('');
   const [busy, setBusy] = useState(false);
+  const [modalError, setModalError] = useState<string | null>(null);
   const [feedback, setFeedback] = useState<{ tone: 'sage' | 'amber' | 'emergency'; text: string } | null>(null);
 
   const handleDispatch = async (severity: 'amber' | 'red') => {
     setBusy(true);
+    setModalError(null);
     setFeedback(null);
+    if (!isBackendConfigured) {
+      const msg =
+        'Backend emergency API is unavailable (VITE_API_BASE_URL is not configured). No signal was sent or persisted. Use Dial 112 or Dial 181 for immediate real-world assistance.';
+      setModalError(msg);
+      setFeedback({ tone: 'emergency', text: msg });
+      setBusy(false);
+      return;
+    }
     try {
       if (sandboxMode || !firebaseUser) {
         // Explicit sandbox simulation path via /api/prototype/journey
@@ -63,11 +73,14 @@ export function EmergencyControls({
         onDispatched?.(msg);
       }
       setConfirmKind(null);
+      setModalError(null);
       setNotes('');
     } catch (err) {
+      const errMsg = err instanceof Error ? err.message : 'Unable to record emergency signal. Call 112 or 181 directly.';
+      setModalError(errMsg);
       setFeedback({
         tone: 'emergency',
-        text: err instanceof Error ? err.message : 'Unable to record emergency signal. Call 112 or 181 directly.',
+        text: errMsg,
       });
     } finally {
       setBusy(false);
@@ -123,7 +136,12 @@ export function EmergencyControls({
 
       <Modal
         open={confirmKind !== null}
-        onOpenChange={(open) => !open && setConfirmKind(null)}
+        onOpenChange={(open) => {
+          if (!open) {
+            setConfirmKind(null);
+            setModalError(null);
+          }
+        }}
         title={confirmKind === 'yellow' ? 'Confirm Yellow Ping' : 'Confirm Red SOS'}
         description={
           confirmKind === 'yellow'
@@ -132,6 +150,12 @@ export function EmergencyControls({
         }
       >
         <div className="space-y-4">
+          {!isBackendConfigured && (
+            <StatusNotice tone="emergency">
+              <strong>Backend Disconnected:</strong> No backend API (<code>VITE_API_BASE_URL</code>) is connected to this frontend deployment. Emergency dispatch cannot be persisted; use <strong>Dial 112</strong> or <strong>Dial 181</strong> directly.
+            </StatusNotice>
+          )}
+          {modalError && <StatusNotice tone="emergency">{modalError}</StatusNotice>}
           <StatusNotice tone={confirmKind === 'yellow' ? 'amber' : 'emergency'}>
             <strong>{firebaseUser && !sandboxMode ? 'Backend Emulator / Auth Session:' : 'Sandbox Simulation Mode:'}</strong>{' '}
             {firebaseUser && !sandboxMode

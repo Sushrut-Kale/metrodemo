@@ -59,7 +59,7 @@ export function DashboardHomePage() {
   const referralUrl =
     typeof window !== 'undefined'
       ? `${window.location.origin}/register?ref=${trust?.referrals?.[0]?.code ?? 'NIRBHAYA-PUNE'}`
-      : 'http://localhost:5173/register';
+      : `/register?ref=${trust?.referrals?.[0]?.code ?? 'NIRBHAYA-PUNE'}`;
 
   return (
     <DashboardLayout>
