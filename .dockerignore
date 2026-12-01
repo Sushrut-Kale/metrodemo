@@ -9,3 +9,4 @@ firebase-debug.log
 firestore-debug.log
 browser-tests
 tests
+public/prototype/workspace.js

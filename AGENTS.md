@@ -3,7 +3,7 @@
 Nirbhaya follows synthetic civic observations from report to verified closure. Preserve the split between the public sandbox and the prior-work application.
 
 - `src/prototype/` owns the sandbox route handler, deterministic state, Gemini adapter, storage and standalone server.
-- `public/prototype/` contains framework-free HTML, CSS and JavaScript. Use native accessible controls and text insertion for user content.
+- `frontend/dashboard/` owns the dashboard modules. `npm run build:dashboard` bundles them into the browser entry point. `public/prototype/` contains the HTML, stylesheet and evaluation page assets. Use native accessible controls and text insertion for user content.
 - `src/app.ts`, `src/modules/` and `src/services/` own the legacy Firebase/Express API. Its route and role contracts differ from the sandbox.
 - `tests/` contains Jest API/unit tests plus Firebase Emulator policy tests. `browser-tests/` contains Playwright scenarios.
 - `FEATURES.json` and `EVALUATION.json` provide canonical implementation and run evidence. Regenerate the OpenAPI contract with `npm run generate:api` after schema changes.

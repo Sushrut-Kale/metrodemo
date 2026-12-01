@@ -12,3 +12,4 @@ coverage/
 Thumbs.db
 artifacts/
 firebase-export-*/
+public/prototype/workspace.js

@@ -6,7 +6,7 @@ The sandbox sends optional re-encoded JPEG input, a civic description and a requ
 | --- | --- | --- |
 | Civic draft | English, Marathi or Hindi text and optional image. Returns category, summary, observed condition or null, and a list of unknowns. | `src/prototype/gemini.ts`, `tests/prototype.test.ts`, [SafetyBench](AI_EVALUATION.md) |
 | Report moderation, publishing and status | Synthetic roles, prior state and evidence note. Server permits only valid transitions. | `src/prototype/workspace.ts` |
-| Route rationale | Confirmed observation age, status and selected preference. | `public/prototype/workspace.js` |
+| Route rationale | Confirmed observation age, status and selected preference. | `frontend/dashboard/routes.mjs` |
 | Emergency and journey | Explicit consent and deterministic simulated actions. | `src/prototype/workspace.ts` |
 | Voice | A legacy endpoint returns a fixed simulated transcript. | `src/services/ai.service.ts` |
 

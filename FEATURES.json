@@ -12,7 +12,7 @@
       "source": [
         "src/prototype/workspace.ts",
         "src/prototype/routes.ts",
-        "public/prototype/workspace.js"
+        "frontend/dashboard/workspace.mjs"
       ],
       "tests": [
         "tests/prototype.test.ts",
@@ -40,7 +40,7 @@
       "source": [
         "src/prototype/workspace.ts",
         "src/prototype/routes.ts",
-        "public/prototype/workspace.js"
+        "frontend/dashboard/reports.mjs"
       ],
       "tests": [
         "tests/prototype.test.ts",
@@ -68,7 +68,7 @@
       "source": [
         "src/prototype/workspace.ts",
         "src/prototype/routes.ts",
-        "public/prototype/workspace.js"
+        "frontend/dashboard/reports.mjs"
       ],
       "tests": [
         "tests/prototype.test.ts",
@@ -96,7 +96,7 @@
       "source": [
         "src/prototype/workspace.ts",
         "src/prototype/routes.ts",
-        "public/prototype/workspace.js"
+        "frontend/dashboard/reports.mjs"
       ],
       "tests": [
         "tests/prototype.test.ts",
@@ -123,7 +123,7 @@
       "description": "Filter verified route observations by lighting or step-free access. Show missing or stale coverage explicitly.",
       "source": [
         "src/prototype/workspace.ts",
-        "public/prototype/workspace.js"
+        "frontend/dashboard/routes.mjs"
       ],
       "tests": [
         "browser-tests/prototype.spec.ts"
@@ -149,7 +149,7 @@
       "description": "Review ward totals for observations, independent closure and time to assignment.",
       "source": [
         "src/prototype/workspace.ts",
-        "public/prototype/workspace.js"
+        "frontend/dashboard/workspace.mjs"
       ],
       "tests": [
         "tests/prototype.test.ts"
@@ -195,7 +195,7 @@
       "source": [
         "src/prototype/gemini.ts",
         "src/prototype/routes.ts",
-        "public/prototype/workspace.js"
+        "frontend/dashboard/workspace.mjs"
       ],
       "tests": [
         "tests/prototype.test.ts"
@@ -223,7 +223,7 @@
       "description": "Provide locally authored sample inputs and support locale-specific descriptions and displays.",
       "source": [
         "src/prototype/gemini.ts",
-        "public/prototype/workspace.js",
+        "frontend/dashboard/workspace.mjs",
         "public/prototype/index.html"
       ],
       "tests": [
@@ -321,7 +321,7 @@
       "source": [
         "src/prototype/workspace.ts",
         "src/prototype/routes.ts",
-        "public/prototype/workspace.js"
+        "frontend/dashboard/journey.mjs"
       ],
       "tests": [
         "tests/prototype.test.ts",
@@ -349,7 +349,7 @@
       "source": [
         "src/prototype/workspace.ts",
         "src/prototype/routes.ts",
-        "public/prototype/workspace.js"
+        "frontend/dashboard/journey.mjs"
       ],
       "tests": [
         "tests/prototype.test.ts"
@@ -395,7 +395,7 @@
       "source": [
         "src/prototype/workspace.ts",
         "src/prototype/routes.ts",
-        "public/prototype/workspace.js"
+        "frontend/dashboard/workspace.mjs"
       ],
       "tests": [
         "tests/prototype.test.ts",
