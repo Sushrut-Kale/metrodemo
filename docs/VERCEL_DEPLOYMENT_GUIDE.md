@@ -107,6 +107,7 @@ npx vercel --prod     # Promotes/deploys to Production
 
 | Symptom | Likely Cause | Resolution |
 | --- | --- | --- |
+| `Warning: Detected engines node >=22.19.0` followed by `sh: line 1: vite: command not found` (`127`) | Vercel **Root Directory** is `.` (reading root `package.json`, which lacks `vite`) instead of `frontend/web`, or `NODE_ENV=production` is set in Vercel env vars causing `npm ci` to skip `devDependencies` | Set Vercel **Root Directory** to `frontend/web` (or keep root `vercel.json` which delegates to `frontend/web`), and ensure `NODE_ENV` is **not** manually set to `production` in Vercel Environment Variables (`vite build` uses production mode automatically). |
 | Build fails installing Playwright / `sharp` / `firebase-tools` | Vercel **Root Directory** is set to `.` instead of `frontend/web` | Change Root Directory to `frontend/web` in Vercel Project Settings and redeploy. |
 | Refresh on `/dashboard/explore` returns `404` | `frontend/web/vercel.json` is not being read because Root Directory is wrong | Ensure Root Directory is `frontend/web` and `frontend/web/vercel.json` is committed. |
 | API requests return `503 Backend API is not configured` | `VITE_API_BASE_URL` missing or pointing to `localhost`/`127.0.0.1` | Set `VITE_API_BASE_URL` to your public HTTPS backend URL in Vercel Environment Variables and redeploy. |
