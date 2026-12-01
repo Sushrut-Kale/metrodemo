@@ -54,7 +54,7 @@ app.use((req: Request, res: Response, next) => {
   const start = Date.now();
   res.on('finish', () => {
     const duration = Date.now() - start;
-    logger.info(`${req.method} ${req.originalUrl} ${res.statusCode} - ${duration}ms`, {
+    logger.info(`${req.method} ${req.path} ${res.statusCode} - ${duration}ms`, {
       correlationId: (req as any).correlationId,
       statusCode: res.statusCode,
     });
@@ -95,7 +95,7 @@ app.use('/api/v1', apiV1Router);
 
 // 404 Catch-all handler
 app.use((req: Request, res: Response, next) => {
-  next(new NotFoundError(`Resource not found at ${req.method} ${req.originalUrl}`, 'ENDPOINT_NOT_FOUND'));
+  next(new NotFoundError(`Resource not found at ${req.method} ${req.path}`, 'ENDPOINT_NOT_FOUND'));
 });
 
 // Global error handling middleware
