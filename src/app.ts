@@ -35,13 +35,23 @@ function resolveGitCommit(): string {
 }
 const BUILD_COMMIT = resolveGitCommit();
 
-// Security middlewares (allow OSM tiles, Google/local fonts, and Auth Emulator in local dev)
+// Security middlewares (allow OSM tiles, Google Maps SDK, Google/local fonts, and Auth Emulator in local dev)
 app.use(
   helmet({
     contentSecurityPolicy: {
       directives: {
         defaultSrc: ["'self'"],
-        imgSrc: ["'self'", 'data:', 'blob:', 'https://*.tile.openstreetmap.org', 'https://unpkg.com'],
+        imgSrc: [
+          "'self'",
+          'data:',
+          'blob:',
+          'https://*.tile.openstreetmap.org',
+          'https://unpkg.com',
+          'https://maps.googleapis.com',
+          'https://maps.gstatic.com',
+          'https://*.ggpht.com',
+          'https://*.googleusercontent.com',
+        ],
         connectSrc: [
           "'self'",
           'http://127.0.0.1:9099',
@@ -51,10 +61,11 @@ app.use(
           'https://securetoken.googleapis.com',
           'https://router.project-osrm.org',
           'https://nominatim.openstreetmap.org',
+          'https://maps.googleapis.com',
         ],
         fontSrc: ["'self'", 'https://fonts.gstatic.com', 'https://fonts.googleapis.com', 'data:'],
         styleSrc: ["'self'", "'unsafe-inline'", 'https://fonts.googleapis.com', 'https://unpkg.com'],
-        scriptSrc: ["'self'"],
+        scriptSrc: ["'self'", 'https://maps.googleapis.com', 'https://maps.gstatic.com'],
         objectSrc: ["'none'"],
         upgradeInsecureRequests: null,
       },
@@ -127,7 +138,7 @@ app.get('/api/system/status', async (_req: Request, res: Response) => {
     await Promise.race([
       db.collection('_system').doc('health').get(),
       new Promise((_, reject) => {
-        timeoutId = setTimeout(() => reject(new Error('Database probe timed out')), 1500);
+        timeoutId = setTimeout(() => reject(new Error('Database probe timed out')), 4000);
       }),
     ]);
     databaseStatus = 'verified';
@@ -147,6 +158,27 @@ app.get('/api/system/status', async (_req: Request, res: Response) => {
     elevenLabsConfigured,
     buildCommit: BUILD_COMMIT,
     ...(databaseError ? { databaseError } : {}),
+  });
+});
+
+// Safe non-secret client Maps initialization status (never leaks server GOOGLE_MAPS_API_KEY)
+app.get('/api/system/maps-config', (_req: Request, res: Response) => {
+  const serverMapsConfigured = Boolean(
+    env.GOOGLE_MAPS_API_KEY &&
+      env.GOOGLE_MAPS_API_KEY !== 'AIzaSyPlaceholderForGoogleMapsApiKey' &&
+      env.GOOGLE_MAPS_API_KEY !== 'test-maps-key'
+  );
+  const browserKey = process.env.GOOGLE_MAPS_BROWSER_KEY;
+  const validBrowserKey =
+    browserKey && !/placeholder|^test-/i.test(browserKey) ? browserKey : null;
+
+  res.status(200).json({
+    serverRoutesApiConfigured: serverMapsConfigured,
+    googleMapsBrowserKey: validBrowserKey,
+    defaultCenter: { lat: 18.5246, lng: 73.8415 },
+    defaultZoom: 13,
+    libraries: ['places', 'marker', 'geometry'],
+    fallbackProvider: 'openstreetmap_leaflet',
   });
 });
 

@@ -106,6 +106,15 @@ async function requestJson<T>(
 export const nirbhayaApi = {
   // System & health
   getSystemStatus: () => requestJson<SystemStatus>('/api/system/status', { unwrapEnvelope: false }),
+  getMapsConfig: () =>
+    requestJson<{
+      serverRoutesApiConfigured: boolean;
+      googleMapsBrowserKey: string | null;
+      defaultCenter: { lat: number; lng: number };
+      defaultZoom: number;
+      libraries: string[];
+      fallbackProvider: string;
+    }>('/api/system/maps-config', { unwrapEnvelope: false }),
   getPrototypeFeatures: () => requestJson<{ features: Array<Record<string, unknown>> }>('/evidence/features.json', { unwrapEnvelope: false }),
   getPrototypeEvaluation: () => requestJson<Record<string, unknown>>('/evidence/evaluation.json', { unwrapEnvelope: false }),
 
@@ -313,6 +322,11 @@ export const nirbhayaApi = {
     requestJson<DirectMessage>('/api/v1/messages', { method: 'POST', auth: true, body: JSON.stringify(dto) }),
 
   // Maps, threat intelligence & route comparisons
+  getMapRoutes: (originLat: number, originLng: number, destLat: number, destLng: number, travelMode = 'walking') =>
+    requestJson<{ routes: Array<Record<string, unknown>>; observationsCount: number; notice: string }>(
+      `/api/v1/maps/routes?originLat=${originLat}&originLng=${originLng}&destLat=${destLat}&destLng=${destLng}&travelMode=${travelMode}`,
+      { auth: true }
+    ),
   getNearbyThreatData: (lat = 18.5246, lon = 73.8415, radiusMeters = 4000) =>
     requestJson<NearbyResponse>(`/api/v1/threat/nearby?latitude=${lat}&longitude=${lon}&radiusMeters=${radiusMeters}`),
   evaluateRoutes: (

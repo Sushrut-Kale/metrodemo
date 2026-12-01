@@ -36,16 +36,26 @@ async function run() {
   assert.equal(sysJson.database, 'verified');
   console.log('✓ API & Database connectivity verified:', sysJson);
 
-  // 2. Landing page (Desktop 1280px)
+  // 2. Landing page (Desktop 1280px) + 3D & Interactive Elements + Maps Config
+  const mapsCfgRes = await page.request.get(`${FRONTEND}/api/system/maps-config`);
+  assert.equal(mapsCfgRes.ok(), true);
+  const mapsCfg = await mapsCfgRes.json();
+  assert.equal(mapsCfg.fallbackProvider, 'openstreetmap_leaflet');
+
   await page.goto(`${FRONTEND}/`, { waitUntil: 'networkidle' });
   await page.getByRole('heading', { level: 1 }).waitFor({ state: 'visible' });
   const h1Text = await page.getByRole('heading', { level: 1 }).textContent();
   assert.match(h1Text ?? '', /freedom to move/i);
   assert.match(h1Text ?? '', /power to belong/i);
+  await page.getByRole('button', { name: 'Circles', exact: true }).click();
+  await page.waitForTimeout(350);
+  await page.screenshot({ path: `${OUT_DIR}/00-landing-hero.png`, fullPage: false });
+  await page.getByRole('button', { name: 'Private Outing', exact: true }).click();
+  await page.getByText('Paused until manual Yellow Ping').waitFor({ state: 'visible' });
   await page.locator('.recharts-wrapper').first().waitFor({ state: 'visible' });
   await page.locator('.leaflet-container').first().waitFor({ state: 'visible' });
   await page.screenshot({ path: `${OUT_DIR}/01-landing-desktop.png`, fullPage: false });
-  console.log('✓ Landing page + Recharts + Leaflet rendered on /');
+  console.log('✓ Landing page + 3D/Interactive elements + Recharts + Leaflet rendered on /');
 
   // 3. Real Firebase Auth Emulator sign-in via /login
   await page.goto(`${FRONTEND}/login`, { waitUntil: 'networkidle' });
@@ -57,16 +67,21 @@ async function run() {
   await page.screenshot({ path: `${OUT_DIR}/02-dashboard-desktop.png`, fullPage: false });
   console.log('✓ Demo Commuter authenticated & consumer dashboard rendered');
 
-  // 4. Radar filtering & table toggle + Map explorer + nested route reload
+  // 4. Radar filtering & table toggle + Map explorer + Google Maps initializer + 3D Orbit + reload
   await page.goto(`${FRONTEND}/dashboard/explore`, { waitUntil: 'networkidle' });
   await page.reload({ waitUntil: 'networkidle' });
+  await page.locator('.leaflet-container').first().waitFor({ state: 'visible' });
+  await page.getByRole('button', { name: 'Google Maps' }).click();
+  await page.getByText(/Google Maps SDK:/).waitFor({ state: 'visible' });
+  await page.getByRole('button', { name: '3D Orbit' }).click();
+  await page.getByRole('button', { name: 'OpenStreetMap' }).click();
   await page.locator('.leaflet-container').first().waitFor({ state: 'visible' });
   await page.getByRole('button', { name: 'Lighting & Access' }).click();
   await page.getByRole('button', { name: 'Table' }).click();
   await page.locator('table').first().waitFor({ state: 'visible' });
   await page.getByRole('button', { name: 'Chart' }).click();
   await page.screenshot({ path: `${OUT_DIR}/03-map-and-radar-desktop.png`, fullPage: false });
-  console.log('✓ Map Explorer, Radar filters, Table alternative, and nested route reload verified');
+  console.log('✓ Map Explorer, Google Maps initializer, 3D Orbit, Radar filters & reload verified');
 
   // 5. Community feed + post creation
   const uniquePostTitle = `Playwright thread ${Date.now()}`;
@@ -119,7 +134,7 @@ async function run() {
   await page.waitForFunction(() => {
     const h1 = document.querySelector('h1');
     const card = h1?.parentElement?.parentElement?.nextElementSibling?.firstElementChild;
-    return card ? getComputedStyle(card).backgroundColor === 'rgb(30, 23, 48)' : true;
+    return card ? getComputedStyle(card).backgroundColor === 'rgb(24, 17, 45)' : true;
   });
   await page.screenshot({ path: `${OUT_DIR}/05-institution-dark.png`, fullPage: false });
   await page.getByRole('button', { name: /Light/i }).click();

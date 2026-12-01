@@ -10,23 +10,20 @@ import {
   CheckCircle2,
   Compass,
   HeartHandshake,
-  Lock,
   Mic,
-  Phone,
-  ShieldAlert,
   Sparkles,
   Users,
 } from 'lucide-react';
 import { PublicLayout } from '@/layouts/PublicLayout';
 import {
-  HeroCommunityIllustration,
   NirbhayaEmblem,
   TrustedCircleIllustration,
 } from '@/components/brand/NirbhayaBrand';
+import { Hero3DMobilityScene } from '@/components/motion/Hero3DMobilityScene';
 import { BlurReveal, PlacardCard, SplitHeadline } from '@/components/motion/StoryPrimitives';
 import { CaseLifecycleFunnel, CivicActivityAreaChart, RouteComparisonRadar } from '@/components/charts/NirbhayaCharts';
 import { PuneSafetyMap } from '@/components/maps/PuneSafetyMap';
-import { Badge, Button, Card } from '@/components/ui/Primitives';
+import { Badge, Button, Card, Interactive3DCard } from '@/components/ui/Primitives';
 import { UI_COPY } from '@/lib/i18n';
 import { useAuth } from '@/stores/authStore';
 
@@ -79,11 +76,11 @@ const ROADMAP_PHASES = [
     ],
   },
   {
-    phase: 'Phase B · Pune Pilot & Community',
+    phase: 'Phase B · Pune Pilot & Maps',
     status: 'Active Local + Emulator',
     tone: 'magenta' as const,
     items: [
-      'OpenStreetMap + OSRM corridor explorer & route condition radar',
+      'OpenStreetMap + Google Maps SDK initializer & 3D orbit explorer',
       'Community feed, commute pods, events, vouching & referral QR',
       'Consumer dashboard + isolated municipal institutional console',
     ],
@@ -100,6 +97,30 @@ const ROADMAP_PHASES = [
   },
 ];
 
+const PRESET_SIMULATIONS = {
+  friends_first: {
+    label: 'Friends First',
+    badge: 'Default Outing',
+    friendAccess: 'Active check-in + Yellow Ping',
+    podAccess: 'Estimated arrival status',
+    parentAccess: 'Red SOS opt-in only',
+  },
+  private_outing: {
+    label: 'Private Outing',
+    badge: 'Max Isolation',
+    friendAccess: 'Paused until manual Yellow Ping',
+    podAccess: 'Hidden',
+    parentAccess: 'Paused until Red SOS',
+  },
+  red_sos: {
+    label: 'Red SOS Escalation',
+    badge: 'Urgent Consent',
+    friendAccess: 'Immediate urgent location pulse',
+    podAccess: 'Verified alert notice',
+    parentAccess: 'Primary family emergency notified + 112/181 ready',
+  },
+} as const;
+
 export function LandingPage() {
   const { locale } = useAuth();
   const copy = UI_COPY[locale];
@@ -109,6 +130,7 @@ export function LandingPage() {
   const [activeTab, setActiveTab] = useState(0);
   const [geminiLocale, setGeminiLocale] = useState<'en' | 'mr' | 'hi'>('mr');
   const [heartbeatStep, setHeartbeatStep] = useState(0);
+  const [circlePreset, setCirclePreset] = useState<keyof typeof PRESET_SIMULATIONS>('friends_first');
 
   useEffect(() => {
     const timer = window.setInterval(() => {
@@ -123,7 +145,7 @@ export function LandingPage() {
 
     const ctx = gsap.context(() => {
       gsap.to(parallaxRef.current, {
-        y: -28,
+        y: -22,
         ease: 'none',
         scrollTrigger: {
           trigger: heroRef.current,
@@ -161,10 +183,11 @@ export function LandingPage() {
   ];
 
   const shareOrigin = typeof window !== 'undefined' ? window.location.origin : 'http://localhost:5173';
+  const sim = PRESET_SIMULATIONS[circlePreset];
 
   return (
     <PublicLayout>
-      {/* 1. Full-Screen Editorial Hero with cursor aura + parallax illustration */}
+      {/* 1. Full-Screen Editorial Hero with cursor aura + Interactive 3D WebGL Mobility Beacon */}
       <section
         ref={heroRef}
         onMouseMove={(e) => {
@@ -175,20 +198,20 @@ export function LandingPage() {
           });
         }}
         style={{
-          backgroundImage: `radial-gradient(620px circle at ${cursor.x}% ${cursor.y}%, rgba(233, 184, 196, 0.36), transparent 65%)`,
+          backgroundImage: `radial-gradient(640px circle at ${cursor.x}% ${cursor.y}%, rgba(246, 85, 181, 0.16), rgba(106, 44, 245, 0.08) 40%, transparent 70%)`,
         }}
-        className="relative overflow-hidden border-b border-[var(--border)] px-4 pt-12 pb-16 md:px-8 md:pt-20 md:pb-24"
+        className="relative overflow-hidden border-b border-[var(--border)] px-4 pt-10 pb-16 md:px-8 md:pt-18 md:pb-24"
       >
         <div className="mx-auto grid max-w-7xl items-center gap-10 lg:grid-cols-12">
           <div className="lg:col-span-6 space-y-6">
-            <div className="inline-flex items-center gap-2 rounded-full border border-[#B94E77]/30 bg-[var(--surface)] px-4 py-1.5 text-xs font-bold tracking-[0.14em] text-[var(--primary)]">
+            <div className="inline-flex items-center gap-2 rounded-full border border-[var(--primary)]/35 bg-[var(--surface)] px-4 py-1.5 text-xs font-bold tracking-[0.14em] text-[var(--primary)] shadow-xs">
               <NirbhayaEmblem size={16} />
               <span>{copy.brandTagline}</span>
             </div>
 
             <h1 className="font-display text-4xl font-extrabold leading-[1.06] tracking-tight text-[var(--text)] sm:text-5xl lg:text-6xl">
               <SplitHeadline text={copy.heroLine1} />
-              <span className="mt-2 block font-cursive text-5xl font-bold text-[#B94E77] sm:text-6xl lg:text-[4.25rem]">
+              <span className="mt-2 block font-cursive text-5xl font-bold text-[var(--primary)] sm:text-6xl lg:text-[4.35rem]">
                 {copy.heroLine2}
               </span>
             </h1>
@@ -216,45 +239,39 @@ export function LandingPage() {
               </Link>
             </div>
 
-            <div className="grid grid-cols-3 gap-4 border-t border-[var(--border)] pt-6 text-xs">
-              <div>
-                <p className="font-display text-lg font-bold">Friends-First</p>
-                <p className="text-[var(--text-muted)]">Consent-scoped circle sharing</p>
-              </div>
-              <div>
-                <p className="font-display text-lg font-bold">EN · MR · HI</p>
-                <p className="text-[var(--text-muted)]">Structured Gemini intake</p>
-              </div>
-              <div>
-                <p className="font-display text-lg font-bold">112 &amp; 181</p>
-                <p className="text-[var(--text-muted)]">Always AI-independent</p>
-              </div>
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 pt-3">
+              <Interactive3DCard className="p-3.5" intensity={10}>
+                <p className="font-display text-sm font-bold text-[var(--primary)]">Friends-First</p>
+                <p className="mt-0.5 text-xs text-[var(--text-muted)]">Consent-scoped circle sharing</p>
+              </Interactive3DCard>
+              <Interactive3DCard className="p-3.5" intensity={10}>
+                <p className="font-display text-sm font-bold text-[var(--secondary)]">EN · MR · HI</p>
+                <p className="mt-0.5 text-xs text-[var(--text-muted)]">Structured Gemini intake</p>
+              </Interactive3DCard>
+              <Interactive3DCard className="p-3.5" intensity={10}>
+                <p className="font-display text-sm font-bold text-[var(--sage)]">112 &amp; 181</p>
+                <p className="mt-0.5 text-xs text-[var(--text-muted)]">Always AI-independent</p>
+              </Interactive3DCard>
             </div>
           </div>
 
           <div ref={parallaxRef} className="lg:col-span-6">
-            <div className="relative rounded-[2rem] bg-[var(--surface)] p-3 shadow-sm border border-[var(--border)]">
-              <HeroCommunityIllustration />
-              <div className="mt-3 flex flex-wrap items-center justify-between gap-2 px-2 pb-1 text-xs text-[var(--text-muted)]">
-                <span>Original editorial artwork · Pune Metro &amp; Deccan corridors</span>
-                <Badge tone="sage">Zero danger stigma rankings</Badge>
-              </div>
-            </div>
+            <Hero3DMobilityScene heightClass="h-[360px] sm:h-[420px]" />
           </div>
         </div>
       </section>
 
       {/* 2. Manifesto Strip */}
-      <div className="border-b border-[var(--border)] bg-[#241B37] py-4 text-[#F8F3EF]">
+      <div className="border-b border-[var(--border)] bg-[#1A0C42] py-4 text-[#F9F6FF]">
         <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-4 px-4 text-xs font-bold tracking-[0.22em] md:px-8">
           <span>FREEDOM</span>
-          <span className="text-[#E9B8C4]">✳</span>
+          <span className="text-[#F655B5]">✳</span>
           <span>COMMUNITY</span>
-          <span className="text-[#E9B8C4]">✳</span>
+          <span className="text-[#F655B5]">✳</span>
           <span>MOBILITY</span>
-          <span className="text-[#E9B8C4]">✳</span>
+          <span className="text-[#F655B5]">✳</span>
           <span>SOLIDARITY</span>
-          <span className="hidden sm:inline text-[#DBC3DF] font-normal tracking-normal">
+          <span className="hidden sm:inline text-[#CDB9FC] font-normal tracking-normal">
             Designed around your independence — never surveillance.
           </span>
         </div>
@@ -280,11 +297,11 @@ export function LandingPage() {
                 onClick={() => setActiveTab(idx)}
                 className={`w-full rounded-3xl border p-5 text-left transition cursor-pointer ${
                   activeTab === idx
-                    ? 'border-[#B94E77] bg-[var(--surface)] shadow-sm'
+                    ? 'border-[var(--primary)] bg-[var(--surface)] shadow-sm'
                     : 'border-[var(--border)] bg-[var(--surface-soft)] hover:bg-[var(--surface)]'
                 }`}
               >
-                <p className="text-xs font-bold text-[#B94E77]">{feat.eyebrow}</p>
+                <p className="text-xs font-bold text-[var(--primary)]">{feat.eyebrow}</p>
                 <h3 className="mt-1 font-display text-lg font-bold">{feat.title}</h3>
                 <p className="mt-1.5 text-sm text-[var(--text-muted)]">{feat.summary}</p>
               </button>
@@ -292,14 +309,14 @@ export function LandingPage() {
           </div>
 
           <div className="lg:col-span-7 space-y-6">
-            <Card className="p-6 md:p-8">
+            <Interactive3DCard className="p-6 md:p-8" intensity={5}>
               <Badge tone="lavender">{STICKY_FEATURES[activeTab].eyebrow}</Badge>
               <h3 className="mt-3 font-display text-2xl font-bold">{STICKY_FEATURES[activeTab].title}</h3>
               <p className="mt-2 text-base text-[var(--text-secondary)]">{STICKY_FEATURES[activeTab].summary}</p>
               <ul className="mt-5 space-y-3">
                 {STICKY_FEATURES[activeTab].points.map((pt) => (
                   <li key={pt} className="flex items-start gap-2.5 text-sm">
-                    <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-[#528573]" />
+                    <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-[var(--sage)]" />
                     <span>{pt}</span>
                   </li>
                 ))}
@@ -316,7 +333,7 @@ export function LandingPage() {
                   </Button>
                 </Link>
               </div>
-            </Card>
+            </Interactive3DCard>
 
             {/* Community & Friendship Placards */}
             <div className="grid gap-4 sm:grid-cols-2">
@@ -343,12 +360,12 @@ export function LandingPage() {
         </div>
       </section>
 
-      {/* 4. Interactive Geographic Preview + Route Radar */}
+      {/* 4. Interactive Geographic Preview (OSM + Google Maps + 3D Orbit) + Route Radar */}
       <section className="border-y border-[var(--border)] bg-[var(--surface-soft)] px-4 py-16 md:px-8 md:py-20">
         <div className="mx-auto max-w-7xl space-y-8">
           <div className="flex flex-wrap items-end justify-between gap-4">
             <div>
-              <Badge tone="sage">OpenStreetMap + Condition Radar</Badge>
+              <Badge tone="sage">OpenStreetMap · Google Maps · 3D Orbit</Badge>
               <h2 className="mt-2 font-display text-3xl font-bold">Explore conditions, never fear-mongering scores</h2>
               <p className="mt-1 max-w-2xl text-sm text-[var(--text-secondary)]">
                 {copy.disclaimers}
@@ -372,12 +389,45 @@ export function LandingPage() {
         </div>
       </section>
 
-      {/* 5. Trusted Circle, Emergency Independence & Device Continuity */}
+      {/* 5. Interactive Trusted Circle Simulator, Emergency Independence & Device Continuity */}
       <section className="mx-auto max-w-7xl px-4 py-16 md:px-8 md:py-20 space-y-12">
         <div className="grid gap-8 lg:grid-cols-12 items-center">
-          <div className="lg:col-span-6">
+          <div className="lg:col-span-6 space-y-4">
             <TrustedCircleIllustration />
+            <Card tone="soft" className="p-4 space-y-3">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <span className="font-display text-sm font-bold">Interactive Consent Simulator</span>
+                <Badge tone="lavender">{sim.badge}</Badge>
+              </div>
+              <div className="flex flex-wrap gap-2">
+                {(Object.keys(PRESET_SIMULATIONS) as Array<keyof typeof PRESET_SIMULATIONS>).map((key) => (
+                  <Button
+                    key={key}
+                    size="sm"
+                    variant={circlePreset === key ? 'secondary' : 'outline'}
+                    onClick={() => setCirclePreset(key)}
+                  >
+                    {PRESET_SIMULATIONS[key].label}
+                  </Button>
+                ))}
+              </div>
+              <div className="grid gap-2 text-xs sm:grid-cols-3">
+                <div className="rounded-xl bg-[var(--surface)] p-2.5 border border-[var(--border)]">
+                  <span className="text-[var(--text-muted)]">Friends</span>
+                  <p className="mt-0.5 font-semibold">{sim.friendAccess}</p>
+                </div>
+                <div className="rounded-xl bg-[var(--surface)] p-2.5 border border-[var(--border)]">
+                  <span className="text-[var(--text-muted)]">Commute Pod</span>
+                  <p className="mt-0.5 font-semibold">{sim.podAccess}</p>
+                </div>
+                <div className="rounded-xl bg-[var(--surface)] p-2.5 border border-[var(--border)]">
+                  <span className="text-[var(--text-muted)]">Family Primary</span>
+                  <p className="mt-0.5 font-semibold">{sim.parentAccess}</p>
+                </div>
+              </div>
+            </Card>
           </div>
+
           <div className="lg:col-span-6 space-y-5">
             <Badge tone="emergency">Deterministic Emergency Architecture</Badge>
             <h2 className="font-display text-3xl font-bold">
@@ -387,18 +437,18 @@ export function LandingPage() {
               Emergency escalation uses deterministic server rules and explicit consent—never Gemini AI. Direct <strong>112</strong> and <strong>181</strong> dialing remains accessible even when offline.
             </p>
             <div className="grid gap-3 sm:grid-cols-2">
-              <Card tone="soft" className="p-4 border-[#C47F2B]/35">
-                <p className="font-display font-bold text-[#8E5713] dark:text-[#F1BC78]">Yellow Ping</p>
+              <Interactive3DCard className="p-4 border-[var(--amber)]/35" intensity={8}>
+                <p className="font-display font-bold text-[var(--amber)]">Yellow Ping</p>
                 <p className="mt-1 text-xs text-[var(--text-muted)]">
                   Discreet nudge to trusted friends when a lane feels off or a check-in slips.
                 </p>
-              </Card>
-              <Card tone="soft" className="p-4 border-[#A93749]/35">
-                <p className="font-display font-bold text-[#A93749] dark:text-[#F29BA8]">Red SOS</p>
+              </Interactive3DCard>
+              <Interactive3DCard className="p-4 border-[var(--emergency)]/35" intensity={8}>
+                <p className="font-display font-bold text-[var(--emergency)]">Red SOS</p>
                 <p className="mt-1 text-xs text-[var(--text-muted)]">
                   Urgent circle escalation plus one-tap access to 112 Police &amp; 181 Mahila Helpline.
                 </p>
-              </Card>
+              </Interactive3DCard>
             </div>
           </div>
         </div>
@@ -408,7 +458,7 @@ export function LandingPage() {
           <Card>
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-2">
-                <Activity className="h-5 w-5 text-[#528573]" />
+                <Activity className="h-5 w-5 text-[var(--sage)]" />
                 <h3 className="font-display text-xl font-bold">Device Continuity Pulse</h3>
               </div>
               <Badge tone="sage">Honest runtime</Badge>
@@ -418,20 +468,22 @@ export function LandingPage() {
             </p>
             <div className="mt-5 space-y-3">
               {continuityStates.map((st, idx) => (
-                <div
+                <button
                   key={st.label}
-                  className={`rounded-2xl border p-3.5 transition ${
+                  type="button"
+                  onClick={() => setHeartbeatStep(idx)}
+                  className={`w-full text-left rounded-2xl border p-3.5 transition cursor-pointer ${
                     heartbeatStep === idx
                       ? 'border-[var(--primary)] bg-[var(--surface-elevated)]'
-                      : 'border-[var(--border)] bg-[var(--surface-soft)] opacity-75'
+                      : 'border-[var(--border)] bg-[var(--surface-soft)] opacity-80 hover:opacity-100'
                   }`}
                 >
                   <div className="flex items-center justify-between gap-2">
                     <span className="text-sm font-bold">{st.label}</span>
-                    <Badge tone={st.tone}>{heartbeatStep === idx ? 'Active step' : 'Standby'}</Badge>
+                    <Badge tone={st.tone}>{heartbeatStep === idx ? 'Active step' : 'Click to preview'}</Badge>
                   </div>
                   <p className="mt-1 text-xs text-[var(--text-muted)]">{st.detail}</p>
-                </div>
+                </button>
               ))}
             </div>
           </Card>
@@ -497,14 +549,14 @@ export function LandingPage() {
           <Card tone="plum" className="p-8">
             <div className="grid gap-8 md:grid-cols-12 items-center">
               <div className="md:col-span-8 space-y-3">
-                <div className="inline-flex items-center gap-2 rounded-full bg-white/10 px-3 py-1 text-xs font-semibold text-[#E9B8C4]">
+                <div className="inline-flex items-center gap-2 rounded-full bg-white/10 px-3 py-1 text-xs font-semibold text-[#F655B5]">
                   <Building2 className="h-3.5 w-3.5" />
                   <span>Institutional Civic Portal</span>
                 </div>
-                <h2 className="font-display text-2xl font-bold md:text-3xl text-[#F8F3EF]">
+                <h2 className="font-display text-2xl font-bold md:text-3xl text-[#F9F6FF]">
                   Built for municipal engineering teams &amp; campus stewards—without compromising rider privacy.
                 </h2>
-                <p className="text-sm text-[#DBC3DF]">
+                <p className="text-sm text-[#CDB9FC]">
                   Ward officers receive aggregated hotspot counts, SLA case funnels, and independent closure evidence. Personal journeys, contacts, and private vault notes remain permanently inaccessible.
                 </p>
               </div>
@@ -536,7 +588,7 @@ export function LandingPage() {
           </div>
           <div className="mt-6 grid gap-5 md:grid-cols-3">
             {ROADMAP_PHASES.map((phase) => (
-              <Card key={phase.phase}>
+              <Interactive3DCard key={phase.phase}>
                 <Badge tone={phase.tone}>{phase.status}</Badge>
                 <h3 className="mt-3 font-display text-lg font-bold">{phase.phase}</h3>
                 <ul className="mt-3 space-y-2 text-sm text-[var(--text-secondary)]">
@@ -547,7 +599,7 @@ export function LandingPage() {
                     </li>
                   ))}
                 </ul>
-              </Card>
+              </Interactive3DCard>
             ))}
           </div>
         </div>
@@ -576,7 +628,7 @@ export function LandingPage() {
             </div>
             <div className="md:col-span-4 flex flex-col items-center justify-center rounded-3xl border border-[var(--border)] bg-[var(--surface-soft)] p-5 text-center">
               <div className="rounded-2xl bg-white p-3 shadow-xs">
-                <QRCodeSVG value={shareOrigin} size={120} fgColor="#241B37" bgColor="#FFFFFF" />
+                <QRCodeSVG value={shareOrigin} size={120} fgColor="#1A0C42" bgColor="#FFFFFF" />
               </div>
               <p className="mt-3 text-xs font-semibold text-[var(--text)]">Scan to open on phone</p>
               <p className="text-[11px] text-[var(--text-muted)] break-all">{shareOrigin}</p>

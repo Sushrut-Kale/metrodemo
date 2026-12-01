@@ -7,7 +7,7 @@ const JAVA_BIN = '/opt/homebrew/opt/openjdk/bin';
 const PATH_WITH_JAVA = existsSync(JAVA_BIN) ? `${JAVA_BIN}:${process.env.PATH ?? ''}` : process.env.PATH ?? '';
 const children = [];
 
-function checkPort(port, host = '127.0.0.1') {
+function checkSingleHost(port, host) {
   return new Promise((resolve) => {
     const socket = new net.Socket();
     socket.setTimeout(400);
@@ -22,6 +22,14 @@ function checkPort(port, host = '127.0.0.1') {
     });
     socket.connect(port, host);
   });
+}
+
+async function checkPort(port) {
+  const results = await Promise.all([
+    checkSingleHost(port, '127.0.0.1'),
+    checkSingleHost(port, '::1'),
+  ]);
+  return results.some(Boolean);
 }
 
 async function waitForPort(port, label, timeoutMs = 25_000) {

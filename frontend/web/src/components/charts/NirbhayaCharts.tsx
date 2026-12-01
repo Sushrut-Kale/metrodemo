@@ -135,9 +135,9 @@ export function RouteComparisonRadar({
         <button
           type="button"
           onClick={() => setShowPrimary((v) => !v)}
-          className={`rounded-full border px-3 py-1 text-xs font-semibold cursor-pointer transition ${
+          className={`rounded-full border px-3 py-1 text-xs font-semibold cursor-pointer ${
             showPrimary
-              ? 'border-[#B94E77] bg-[#B94E77]/15 text-[#B94E77] dark:text-[#E9B8C4]'
+              ? 'border-[#F655B5] bg-[#F655B5]/15 text-[#B41E78] dark:text-[#FF8FD2]'
               : 'border-[var(--border)] text-[var(--text-muted)] opacity-60'
           }`}
         >
@@ -146,9 +146,9 @@ export function RouteComparisonRadar({
         <button
           type="button"
           onClick={() => setShowAlt((v) => !v)}
-          className={`rounded-full border px-3 py-1 text-xs font-semibold cursor-pointer transition ${
+          className={`rounded-full border px-3 py-1 text-xs font-semibold cursor-pointer ${
             showAlt
-              ? 'border-[#528573] bg-[#528573]/15 text-[#3B6A5A] dark:text-[#86C4AD]'
+              ? 'border-[#6A2CF5] bg-[#6A2CF5]/15 text-[#521ED1] dark:text-[#CDB9FC]'
               : 'border-[var(--border)] text-[var(--text-muted)] opacity-60'
           }`}
         >
@@ -188,10 +188,10 @@ export function RouteComparisonRadar({
                 <Radar
                   name={primaryLabel}
                   dataKey="primaryRoute"
-                  stroke="#B94E77"
-                  fill="#B94E77"
+                  stroke="#E6399B"
+                  fill="#F655B5"
                   fillOpacity={0.28}
-                  strokeWidth={2}
+                  strokeWidth={2.5}
                   isAnimationActive={false}
                 />
               )}
@@ -199,10 +199,10 @@ export function RouteComparisonRadar({
                 <Radar
                   name={secondaryLabel}
                   dataKey="alternativeRoute"
-                  stroke="#528573"
-                  fill="#528573"
+                  stroke="#6A2CF5"
+                  fill="#6A2CF5"
                   fillOpacity={0.22}
-                  strokeWidth={2}
+                  strokeWidth={2.5}
                   isAnimationActive={false}
                 />
               )}
@@ -306,10 +306,10 @@ export function CivicActivityAreaChart() {
                 }}
               />
               <Legend />
-              <Area type="monotone" dataKey="checkins" name="Timed Check-ins" stroke="#B94E77" fill="#E9B8C4" fillOpacity={0.45} isAnimationActive={false} />
-              <Area type="monotone" dataKey="verified" name="Verified Observations" stroke="#528573" fill="#528573" fillOpacity={0.25} isAnimationActive={false} />
-              <Area type="monotone" dataKey="resolved" name="Closed Cases" stroke="#241B37" fill="#DBC3DF" fillOpacity={0.45} isAnimationActive={false} />
-              <Brush dataKey="date" height={20} stroke="#B94E77" />
+              <Area type="monotone" dataKey="checkins" name="Timed Check-ins" stroke="#E6399B" fill="#F655B5" fillOpacity={0.32} isAnimationActive={false} />
+              <Area type="monotone" dataKey="verified" name="Verified Observations" stroke="#2F7D65" fill="#57B697" fillOpacity={0.26} isAnimationActive={false} />
+              <Area type="monotone" dataKey="resolved" name="Closed Cases" stroke="#6A2CF5" fill="#CDB9FC" fillOpacity={0.42} isAnimationActive={false} />
+              <Brush dataKey="date" height={20} stroke="#6A2CF5" />
             </AreaChart>
           </ResponsiveContainer>
         </div>
@@ -342,9 +342,9 @@ export function WardStackedBarChart({
             <YAxis tick={{ fontSize: 11, fill: 'var(--text-muted)' }} />
             <Tooltip />
             <Legend />
-            <Bar dataKey="lighting" stackId="a" name="Streetlighting" fill="#B94E77" radius={[0, 0, 0, 0]} isAnimationActive={false} />
-            <Bar dataKey="footpath" stackId="a" name="Footpath / Access" fill="#528573" isAnimationActive={false} />
-            <Bar dataKey="transit" stackId="a" name="Transit / Underpass" fill="#756581" radius={[8, 8, 0, 0]} isAnimationActive={false} />
+            <Bar dataKey="lighting" stackId="a" name="Streetlighting" fill="#E6399B" radius={[0, 0, 0, 0]} isAnimationActive={false} />
+            <Bar dataKey="footpath" stackId="a" name="Footpath / Access" fill="#2F7D65" isAnimationActive={false} />
+            <Bar dataKey="transit" stackId="a" name="Transit / Underpass" fill="#6A2CF5" radius={[8, 8, 0, 0]} isAnimationActive={false} />
           </BarChart>
         </ResponsiveContainer>
       </div>
@@ -360,10 +360,10 @@ export function StatusDonutChart({
   const chartData = useMemo(() => {
     const src = byStatus ?? { submitted: 8, acknowledged: 12, in_progress: 9, resolved: 19 };
     return [
-      { name: 'Submitted', value: src.submitted ?? 0, color: '#DBC3DF' },
-      { name: 'Acknowledged', value: src.acknowledged ?? 0, color: '#E9B8C4' },
-      { name: 'In Progress', value: src.in_progress ?? 0, color: '#B94E77' },
-      { name: 'Resolved', value: src.resolved ?? 0, color: '#528573' },
+      { name: 'Submitted', value: src.submitted ?? 0, color: '#CDB9FC' },
+      { name: 'Acknowledged', value: src.acknowledged ?? 0, color: '#6A2CF5' },
+      { name: 'In Progress', value: src.in_progress ?? 0, color: '#F655B5' },
+      { name: 'Resolved', value: src.resolved ?? 0, color: '#2F7D65' },
     ].filter((d) => d.value > 0);
   }, [byStatus]);
 
@@ -410,11 +410,11 @@ export function CaseLifecycleFunnel({
   resolved?: number;
 }) {
   const stages = [
-    { stage: '1. Submitted', count: total, color: '#DBC3DF' },
-    { stage: '2. Moderator Reviewed', count: reviewed, color: '#E9B8C4' },
-    { stage: '3. Community Confirmed', count: confirmed, color: '#B94E77' },
-    { stage: '4. Ward Assigned', count: assigned, color: '#756581' },
-    { stage: '5. Independently Closed', count: resolved, color: '#528573' },
+    { stage: '1. Submitted', count: total, color: '#CDB9FC' },
+    { stage: '2. Moderator Reviewed', count: reviewed, color: '#9F7BFF' },
+    { stage: '3. Community Confirmed', count: confirmed, color: '#F655B5' },
+    { stage: '4. Ward Assigned', count: assigned, color: '#6A2CF5' },
+    { stage: '5. Independently Closed', count: resolved, color: '#2F7D65' },
   ];
   return (
     <Card>
@@ -464,10 +464,10 @@ export function ContributionHeatmap() {
 
   const colorFor = (count: number) => {
     if (count === 0) return 'bg-[var(--surface-elevated)]';
-    if (count === 1) return 'bg-[#E9B8C4]/70';
-    if (count === 2) return 'bg-[#B94E77]/65';
-    if (count === 3) return 'bg-[#B94E77]';
-    return 'bg-[#528573]';
+    if (count === 1) return 'bg-[#CDB9FC]';
+    if (count === 2) return 'bg-[#F655B5]/70';
+    if (count === 3) return 'bg-[#6A2CF5]';
+    return 'bg-[#2F7D65]';
   };
 
   return (
