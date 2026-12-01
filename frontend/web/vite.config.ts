@@ -23,7 +23,7 @@ export default defineConfig({
     __NIRBHAYA_COMMIT__: JSON.stringify(getCommitSha()),
   },
   server: {
-    host: 'localhost',
+    host: true,
     port: 5173,
     strictPort: true,
     proxy: {

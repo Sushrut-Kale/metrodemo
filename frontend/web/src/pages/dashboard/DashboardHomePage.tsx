@@ -14,7 +14,7 @@ import {
   Users,
 } from 'lucide-react';
 import { DashboardLayout } from '@/layouts/DashboardLayout';
-import { Badge, Button, Card } from '@/components/ui/Primitives';
+import { Badge, Button, Card, Interactive3DCard } from '@/components/ui/Primitives';
 import { PlacardCard } from '@/components/motion/StoryPrimitives';
 import { EmergencyControls } from '@/components/emergency/EmergencyControls';
 import { ContributionHeatmap, RouteComparisonRadar } from '@/components/charts/NirbhayaCharts';
@@ -94,7 +94,7 @@ export function DashboardHomePage() {
       {/* 12-Column Responsive Consumer Grid */}
       <div className="grid gap-6 lg:grid-cols-12">
         {/* Active Journey + Emergency Assistance (8 cols) */}
-        <Card className="lg:col-span-8 flex flex-col justify-between gap-4">
+        <Interactive3DCard intensity={4} containerClassName="lg:col-span-8" className="flex flex-col justify-between gap-4">
           <div className="flex flex-wrap items-start justify-between gap-3">
             <div>
               <div className="flex items-center gap-2">
@@ -127,7 +127,7 @@ export function DashboardHomePage() {
           <div className="border-t border-[var(--border)] pt-4 flex flex-wrap items-center justify-between gap-3">
             <EmergencyControls sessionId={activeSession?.id} />
           </div>
-        </Card>
+        </Interactive3DCard>
 
         {/* Trusted Contacts Card (4 cols) */}
         <Card className="lg:col-span-4 space-y-3">
@@ -253,7 +253,7 @@ export function DashboardHomePage() {
               </Link>
             </div>
             <div className="my-3 rounded-2xl bg-white p-2.5 border border-[var(--border)]">
-              <QRCodeSVG value={referralUrl} size={104} fgColor="#241B37" bgColor="#FFFFFF" />
+              <QRCodeSVG value={referralUrl} size={104} fgColor="#1A0C42" bgColor="#FFFFFF" />
             </div>
             <p className="text-xs text-[var(--text-muted)]">
               Invite trusted friends to join your commute circle.

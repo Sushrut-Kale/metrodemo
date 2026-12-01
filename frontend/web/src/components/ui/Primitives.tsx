@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useRef, useState } from 'react';
 import * as DialogPrimitive from '@radix-ui/react-dialog';
 import * as SwitchPrimitive from '@radix-ui/react-switch';
 import { cva, type VariantProps } from 'class-variance-authority';
@@ -6,18 +6,19 @@ import { X } from 'lucide-react';
 import { cn } from '@/lib/utils';
 
 const buttonVariants = cva(
-  'inline-flex items-center justify-center gap-2 rounded-full font-medium transition-opacity duration-150 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--primary)]',
+  'inline-flex items-center justify-center gap-2 rounded-full font-semibold cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed transition-transform duration-150 active:scale-[0.98] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--secondary)]',
   {
     variants: {
       variant: {
-        primary: 'bg-[var(--primary)] text-[var(--on-primary)] hover:bg-[var(--primary-hover)]',
-        plum: 'bg-[var(--plum-cta)] text-[var(--on-plum-cta)] hover:opacity-90',
+        primary: 'bg-[var(--primary)] text-[var(--on-primary)] hover:bg-[var(--primary-hover)] shadow-xs',
+        secondary: 'bg-[var(--secondary)] text-[var(--on-secondary)] hover:opacity-92 shadow-xs',
+        plum: 'bg-[var(--plum-cta)] text-[var(--on-plum-cta)] hover:opacity-92 shadow-xs',
         outline:
-          'border border-[var(--border-strong)] bg-transparent text-[var(--text)] hover:bg-[var(--surface-elevated)]',
+          'border border-[var(--border-strong)] bg-[var(--surface)] text-[var(--text)] hover:bg-[var(--surface-soft)]',
         ghost: 'bg-transparent text-[var(--text)] hover:bg-[var(--surface-elevated)]',
-        sage: 'bg-[var(--sage)] text-white hover:opacity-90',
-        emergency: 'bg-[var(--emergency)] text-white hover:opacity-90',
-        amber: 'bg-[#D9822B] text-white hover:bg-[#C27120]',
+        sage: 'bg-[var(--sage)] text-white dark:text-[#0F0920] hover:opacity-92',
+        emergency: 'bg-[var(--emergency)] text-white hover:opacity-92 shadow-xs',
+        amber: 'bg-[var(--amber)] text-white dark:text-[#0F0920] hover:opacity-92',
       },
       size: {
         sm: 'h-9 px-4 text-xs',
@@ -46,12 +47,69 @@ export function Card({
   ...props
 }: React.HTMLAttributes<HTMLDivElement> & { tone?: 'surface' | 'elevated' | 'soft' | 'plum' }) {
   const toneClasses = {
-    surface: 'bg-[var(--surface)] border border-[var(--border)]',
+    surface: 'bg-[var(--surface)] border border-[var(--border)] shadow-xs',
     elevated: 'bg-[var(--surface-elevated)] border border-[var(--border)]',
     soft: 'bg-[var(--surface-soft)] border border-[var(--border)]',
-    plum: 'bg-[#241B37] text-[#F8F3EF] border border-[#DBC3DF]/20',
+    plum: 'bg-[#1A0C42] text-[#F9F6FF] border border-[#CDB9FC]/25',
   };
   return <div className={cn('rounded-3xl p-5 md:p-6', toneClasses[tone], className)} {...props} />;
+}
+
+/**
+ * Interactive 3D perspective tilt card with pointer-tracking specular sheen.
+ */
+export function Interactive3DCard({
+  children,
+  className,
+  containerClassName,
+  intensity = 8,
+}: {
+  children: React.ReactNode;
+  className?: string;
+  containerClassName?: string;
+  intensity?: number;
+}) {
+  const ref = useRef<HTMLDivElement>(null);
+  const [tilt, setTilt] = useState({ rx: 0, ry: 0, gx: 50, gy: 50, hovered: false });
+
+  const handleMove = (e: React.PointerEvent<HTMLDivElement>) => {
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    const el = ref.current;
+    if (!el) return;
+    const rect = el.getBoundingClientRect();
+    const px = (e.clientX - rect.left) / rect.width;
+    const py = (e.clientY - rect.top) / rect.height;
+    setTilt({
+      rx: (0.5 - py) * intensity,
+      ry: (px - 0.5) * intensity,
+      gx: Math.round(px * 100),
+      gy: Math.round(py * 100),
+      hovered: true,
+    });
+  };
+
+  return (
+    <div className={cn('perspective-1000', containerClassName)}>
+      <div
+        ref={ref}
+        onPointerMove={handleMove}
+        onPointerLeave={() => setTilt({ rx: 0, ry: 0, gx: 50, gy: 50, hovered: false })}
+        style={{
+          transform: `rotateX(${tilt.rx}deg) rotateY(${tilt.ry}deg) translateZ(${tilt.hovered ? 6 : 0}px)`,
+          backgroundImage: tilt.hovered
+            ? `radial-gradient(320px circle at ${tilt.gx}% ${tilt.gy}%, rgba(246, 85, 181, 0.14), transparent 65%)`
+            : undefined,
+          transition: tilt.hovered ? 'transform 80ms ease-out' : 'transform 280ms ease-out',
+        }}
+        className={cn(
+          'preserve-3d h-full rounded-3xl border border-[var(--border)] bg-[var(--surface)] p-5 md:p-6 shadow-sm will-change-transform',
+          className
+        )}
+      >
+        {children}
+      </div>
+    </div>
+  );
 }
 
 export function Badge({
@@ -65,11 +123,11 @@ export function Badge({
 }) {
   const tones = {
     neutral: 'bg-[var(--surface-elevated)] text-[var(--text-secondary)] border-[var(--border)]',
-    magenta: 'bg-[#B94E77]/15 text-[#B94E77] dark:text-[#E9B8C4] border-[#B94E77]/30',
-    sage: 'bg-[#528573]/15 text-[#3B6A5A] dark:text-[#86C4AD] border-[#528573]/30',
-    amber: 'bg-[#C47F2B]/15 text-[#8E5713] dark:text-[#F0B76E] border-[#C47F2B]/30',
-    emergency: 'bg-[#A93749]/15 text-[#A93749] dark:text-[#F29BA8] border-[#A93749]/35',
-    lavender: 'bg-[#DBC3DF]/50 text-[#241B37] dark:bg-[#DBC3DF]/15 dark:text-[#DBC3DF] border-[#DBC3DF]',
+    magenta: 'bg-[#F655B5]/15 text-[#B41E78] dark:text-[#FF8FD2] border-[#F655B5]/35',
+    sage: 'bg-[#2F7D65]/14 text-[#1E614C] dark:text-[#76D4B6] border-[#2F7D65]/35',
+    amber: 'bg-[#C26B13]/14 text-[#8E4C0A] dark:text-[#F6BC73] border-[#C26B13]/35',
+    emergency: 'bg-[#C62846]/14 text-[#A11B35] dark:text-[#FF8DA2] border-[#C62846]/35',
+    lavender: 'bg-[#6A2CF5]/12 text-[#521ED1] dark:text-[#CDB9FC] border-[#6A2CF5]/30',
   };
   return (
     <span
@@ -89,7 +147,7 @@ export const Input = React.forwardRef<HTMLInputElement, React.InputHTMLAttribute
     <input
       ref={ref}
       className={cn(
-        'w-full rounded-2xl border border-[var(--border-strong)] bg-[var(--surface)] px-4 py-2.5 text-sm text-[var(--text)] placeholder:text-[var(--text-muted)] transition focus:border-[var(--primary)] focus:outline-none',
+        'w-full rounded-2xl border border-[var(--border-strong)] bg-[var(--surface)] px-4 py-2.5 text-sm text-[var(--text)] placeholder:text-[var(--text-muted)] transition focus:border-[var(--secondary)] focus:outline-none',
         className
       )}
       {...props}
@@ -103,7 +161,7 @@ export const Textarea = React.forwardRef<HTMLTextAreaElement, React.TextareaHTML
     <textarea
       ref={ref}
       className={cn(
-        'w-full rounded-2xl border border-[var(--border-strong)] bg-[var(--surface)] px-4 py-3 text-sm text-[var(--text)] placeholder:text-[var(--text-muted)] transition focus:border-[var(--primary)] focus:outline-none',
+        'w-full rounded-2xl border border-[var(--border-strong)] bg-[var(--surface)] px-4 py-3 text-sm text-[var(--text)] placeholder:text-[var(--text-muted)] transition focus:border-[var(--secondary)] focus:outline-none',
         className
       )}
       {...props}
@@ -117,7 +175,7 @@ export const Select = React.forwardRef<HTMLSelectElement, React.SelectHTMLAttrib
     <select
       ref={ref}
       className={cn(
-        'w-full rounded-2xl border border-[var(--border-strong)] bg-[var(--surface)] px-4 py-2.5 text-sm text-[var(--text)] transition focus:border-[var(--primary)] focus:outline-none',
+        'w-full rounded-2xl border border-[var(--border-strong)] bg-[var(--surface)] px-4 py-2.5 text-sm text-[var(--text)] transition focus:border-[var(--secondary)] focus:outline-none',
         className
       )}
       {...props}
@@ -176,7 +234,7 @@ export function Modal({
   return (
     <DialogPrimitive.Root open={open} onOpenChange={onOpenChange}>
       <DialogPrimitive.Portal>
-        <DialogPrimitive.Overlay className="fixed inset-0 z-50 bg-[#241B37]/50 backdrop-blur-xs" />
+        <DialogPrimitive.Overlay className="fixed inset-0 z-50 bg-[#1A0C42]/55 backdrop-blur-xs" />
         <DialogPrimitive.Content className="fixed left-1/2 top-1/2 z-50 w-[min(92vw,540px)] max-h-[88dvh] overflow-y-auto -translate-x-1/2 -translate-y-1/2 rounded-3xl border border-[var(--border)] bg-[var(--surface)] p-6 shadow-xl">
           <div className="flex items-start justify-between gap-4">
             <div>
@@ -215,9 +273,9 @@ export function StatusNotice({
 }) {
   const styles = {
     neutral: 'bg-[var(--surface-elevated)] border-[var(--border)] text-[var(--text-secondary)]',
-    sage: 'bg-[#528573]/12 border-[#528573]/30 text-[#2E594A] dark:text-[#98D2BC]',
-    amber: 'bg-[#C47F2B]/12 border-[#C47F2B]/30 text-[#7E4D12] dark:text-[#F1BC78]',
-    emergency: 'bg-[#A93749]/12 border-[#A93749]/35 text-[#872636] dark:text-[#F4A6B2]',
+    sage: 'bg-[#2F7D65]/12 border-[#2F7D65]/30 text-[#1D5A47] dark:text-[#8BE0C5]',
+    amber: 'bg-[#C26B13]/12 border-[#C26B13]/30 text-[#7E440B] dark:text-[#F5BE79]',
+    emergency: 'bg-[#C62846]/12 border-[#C62846]/35 text-[#911930] dark:text-[#FF9BAE]',
   };
   return (
     <div role="status" className={cn('rounded-2xl border px-4 py-3 text-sm leading-relaxed', styles[tone])}>
