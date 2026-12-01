@@ -15,12 +15,13 @@ import { useAuth } from '@/stores/authStore';
 export function InstitutionDashboardPage() {
   const { firebaseUser, profile } = useAuth();
   const isCivicSteward = Boolean(profile?.roles.includes('civic_agent') || profile?.roles.includes('admin'));
-  const { data: civic } = useQuery({
+  const { data: civic, isError: civicError, error: civicErr } = useQuery({
     queryKey: ['civic-dashboard', firebaseUser?.uid],
     queryFn: () => nirbhayaApi.getCivicDashboard('pmc-west-ward'),
     enabled: Boolean(firebaseUser && isCivicSteward),
   });
 
+  const isIllustrativeFallback = !civic?.aggregatedMetrics;
   const metrics = civic?.aggregatedMetrics ?? {
     totalReports: 48,
     resolvedRatePercent: 58,
@@ -35,7 +36,14 @@ export function InstitutionDashboardPage() {
           <Badge tone="lavender">Pune Municipal Corporation · West Ward</Badge>
           <h1 className="mt-1 font-display text-3xl font-extrabold">Institutional Civic Overview</h1>
         </div>
+        {isIllustrativeFallback && <Badge tone="amber">Illustrative fallback preview</Badge>}
       </div>
+
+      {civicError && (
+        <StatusNotice tone="amber">
+          {civicErr instanceof Error ? civicErr.message : 'Unable to fetch live municipal telemetry from backend.'}
+        </StatusNotice>
+      )}
 
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
         <Card>

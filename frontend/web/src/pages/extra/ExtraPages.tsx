@@ -207,11 +207,15 @@ export function DemoSandboxPage() {
                           size="sm"
                           variant="outline"
                           onClick={async () => {
-                            await nirbhayaApi.prototypeReportAction(rep.id, {
-                              action: act.action,
-                              ...(act.noteRequired ? { note: noteText || 'Verified inspection completed in sandbox.' } : {}),
-                            });
-                            qc.invalidateQueries({ queryKey: ['prototype-state'] });
+                            try {
+                              await nirbhayaApi.prototypeReportAction(rep.id, {
+                                action: act.action,
+                                ...(act.noteRequired ? { note: noteText || 'Verified inspection completed in sandbox.' } : {}),
+                              });
+                              qc.invalidateQueries({ queryKey: ['prototype-state'] });
+                            } catch (err) {
+                              setFeedback(err instanceof Error ? err.message : 'Unable to apply sandbox action.');
+                            }
                           }}
                         >
                           {act.action.replace(/_/g, ' ')}
