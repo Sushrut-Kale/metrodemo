@@ -51,7 +51,7 @@ getJson('/evidence/features.json').then(result => {
 }).catch(() => { byId('feature-count').textContent = 'Feature evidence is unavailable.'; });
 
 getJson('/evidence/evaluation.json').then(result => {
-  const { jest, browser, gemini } = result.results;
+  const { jest, browser, gemini, firebasePolicies, performance } = result.results;
   byId('release').textContent = result.generatedAt
     ? 'Evidence generated ' + result.generatedAt.substring(0, 10) + ' UTC · source base ' + (result.baseCommit?.slice(0, 7) ?? 'unavailable')
     : 'Verification evidence has not been generated.';
@@ -60,6 +60,10 @@ getJson('/evidence/evaluation.json').then(result => {
     metric('Browser checks', browser.passed === undefined ? 'Not run' : browser.passed + ' passed', browser.passed === undefined ? 'See the machine-readable run status.' : browser.failed + ' failed · includes accessibility checks'),
     metric('Gemini SafetyBench', gemini.sampleCount ? gemini.sampleCount + ' samples' : 'No live result', gemini.reason || 'Measured provider results and dataset version are in the evaluation report.'),
   );
+  const details = [];
+  if (firebasePolicies?.passed !== undefined) details.push(firebasePolicies.passed + ' Firebase Emulator checks passed');
+  if (performance?.pages?.prototype?.lcpMs) details.push('Prototype mobile lab LCP ' + (performance.pages.prototype.lcpMs / 1000).toFixed(2) + ' s');
+  byId('test-details').textContent = details.join(' · ');
 }).catch(() => { byId('release').textContent = 'No verification report is available.'; });
 
 getJson('/evidence/project.json').then(result => {

@@ -22,12 +22,15 @@
     "test:integration": "jest --runInBand tests/prototype.test.ts tests/e2e.test.ts",
     "test:e2e": "playwright test",
     "test:accessibility": "playwright test --grep @accessibility",
-    "test:security": "firebase emulators:exec --only firestore,storage --project demo-nirbhaya \"node --test tests/firebase-policy.test.mjs\"",
+    "test:security": "node scripts/firebase-tests.mjs",
     "test:performance": "node scripts/performance.mjs",
     "eval:ai": "npm run build && node scripts/safetybench.mjs",
     "verify:docs": "node scripts/verify-docs.mjs",
-    "verify": "npm run lint && npm run build && npm run verify:docs && npm test && npm run test:e2e",
-    "evidence": "node scripts/evidence.mjs"
+    "verify": "npm run lint && npm run build && npm run verify:docs && npm test && npm run test:security && npm run test:e2e",
+    "evidence": "node scripts/evidence.mjs",
+    "generate:api": "npm run build && node scripts/generate-api.mjs",
+    "generate:docs": "node scripts/verify-docs.mjs --write",
+    "smoke:deployment": "node scripts/smoke-deployment.mjs"
   },
   "keywords": [
     "nirbhaya",

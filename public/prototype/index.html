@@ -43,8 +43,8 @@
           <p class="muted" id="draft-help">Gemini can use an image and description to suggest an editable draft.</p>
           <form id="report-form">
             <div class="form-row">
-              <label>Language<select id="locale" name="locale"><option value="en">English</option><option value="mr">मराठी</option><option value="hi">हिन्दी</option></select></label>
-              <label>Location<select id="segment" name="segment"><option value="station_approach">Metro station approach</option><option value="market_lane">Market lane</option><option value="riverside_link">Riverside link</option></select></label>
+              <div><label for="locale">Language</label><select id="locale" name="locale"><option value="en">English</option><option value="mr">मराठी</option><option value="hi">हिन्दी</option></select></div>
+              <div><label for="segment">Location</label><select id="segment" name="segment"><option value="station_approach">Metro station approach</option><option value="market_lane">Market lane</option><option value="riverside_link">Riverside link</option></select></div>
             </div>
             <label id="description-label" for="description">Describe the barrier</label>
             <textarea id="description" rows="4" minlength="5" maxlength="1000" required placeholder="Example: The footpath near the station has a broken slab."></textarea>

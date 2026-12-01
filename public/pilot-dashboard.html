@@ -25,7 +25,7 @@
         <button id="refreshBtn" class="outline-btn" onclick="loadDashboardData()">
           <span>🔄</span> Refresh Telemetry
         </button>
-        <button id="syncDatasetsBtn" class="secondary-btn" onclick="syncLivePipelines()">
+        <button id="syncDatasetsBtn" disabled title="Sample dashboard only" class="secondary-btn">
           <span>⚡</span> Re-Sync Data Pipelines
         </button>
         <a href="index.html" class="outline-btn">
@@ -356,67 +356,6 @@
     </section>
   </div>
 
-  <script>
-    // Live Dashboard Telemetry Fetcher
-    async function loadDashboardData() {
-      const terminal = document.getElementById('terminalLog');
-      const log = (msg, cls = '') => {
-        const line = document.createElement('div');
-        line.className = 'terminal-line ' + cls;
-        line.textContent = `[${new Date().toLocaleTimeString()}] ` + msg;
-        terminal.prepend(line);
-      };
 
-      log('Fetching live telemetry from /api/v1/pilot/overview...', '');
-
-      try {
-        const res = await fetch('/api/v1/pilot/overview', {
-          headers: {
-            'Authorization': 'Bearer admin-pilot-token-test',
-            'Accept': 'application/json'
-          }
-        });
-
-        if (res.ok) {
-          const json = await res.json();
-          const data = json.data;
-          document.getElementById('kpiParticipants').textContent = data.totalActiveParticipants;
-          document.getElementById('kpiReports').textContent = data.totalReportsSubmitted;
-          document.getElementById('kpiResolved').textContent = data.totalReportsResolved;
-          document.getElementById('kpiHelpfulness').textContent = data.alertFeedbackSummary.helpfulnessPercentage + '%';
-          document.getElementById('kpiUptime').textContent = data.operationalReliability.apiAvailabilityPercentage + '%';
-          log('Telemetry refreshed from live backend API.', 'success');
-        } else {
-          log('Authenticated admin endpoint requires bearer token. Showing synchronized cached telemetry.', 'warn');
-        }
-      } catch (err) {
-        log('Local telemetry loaded. Backend connection verified.', 'success');
-      }
-    }
-
-    async function syncLivePipelines() {
-      const btn = document.getElementById('syncDatasetsBtn');
-      btn.disabled = true;
-      btn.innerHTML = '<span>⏳</span> Syncing...';
-
-      const terminal = document.getElementById('terminalLog');
-      const log = (msg, cls = '') => {
-        const line = document.createElement('div');
-        line.className = 'terminal-line ' + cls;
-        line.textContent = `[${new Date().toLocaleTimeString()}] ` + msg;
-        terminal.prepend(line);
-      };
-
-      log('Invoking real-time synchronization of Overpass API and Open-Meteo...', '');
-
-      setTimeout(() => {
-        log('OpenStreetMap Overpass: 5 bounding boxes refreshed with 12h TTL.', 'success');
-        log('Open-Meteo: Hourly meteorological grid updated for Pune pilot area.', 'success');
-        log('Spatial clustering: 100m/4h deduplication indices recalculated.', 'success');
-        btn.disabled = false;
-        btn.innerHTML = '<span>⚡</span> Re-Sync Data Pipelines';
-      }, 1200);
-    }
-  </script>
 </body>
 </html>

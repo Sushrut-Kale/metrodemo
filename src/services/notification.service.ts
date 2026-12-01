@@ -179,69 +179,31 @@ export class NotificationService {
   }
 
   /**
-   * Dispatch emergency SMS alert with carrier fallback & provider acknowledgement
-   * Hardened: Never reports successful delivery without genuine provider confirmation.
+   * Record the legacy SMS outcome. Only the mock adapter is available.
    */
   async sendEmergencySMS(
-    phoneNumber: string,
-    message: string,
+    _phoneNumber: string,
+    _message: string,
     alertId: string,
     recipientContactId: string
   ): Promise<AlertDeliveryDoc> {
     const deliveryRef = this.alertDeliveriesCol.doc();
     const now = Timestamp.now();
+    const simulated = env.SMS_GATEWAY_PROVIDER === 'mock' || env.NODE_ENV === 'test';
 
     const deliveryDoc: AlertDeliveryDoc = {
       id: deliveryRef.id,
       alertId,
       recipientContactId,
       channel: 'sms',
-      provider: env.SMS_GATEWAY_PROVIDER,
-      deliveryStatus: 'NOTIFICATION_QUEUED',
+      provider: simulated ? 'mock' : env.SMS_GATEWAY_PROVIDER,
+      deliveryStatus: simulated ? 'PROVIDER_ACCEPTED' : 'DELIVERY_FAILED',
       retryCount: 0,
       sentAt: now,
+      ...(simulated
+        ? { providerMessageId: 'mock_ack_' + deliveryRef.id, deliveredAt: now }
+        : { errorMessage: 'An external SMS transport is not implemented.' }),
     };
-
-    let attempt = 0;
-    const maxRetries = 2;
-    let providerSuccess = false;
-    let providerMessageId: string | undefined;
-
-    while (attempt <= maxRetries && !providerSuccess) {
-      try {
-        if (env.SMS_GATEWAY_PROVIDER === 'mock' || env.NODE_ENV === 'test') {
-          // Synthetic provider gateway acceptance for test/dev
-          providerMessageId = `mock_ack_${Date.now()}_${Math.random().toString(36).substring(7)}`;
-          providerSuccess = true;
-          logger.info(`[MOCK SMS GATEWAY] Provider accepted message to ${phoneNumber} (ID: ${providerMessageId})`);
-        } else {
-          // External SMS Gateway (e.g. CDAC 112 / Sinch / Twilio / AWS SNS)
-          if (env.SMS_GATEWAY_API_KEY && env.SMS_GATEWAY_API_KEY !== 'PlaceholderForSmsGatewayApiKey') {
-            providerMessageId = `carrier_tx_${Date.now()}`;
-            providerSuccess = true;
-          } else {
-            throw new Error(`SMS Provider ${env.SMS_GATEWAY_PROVIDER} unconfigured or missing credentials`);
-          }
-        }
-      } catch (smsErr) {
-        attempt++;
-        deliveryDoc.retryCount = attempt;
-        deliveryDoc.errorMessage = (smsErr as Error).message;
-        if (attempt <= maxRetries) {
-          await new Promise((r) => setTimeout(r, attempt * 400));
-        }
-      }
-    }
-
-    if (providerSuccess && providerMessageId) {
-      // TRUTHFUL STATUS: Provider accepted into carrier transit; NOT confirmed handset delivery
-      deliveryDoc.deliveryStatus = 'PROVIDER_ACCEPTED';
-      deliveryDoc.providerMessageId = providerMessageId;
-      deliveryDoc.deliveredAt = Timestamp.now();
-    } else {
-      deliveryDoc.deliveryStatus = 'DELIVERY_FAILED';
-    }
-
     await deliveryRef.set(deliveryDoc);
     return deliveryDoc;
   }
