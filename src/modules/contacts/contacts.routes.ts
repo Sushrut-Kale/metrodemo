@@ -5,7 +5,7 @@ import { standardRateLimiter } from '../../middleware/rateLimiter';
 
 const router = Router();
 
-router.use(authenticate);
+router.use(['/contacts', '/circles', '/privacy'], authenticate);
 
 // Contacts
 router.post('/contacts', standardRateLimiter, (req, res, next) => contactsController.addContact(req, res, next));

@@ -38,8 +38,7 @@ service cloud.firestore {
 
     // 1. Users collection
     match /users/{userId} {
-      // Anyone authenticated can read user profile (sensitive fields masked at API layer)
-      allow read: if isAuthenticated();
+      allow read: if isOwner(userId) || isAdmin();
       
       // CRITICAL SECURITY HARDENING:
       // Clients can only create profile with role == ['user'], cannot self-assign admin/moderator/civic roles,
@@ -59,12 +58,16 @@ service cloud.firestore {
     // 2. Trusted Contacts & Circles (Strictly owner access; moderators denied)
     match /trustedContacts/{contactId} {
       allow read: if isAuthenticated() && resource.data.userId == request.auth.uid;
-      allow write: if isAuthenticated() && request.resource.data.userId == request.auth.uid;
+      allow create: if isOwner(request.resource.data.userId);
+      allow update: if isOwner(resource.data.userId) && request.resource.data.userId == resource.data.userId;
+      allow delete: if isOwner(resource.data.userId);
     }
 
     match /trustedCircles/{circleId} {
       allow read: if isAuthenticated() && resource.data.userId == request.auth.uid;
-      allow write: if isAuthenticated() && request.resource.data.userId == request.auth.uid;
+      allow create: if isOwner(request.resource.data.userId);
+      allow update: if isOwner(resource.data.userId) && request.resource.data.userId == resource.data.userId;
+      allow delete: if isOwner(resource.data.userId);
     }
 
     // 3. Communities
@@ -87,7 +90,10 @@ service cloud.firestore {
 
     // 4. Posts & Comments
     match /posts/{postId} {
-      allow read: if isAuthenticated() && (resource.data.moderationStatus != 'removed' || isModerator());
+      allow read: if isAuthenticated() && (
+        isModerator() || isOwner(resource.data.authorId)
+        || (resource.data.moderationStatus == 'approved' && !resource.data.get('isAnonymous', false))
+      );
       allow create: if isAuthenticated() && request.resource.data.authorId == request.auth.uid;
       allow update: if isAuthenticated() && (
         (resource.data.authorId == request.auth.uid && !request.resource.data.diff(resource.data).affectedKeys().hasAny(['upvotesCount', 'downvotesCount', 'score', 'moderationStatus'])) ||
@@ -97,7 +103,10 @@ service cloud.firestore {
     }
 
     match /comments/{commentId} {
-      allow read: if isAuthenticated() && (resource.data.moderationStatus != 'removed' || isModerator());
+      allow read: if isAuthenticated() && (
+        isModerator() || isOwner(resource.data.authorId)
+        || (resource.data.moderationStatus == 'approved' && !resource.data.get('isAnonymous', false))
+      );
       allow create: if isAuthenticated() && request.resource.data.authorId == request.auth.uid;
       allow update: if isAuthenticated() && (
         (resource.data.authorId == request.auth.uid && !request.resource.data.diff(resource.data).affectedKeys().hasAny(['upvotesCount', 'downvotesCount', 'score', 'moderationStatus'])) ||
@@ -114,21 +123,20 @@ service cloud.firestore {
     // 5. Conversations & Messages
     match /conversations/{conversationId} {
       allow read: if isAuthenticated() && request.auth.uid in resource.data.participantUserIds;
-      allow create: if isAuthenticated() && request.auth.uid in request.resource.data.participantUserIds;
-      allow update: if isAuthenticated() && request.auth.uid in resource.data.participantUserIds;
+      allow write: if false;
     }
 
     match /messages/{messageId} {
       allow read: if isAuthenticated() && exists(/databases/$(database)/documents/conversations/$(resource.data.conversationId))
                   && request.auth.uid in get(/databases/$(database)/documents/conversations/$(resource.data.conversationId)).data.participantUserIds;
-      allow create: if isAuthenticated() && request.resource.data.senderId == request.auth.uid;
+      allow write: if false;
     }
 
     // 6. Safety Sessions & Location (Strictly owner and authorized contacts; moderator access FORBIDDEN)
     match /safetySessions/{sessionId} {
       allow read: if isAuthenticated() && (
         resource.data.userId == request.auth.uid ||
-        request.auth.uid in resource.data.authorizedContactIds
+        (resource.data.status in ['active', 'escalated'] && request.auth.uid in resource.data.authorizedContactIds)
       );
       // Writes must go through backend API functions for deterministic escalation
       allow create, update, delete: if false;
@@ -139,6 +147,7 @@ service cloud.firestore {
         resource.data.userId == request.auth.uid ||
         (resource.data.sessionId != null &&
          exists(/databases/$(database)/documents/safetySessions/$(resource.data.sessionId)) &&
+         get(/databases/$(database)/documents/safetySessions/$(resource.data.sessionId)).data.status in ['active', 'escalated'] &&
          request.auth.uid in get(/databases/$(database)/documents/safetySessions/$(resource.data.sessionId)).data.authorizedContactIds)
       );
       // Location updates are restricted to backend API verification
@@ -156,6 +165,7 @@ service cloud.firestore {
         resource.data.userId == request.auth.uid ||
         (resource.data.sessionId != null &&
          exists(/databases/$(database)/documents/safetySessions/$(resource.data.sessionId)) &&
+         get(/databases/$(database)/documents/safetySessions/$(resource.data.sessionId)).data.status in ['active', 'escalated'] &&
          request.auth.uid in get(/databases/$(database)/documents/safetySessions/$(resource.data.sessionId)).data.authorizedContactIds)
       );
       // SOS updates go through the backend SOS engine
@@ -176,39 +186,32 @@ service cloud.firestore {
       allow write: if isAdmin() || isCivicAgent();
     }
 
-    // 9. Infrastructure Reports
+    // Report and case API responses apply redaction, verification and tenant scope.
     match /infrastructureReports/{reportId} {
-      allow read: if isAuthenticated();
-      allow create: if isAuthenticated();
-      allow update: if isAuthenticated() && (
-        resource.data.reporterUserId == request.auth.uid ||
-        isCivicAgent() ||
-        isModerator()
-      );
+      allow read, write: if false;
     }
 
     match /reportVerifications/{verificationId} {
-      allow read: if isAuthenticated();
-      allow write: if isAuthenticated() && request.resource.data.userId == request.auth.uid;
+      allow read, write: if false;
     }
 
-    // 10. Private Evidence (Zero external access, strictly owner only)
     match /privateEvidence/{evidenceId} {
-      allow read, write, delete: if isAuthenticated() && (
-        resource.data.userId == request.auth.uid ||
-        request.resource.data.userId == request.auth.uid
-      );
+      allow create: if isOwner(request.resource.data.userId);
+      allow read, delete: if isOwner(resource.data.userId);
+      allow update: if isOwner(resource.data.userId) && request.resource.data.userId == resource.data.userId;
     }
 
-    // 11. Civic Organisations & Cases
     match /civicOrganisations/{orgId} {
-      allow read: if isAuthenticated();
+      allow read: if isAdmin() || (isCivicAgent() && isAuthenticated() && request.auth.uid in resource.data.adminUserIds);
       allow write: if isAdmin();
     }
 
     match /civicCases/{caseId} {
-      allow read: if isCivicAgent() || isModerator();
-      allow write: if isCivicAgent();
+      allow read, write: if false;
+    }
+
+    match /prototypeWorkspaces/{workspaceId} {
+      allow read, write: if false;
     }
 
     // 12. Audit Logs & System Notifications

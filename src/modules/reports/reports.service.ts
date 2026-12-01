@@ -6,6 +6,7 @@ import {
   ReportVerificationDoc,
   PrivateEvidenceDoc,
   CivicCaseDoc,
+  CivicOrganisationDoc,
   InfrastructureIssueType,
 } from '../../types/firestore.types';
 import { aiService } from '../../services/ai.service';
@@ -462,12 +463,10 @@ export class ReportsService {
     const totalReports = reports.length;
     const resolvedRatePercent = totalReports > 0 ? Math.round((byStatus.resolved / totalReports) * 100) : 0;
 
-    let casesQuery: FirebaseFirestore.Query = this.civicCasesCol.orderBy('createdAt', 'desc').limit(20);
-    if (organisationId) {
-      casesQuery = this.civicCasesCol.where('organisationId', '==', organisationId).limit(20);
-    }
-    const casesSnap = await casesQuery.get();
-    const recentCases = casesSnap.docs.map((d) => d.data() as CivicCaseDoc);
+    const casesSnap = organisationId
+      ? await this.civicCasesCol.where('organisationId', '==', organisationId).limit(20).get()
+      : undefined;
+    const recentCases = casesSnap?.docs.map(d => d.data() as CivicCaseDoc) ?? [];
 
     return {
       aggregatedMetrics: {
@@ -483,6 +482,14 @@ export class ReportsService {
     };
   }
 
+  async requireOrganisationAccess(organisationId: string, userId: string): Promise<void> {
+    const snapshot = await this.civicOrgsCol.doc(organisationId).get();
+    const organisation = snapshot.data() as CivicOrganisationDoc | undefined;
+    if (!organisation?.adminUserIds?.includes(userId)) {
+      throw new ForbiddenError('Civic organisation membership required', 'TENANT_ACCESS_DENIED');
+    }
+  }
+
   /**
    * Create Civic Action Case for an infrastructure report
    */
@@ -496,6 +503,7 @@ export class ReportsService {
       deadlineDate?: string;
     }
   ): Promise<CivicCaseDoc> {
+    await this.requireOrganisationAccess(dto.organisationId, officerUserId);
     const reportRef = this.reportsCol.doc(dto.reportId);
     const reportSnap = await reportRef.get();
     if (!reportSnap.exists) {
@@ -538,6 +546,7 @@ export class ReportsService {
    */
   async updateCivicCase(
     caseId: string,
+    officerUserId: string,
     dto: {
       status?: 'assigned' | 'investigating' | 'action_taken' | 'closed';
       assignedOfficerName?: string;
@@ -553,6 +562,7 @@ export class ReportsService {
     }
 
     const caseData = caseSnap.data() as CivicCaseDoc;
+    await this.requireOrganisationAccess(caseData.organisationId, officerUserId);
     const now = Timestamp.now();
 
     const updates: Partial<CivicCaseDoc> = {

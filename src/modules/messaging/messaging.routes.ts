@@ -5,7 +5,7 @@ import { standardRateLimiter } from '../../middleware/rateLimiter';
 
 const router = Router();
 
-router.use(authenticate);
+router.use(['/conversations', '/messages'], authenticate);
 
 // Conversations
 router.post('/conversations', standardRateLimiter, (req, res, next) =>

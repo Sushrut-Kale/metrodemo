@@ -13,7 +13,7 @@ export const errorHandler = (
 ): Response => {
   // 1. Zod Validation Errors
   if (err instanceof ZodError) {
-    const formattedErrors = err.errors.map((e) => ({
+    const formattedErrors = err.issues.map((e) => ({
       path: e.path.join('.'),
       message: e.message,
     }));

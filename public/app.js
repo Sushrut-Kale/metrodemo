@@ -322,7 +322,7 @@ function renderNotifications() {
 // User Actions
 function saveUserProfile() {
   const name = document.getElementById('userNameInput').value;
-  alert(`Profile saved for ${name}! Entering safety dashboard.`);
+  alert(`Simulated profile set for ${name}.`);
   navigateTo('screen-home');
 }
 
@@ -360,7 +360,7 @@ function submitCommunityReport() {
   });
 
   renderHazardsList();
-  alert('Report successfully submitted! It will appear on the live safety map with "Unverified Observation" status until confirmed.');
+  alert('Report added to this local simulation as an unverified observation.');
   navigateTo('screen-hazards');
 }
 
@@ -397,7 +397,7 @@ function startJourneyTimer() {
 
 function performCheckin() {
   journeySecondsRemaining = 15 * 60;
-  alert("Check-in acknowledged! Sunita & Pooja notified that you're safe. Timer reset to 15 minutes.");
+  alert("Simulated check-in recorded. Timer reset to 15 minutes.");
 }
 
 function extendJourney() {
@@ -407,7 +407,7 @@ function extendJourney() {
 
 function endJourney() {
   if (activeJourneyInterval) clearInterval(activeJourneyInterval);
-  alert('Safety journey concluded safely. Location sharing token permanently revoked.');
+  alert('Simulated journey ended.');
   navigateTo('screen-home');
 }
 
@@ -415,7 +415,7 @@ function endJourney() {
 function triggerSOS() {
   const confirmSOS = confirm('🚨 TRIGGER EMERGENCY RED SOS?\n\nThis will immediately:\n1. Broadcast high-priority push alert to Sunita & Pooja with GPS coordinates\n2. Open direct dialer to National Emergency Helpline 112\n3. Record immutable dispatch audit trail\n\nProceed?');
   if (confirmSOS) {
-    alert('🚨 EMERGENCY SOS DISPATCHED!\nIdempotency Key: sos_idemp_live_9821\nStatus: Contact Acknowledged.\nCalling 112...');
+    alert('Simulated SOS. No emergency service or contact was notified.');
     window.location.href = 'tel:112';
   }
 }
@@ -423,7 +423,7 @@ function triggerSOS() {
 function cancelSOS() {
   const reason = prompt('Please enter reason for cancellation (e.g. "False alarm - safe"):', 'Testing personal safety SOS button');
   if (reason) {
-    alert('All-Clear broadcast sent to contacts. Emergency session resolved.');
+    alert('Simulated SOS cancelled.');
     navigateTo('screen-home');
   }
 }

@@ -18,6 +18,7 @@ import { pilotRoutes } from './modules/pilot/pilot.routes';
 import { successResponse } from './utils/response';
 import { NotFoundError } from './utils/errors';
 import { logger } from './utils/logger';
+import { createPrototypeRouter } from './prototype/routes';
 
 const app: Application = express();
 
@@ -38,6 +39,8 @@ app.use(
     credentials: true,
   })
 );
+
+app.use(createPrototypeRouter());
 
 // Body parsers
 app.use(express.json({ limit: '10mb' }));

@@ -101,7 +101,7 @@ export class EmergencyController {
       if (!req.user) throw new UnauthorizedError('Authentication required');
       const { id } = req.params;
       const validated = acknowledgeSOSSchema.parse(req.body);
-      const alert = await emergencyService.acknowledgeAlert(id, validated.contactId, validated.notes);
+      const alert = await emergencyService.acknowledgeAlert(id, validated.contactId, req.user.uid);
       successResponse(res, alert, 200, 'Alert acknowledged successfully');
     } catch (error) {
       next(error);

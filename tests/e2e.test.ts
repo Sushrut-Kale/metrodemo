@@ -138,6 +138,9 @@ jest.mock('../src/config/firebase', () => {
       if (token === 'e2e-unauthorized-user') {
         return { uid: 'e2e_attacker_99', email: 'stranger@example.com' };
       }
+      if (token === 'e2e-scheduler-admin-token') {
+        return { uid: 'e2e_scheduler', roles: ['admin'] };
+      }
       if (token === 'e2e-civic-token') {
         return { uid: 'e2e_officer_shinde', email: 'officer@pmc.gov.in', roles: ['civic_agent'] };
       }
@@ -319,9 +322,14 @@ describe('TASK 7: NIRBHAYA COMPLETE END-TO-END WORKFLOW INTEGRATION TEST', () =>
       toMillis: () => Date.now() - 60000, // 1 minute in the past
     };
 
+    await request(app)
+      .post('/api/v1/safety/escalate')
+      .set('Authorization', 'Bearer e2e-user-token')
+      .expect(403);
+
     const res = await request(app)
       .post('/api/v1/safety/escalate')
-      .set('Authorization', 'Bearer e2e-user-token');
+      .set('Authorization', 'Bearer e2e-scheduler-admin-token');
 
     expect(res.status).toBe(200);
     expect(res.body.data.escalatedCount).toBeGreaterThanOrEqual(1);

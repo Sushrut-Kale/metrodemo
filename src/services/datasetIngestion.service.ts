@@ -119,7 +119,7 @@ export class DatasetIngestionService {
         await this.quarantineRecord(
           'ncrb',
           raw,
-          parsed.error.errors.map((e) => `${e.path.join('.')}: ${e.message}`)
+          parsed.error.issues.map((e) => `${e.path.join('.')}: ${e.message}`)
         );
       } else {
         validCount++;
@@ -169,7 +169,7 @@ export class DatasetIngestionService {
         await this.quarantineRecord(
           'osm',
           raw,
-          parsed.error.errors.map((e) => `${e.path.join('.')}: ${e.message}`)
+          parsed.error.issues.map((e) => `${e.path.join('.')}: ${e.message}`)
         );
       } else {
         validCount++;
@@ -217,7 +217,7 @@ export class DatasetIngestionService {
         await this.quarantineRecord(
           'nirbhaya_hazard',
           raw,
-          parsed.error.errors.map((e) => `${e.path.join('.')}: ${e.message}`)
+          parsed.error.issues.map((e) => `${e.path.join('.')}: ${e.message}`)
         );
       } else {
         validCount++;
@@ -274,7 +274,7 @@ export class DatasetIngestionService {
       await this.quarantineRecord(
         'environmental',
         data,
-        parsed.error.errors.map((e) => `${e.path.join('.')}: ${e.message}`)
+        parsed.error.issues.map((e) => `${e.path.join('.')}: ${e.message}`)
       );
       return false;
     }
