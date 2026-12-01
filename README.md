@@ -12,7 +12,7 @@ The synthetic sandbox includes a private note, report deletion, manual check-ins
 
 ## Quick start
 
-Requires Node.js 22.19 or later and npm. The isolated sandbox can run locally without external credentials.
+Use Node.js 24.12 or later and npm for development and the Firebase test tools. The isolated sandbox can run locally without external credentials.
 
 ```sh
 npm ci

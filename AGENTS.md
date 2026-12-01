@@ -8,7 +8,7 @@ Nirbhaya follows synthetic civic observations from report to verified closure. P
 - `tests/` contains Jest API/unit tests plus Firebase Emulator policy tests. `browser-tests/` contains Playwright scenarios.
 - `FEATURES.json` and `EVALUATION.json` provide canonical implementation and run evidence. Regenerate the OpenAPI contract with `npm run generate:api` after schema changes.
 
-Use Node 22.19+ and npm. Install with `npm ci`. Run `npm run build`, `npm run lint`, `npm run typecheck`, `npm test`, `npm run test:integration`, `npm run test:e2e` and `npm run verify:docs`. Run `npm run test:security` with Java 21+ and emulators. See [Testing](docs/TESTING.md) for report output and actual command scope.
+Use Node 24.12+ and npm for development and emulator tests. Install with `npm ci`. Run `npm run build`, `npm run lint`, `npm run typecheck`, `npm test`, `npm run test:integration`, `npm run test:e2e` and `npm run verify:docs`. Run `npm run test:security` with Java 21+ and emulators. See [Testing](docs/TESTING.md) for report output and actual command scope.
 
 Keep provider credentials server-side. Use relative TypeScript imports within a feature area and reuse existing validators. Maintain document compatibility, use transactions for Firestore writes and run actual emulator policy tests before deployment. Firebase Security Rules apply to direct clients. Admin SDK callers enforce owner and tenant rules explicitly. Never disable access controls to fix a database issue or expose service-account credentials in browser assets.
 
