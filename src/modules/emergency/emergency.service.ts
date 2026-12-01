@@ -798,6 +798,33 @@ export class EmergencyService {
       escalatedSessionIds,
     };
   }
+
+  /**
+   * Retrieve the user's currently active safety session, if any
+   */
+  async getActiveSafetySession(userId: string): Promise<SafetySessionDoc | null> {
+    const snap = await this.sessionsCol
+      .where('userId', '==', userId)
+      .where('status', '==', 'active')
+      .limit(1)
+      .get();
+
+    if (snap.empty) return null;
+    return snap.docs[0].data() as SafetySessionDoc;
+  }
+
+  /**
+   * List recent SOS alerts created by the user
+   */
+  async listUserAlerts(userId: string, limit = 20): Promise<EmergencyAlertDoc[]> {
+    const snap = await this.alertsCol
+      .where('userId', '==', userId)
+      .orderBy('createdAt', 'desc')
+      .limit(limit)
+      .get();
+
+    return snap.docs.map((doc) => doc.data() as EmergencyAlertDoc);
+  }
 }
 
 export const emergencyService = new EmergencyService();

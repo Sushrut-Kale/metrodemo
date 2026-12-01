@@ -1,0 +1,134 @@
+@import "tailwindcss";
+@import "leaflet/dist/leaflet.css";
+
+@custom-variant dark (&:where(.dark, .dark *));
+
+:root {
+  color-scheme: light;
+  --nb-ivory: #F8F3EF;
+  --nb-plum: #241B37;
+  --nb-magenta: #B94E77;
+  --nb-lavender: #DBC3DF;
+  --nb-blush: #E9B8C4;
+  --nb-rose-mist: #F0E5EC;
+  --nb-muted-violet: #756581;
+  --nb-sage: #528573;
+  --nb-emergency: #A93749;
+
+  /* Semantic UI tokens */
+  --bg: #F8F3EF;
+  --surface: #FFFFFF;
+  --surface-elevated: #F0E5EC;
+  --surface-soft: #FBF8F5;
+  --surface-accent: #DBC3DF;
+  --text: #241B37;
+  --text-secondary: #4B3E62;
+  --text-muted: #756581;
+  --border: rgba(36, 27, 55, 0.12);
+  --border-strong: rgba(36, 27, 55, 0.24);
+  --primary: #B94E77;
+  --primary-hover: #A23F66;
+  --on-primary: #FFFFFF;
+  --plum-cta: #241B37;
+  --on-plum-cta: #F8F3EF;
+  --sage: #528573;
+  --emergency: #A93749;
+  --amber: #C47F2B;
+
+  --font-display: "Plus Jakarta Sans", "Noto Sans Devanagari", system-ui, sans-serif;
+  --font-sans: "Manrope", "Noto Sans Devanagari", system-ui, sans-serif;
+  --font-cursive: "Caveat", cursive;
+}
+
+.dark {
+  color-scheme: dark;
+  --bg: #151022;
+  --surface: #1E1730;
+  --surface-elevated: #281F3E;
+  --surface-soft: #1A1329;
+  --surface-accent: #382B52;
+  --text: #F8F3EF;
+  --text-secondary: #DBC3DF;
+  --text-muted: #AEA1BF;
+  --border: rgba(248, 243, 239, 0.14);
+  --border-strong: rgba(248, 243, 239, 0.26);
+  --primary: #D46A92;
+  --primary-hover: #E07AA0;
+  --on-primary: #151022;
+  --plum-cta: #F0E5EC;
+  --on-plum-cta: #241B37;
+  --sage: #6AA48F;
+  --emergency: #D4586A;
+  --amber: #E2A354;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html {
+  scroll-behavior: smooth;
+}
+
+body {
+  margin: 0;
+  background-color: var(--bg);
+  color: var(--text);
+  font-family: var(--font-sans);
+  -webkit-font-smoothing: antialiased;
+  overflow-x: hidden;
+}
+
+h1, h2, h3, h4, .font-display {
+  font-family: var(--font-display);
+}
+
+.font-cursive {
+  font-family: var(--font-cursive);
+}
+
+:focus-visible {
+  outline: 2.5px solid var(--primary);
+  outline-offset: 2px;
+}
+
+/* Custom subtle editorial scrollbar */
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+::-webkit-scrollbar-thumb {
+  background: rgba(117, 101, 129, 0.35);
+  border-radius: 9999px;
+}
+
+/* Leaflet overrides so tiles & controls respect rounded aesthetic */
+.leaflet-container {
+  font-family: var(--font-sans);
+  z-index: 1;
+}
+.dark .leaflet-tile-pane {
+  filter: brightness(0.88) contrast(1.04);
+}
+
+/* Skip link accessibility */
+.skip-link {
+  position: fixed;
+  top: -120px;
+  left: 16px;
+  z-index: 100;
+  padding: 10px 18px;
+  border-radius: 9999px;
+  background: var(--plum-cta);
+  color: var(--on-plum-cta);
+  font-weight: 600;
+  font-size: 0.875rem;
+  text-decoration: none;
+  transition: top 0.2s ease;
+}
+.skip-link:focus {
+  top: 16px;
+}

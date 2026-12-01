@@ -31,11 +31,32 @@ router.get('/posts/:id/comments', (req, res, next) => communityController.listCo
 router.post('/posts/:id/vote', authenticate, (req, res, next) => communityController.vote(req, res, next));
 
 // Events & Meetups
+router.get('/events', (req, res, next) => communityController.listEvents(req, res, next));
 router.post('/events', authenticate, standardRateLimiter, (req, res, next) =>
   communityController.createEvent(req, res, next)
 );
 router.post('/events/:id/register', authenticate, (req, res, next) =>
   communityController.registerForEvent(req, res, next)
+);
+
+// Commute Pods
+router.get('/pods', (req, res, next) => communityController.listPods(req, res, next));
+router.post('/pods', authenticate, standardRateLimiter, (req, res, next) =>
+  communityController.createPod(req, res, next)
+);
+router.post('/pods/:id/join', authenticate, (req, res, next) =>
+  communityController.joinPod(req, res, next)
+);
+
+// Trust, Peer Vouching & Referrals
+router.get('/trust/summary', authenticate, (req, res, next) =>
+  communityController.getTrustSummary(req, res, next)
+);
+router.post('/trust/vouch', authenticate, standardRateLimiter, (req, res, next) =>
+  communityController.vouchUser(req, res, next)
+);
+router.post('/trust/referrals', authenticate, standardRateLimiter, (req, res, next) =>
+  communityController.createReferral(req, res, next)
 );
 
 export const communityRoutes = router;

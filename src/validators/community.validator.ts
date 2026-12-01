@@ -46,3 +46,24 @@ export const createEventSchema = z.object({
   capacity: z.number().int().min(2).max(500).default(50),
   guidelines: z.array(z.string()).optional(),
 });
+
+export const createPodSchema = z.object({
+  title: z.string().min(4).max(100),
+  originName: z.string().min(2).max(80),
+  destinationName: z.string().min(2).max(80),
+  departureTime: z.string().min(3).max(60),
+  transportMode: z.enum(['metro', 'walk', 'bus', 'cab_share']).default('metro'),
+  maxMembers: z.number().int().min(2).max(12).default(6),
+  notes: z.string().max(300).optional(),
+});
+
+export const vouchUserSchema = z.object({
+  targetIdentifier: z.string().min(2).max(100),
+  context: z.string().min(5).max(240),
+  relationship: z.enum(['commute_companion', 'neighbourhood_peer', 'campus_circle', 'community_host']).default('commute_companion'),
+});
+
+export const createReferralSchema = z.object({
+  inviteeLabel: z.string().min(2).max(80).optional(),
+  channel: z.enum(['qr', 'link', 'circle']).default('qr'),
+});

@@ -35,6 +35,7 @@ interface RouterOptions {
   now?: () => number;
   secureCookie?: boolean;
   publicBaseUrl?: string;
+  mountDashboardRoute?: boolean;
 }
 
 function publicOrigin(raw?: string): string | undefined {
@@ -75,7 +76,8 @@ export function createPrototypeRouter(options: RouterOptions = {}) {
   const stateResponse = (res: Response, workspace: Workspace, at: number) =>
     res.json({ ...workspaceView(workspace, at), actors, aiAvailable: Boolean(provider), storage: store.mode });
 
-  router.get(['/dashboard', '/prototype'], (_req, res) => {
+  const dashboardRoutes = options.mountDashboardRoute === false ? ['/prototype'] : ['/dashboard', '/prototype'];
+  router.get(dashboardRoutes, (_req, res) => {
     res.set('X-Robots-Tag', 'noindex');
     sendPage(res, 'index.html');
   });
