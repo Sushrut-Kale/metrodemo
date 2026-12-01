@@ -20,9 +20,9 @@ const rawAppId = import.meta.env.VITE_FIREBASE_APP_ID?.trim() || '';
 
 const hasLiveFirebaseConfig = Boolean(
   rawProjectId &&
-    rawApiKey &&
-    !/^(placeholder|demo-|your-)/i.test(rawProjectId) &&
-    !/^(placeholder|demo-|your-)/i.test(rawApiKey)
+  rawApiKey &&
+  !/^(placeholder|demo-|your-)/i.test(rawProjectId) &&
+  !/^(placeholder|demo-|your-)/i.test(rawApiKey)
 );
 
 const projectId = rawProjectId || (useEmulators ? 'demo-nirbhaya' : 'nirbhaya-unconfigured');
