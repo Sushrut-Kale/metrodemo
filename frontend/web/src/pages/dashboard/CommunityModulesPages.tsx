@@ -290,9 +290,13 @@ export function CommutePodsPage() {
                   variant="outline"
                   disabled={!firebaseUser || pod.status === 'full'}
                   onClick={async () => {
-                    await nirbhayaApi.joinPod(pod.id);
-                    qc.invalidateQueries({ queryKey: ['commute-pods'] });
-                    setFeedback(`Joined ${pod.title}.`);
+                    try {
+                      await nirbhayaApi.joinPod(pod.id);
+                      qc.invalidateQueries({ queryKey: ['commute-pods'] });
+                      setFeedback(`Joined ${pod.title}.`);
+                    } catch (err) {
+                      setFeedback(err instanceof Error ? err.message : 'Unable to join commute pod.');
+                    }
                   }}
                 >
                   {pod.status === 'full' ? 'Pod Full' : 'Join Pod'}
@@ -376,9 +380,13 @@ export function EventsPage() {
                 variant="plum"
                 disabled={!firebaseUser}
                 onClick={async () => {
-                  await nirbhayaApi.registerForEvent(ev.id);
-                  qc.invalidateQueries({ queryKey: ['events'] });
-                  setFeedback(`Registered for ${ev.title}.`);
+                  try {
+                    await nirbhayaApi.registerForEvent(ev.id);
+                    qc.invalidateQueries({ queryKey: ['events'] });
+                    setFeedback(`Registered for ${ev.title}.`);
+                  } catch (err) {
+                    setFeedback(err instanceof Error ? err.message : 'Unable to register for event.');
+                  }
                 }}
               >
                 RSVP

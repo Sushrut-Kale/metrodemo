@@ -95,8 +95,13 @@ export function VoiceAiPage() {
               size="sm"
               disabled={!firebaseUser}
               onClick={async () => {
-                const res = await nirbhayaApi.structureReport({ rawText, preferredLanguage: lang });
-                setStructured(res);
+                try {
+                  const res = await nirbhayaApi.structureReport({ rawText, preferredLanguage: lang });
+                  setStructured(res);
+                  setTranscriptNote(null);
+                } catch (err) {
+                  setTranscriptNote(err instanceof Error ? err.message : 'Unable to reach AI structuring endpoint.');
+                }
               }}
             >
               <Sparkles className="h-4 w-4" /> Structure Draft
@@ -106,11 +111,16 @@ export function VoiceAiPage() {
               size="sm"
               disabled={!firebaseUser}
               onClick={async () => {
-                const res = await nirbhayaApi.translateText({
-                  text: rawText,
-                  targetLanguage: lang === 'en' ? 'mr' : 'en',
-                });
-                setTranslated(res.translatedText);
+                try {
+                  const res = await nirbhayaApi.translateText({
+                    text: rawText,
+                    targetLanguage: lang === 'en' ? 'mr' : 'en',
+                  });
+                  setTranslated(res.translatedText);
+                  setTranscriptNote(null);
+                } catch (err) {
+                  setTranscriptNote(err instanceof Error ? err.message : 'Unable to reach AI translation endpoint.');
+                }
               }}
             >
               Translate
@@ -232,9 +242,13 @@ export function ReportsPage() {
                   variant="outline"
                   disabled={!firebaseUser}
                   onClick={async () => {
-                    await nirbhayaApi.verifyReport(r.id, { isConfirming: true });
-                    qc.invalidateQueries({ queryKey: ['civic-reports'] });
-                    setFeedback('Verification recorded.');
+                    try {
+                      await nirbhayaApi.verifyReport(r.id, { isConfirming: true });
+                      qc.invalidateQueries({ queryKey: ['civic-reports'] });
+                      setFeedback('Verification recorded.');
+                    } catch (err) {
+                      setFeedback(err instanceof Error ? err.message : 'Unable to record verification.');
+                    }
                   }}
                 >
                   <CheckCircle2 className="h-3.5 w-3.5" /> Confirm Observation
@@ -280,17 +294,21 @@ export function VaultPage() {
           <form
             onSubmit={async (e) => {
               e.preventDefault();
-              await nirbhayaApi.createPrivateEvidence({
-                title,
-                incidentType,
-                notesEncrypted,
-                incidentTimestamp: new Date().toISOString(),
-                retentionDays,
-              });
-              setTitle('');
-              setNotesEncrypted('');
-              setFeedback('Private record saved with explicit retention window.');
-              qc.invalidateQueries({ queryKey: ['private-evidence'] });
+              try {
+                await nirbhayaApi.createPrivateEvidence({
+                  title,
+                  incidentType,
+                  notesEncrypted,
+                  incidentTimestamp: new Date().toISOString(),
+                  retentionDays,
+                });
+                setTitle('');
+                setNotesEncrypted('');
+                setFeedback('Private record saved with explicit retention window.');
+                qc.invalidateQueries({ queryKey: ['private-evidence'] });
+              } catch (err) {
+                setFeedback(err instanceof Error ? err.message : 'Unable to save private vault record.');
+              }
             }}
             className="mt-3 space-y-3"
           >
@@ -324,9 +342,13 @@ export function VaultPage() {
                   variant="ghost"
                   aria-label={`Delete ${item.title}`}
                   onClick={async () => {
-                    await nirbhayaApi.deletePrivateEvidence(item.id);
-                    qc.invalidateQueries({ queryKey: ['private-evidence'] });
-                    setFeedback('Private record permanently deleted.');
+                    try {
+                      await nirbhayaApi.deletePrivateEvidence(item.id);
+                      qc.invalidateQueries({ queryKey: ['private-evidence'] });
+                      setFeedback('Private record permanently deleted.');
+                    } catch (err) {
+                      setFeedback(err instanceof Error ? err.message : 'Unable to delete private record.');
+                    }
                   }}
                 >
                   <Trash2 className="h-4 w-4 text-[var(--emergency)]" />
@@ -406,9 +428,13 @@ export function SettingsPage() {
                 const next = e.target.value as SupportedLocale;
                 setLocale(next);
                 if (firebaseUser) {
-                  await nirbhayaApi.updateMe({ preferredLanguage: next });
-                  await refreshProfile();
-                  setStatus('Preferred language saved to Firestore profile.');
+                  try {
+                    await nirbhayaApi.updateMe({ preferredLanguage: next });
+                    await refreshProfile();
+                    setStatus('Preferred language saved to Firestore profile.');
+                  } catch (err) {
+                    setStatus(err instanceof Error ? err.message : 'Language updated locally; backend profile sync failed.');
+                  }
                 }
               }}
               className="w-40"
@@ -430,8 +456,12 @@ export function SettingsPage() {
             variant="emergency"
             disabled={!firebaseUser}
             onClick={async () => {
-              await nirbhayaApi.deleteMe('User requested account erasure from settings');
-              setStatus('Data erasure job scheduled via /api/v1/users/me.');
+              try {
+                await nirbhayaApi.deleteMe('User requested account erasure from settings');
+                setStatus('Data erasure job scheduled via /api/v1/users/me.');
+              } catch (err) {
+                setStatus(err instanceof Error ? err.message : 'Unable to schedule account erasure.');
+              }
             }}
           >
             Schedule Account Erasure

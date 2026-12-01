@@ -17,7 +17,7 @@ export function ExploreMapPage() {
     queryFn: () => nirbhayaApi.getNearbyThreatData(18.5246, 73.8415, 5000),
   });
 
-  const { data: evaluatedRoutes } = useQuery({
+  const { data: evaluatedRoutes, isError: routesError, error: routesErr } = useQuery({
     queryKey: ['threat-routes'],
     queryFn: () =>
       nirbhayaApi.evaluateRoutes(
@@ -61,6 +61,11 @@ export function ExploreMapPage() {
           <p className="text-xs text-[var(--text-muted)]">
             Live output from <code>POST /api/v1/threat/routes</code>. Corridors under 30% coverage return <strong>UNKNOWN</strong>.
           </p>
+          {routesError && (
+            <StatusNotice tone="amber">
+              {routesErr instanceof Error ? routesErr.message : 'Backend route risk engine unavailable.'}
+            </StatusNotice>
+          )}
           {(evaluatedRoutes?.routes ?? []).map((r) => (
             <div key={r.routeId} className="rounded-2xl border border-[var(--border)] bg-[var(--surface-soft)] p-4 space-y-1.5">
               <div className="flex flex-wrap items-center justify-between gap-2">
@@ -169,9 +174,13 @@ export function JourneysPage() {
                   size="sm"
                   variant="sage"
                   onClick={async () => {
-                    await nirbhayaApi.checkinSession(session.id, { status: 'ok' });
-                    qc.invalidateQueries({ queryKey: ['active-session'] });
-                    setFeedback('Check-in recorded — deadline reset.');
+                    try {
+                      await nirbhayaApi.checkinSession(session.id, { status: 'ok' });
+                      qc.invalidateQueries({ queryKey: ['active-session'] });
+                      setFeedback('Check-in recorded — deadline reset.');
+                    } catch (err) {
+                      setFeedback(err instanceof Error ? err.message : 'Unable to record check-in.');
+                    }
                   }}
                 >
                   <CheckCircle2 className="h-4 w-4" /> I’m Safe — Check In
@@ -180,9 +189,13 @@ export function JourneysPage() {
                   size="sm"
                   variant="outline"
                   onClick={async () => {
-                    await nirbhayaApi.checkinSession(session.id, { status: 'extend_journey', extensionMinutes: 15 });
-                    qc.invalidateQueries({ queryKey: ['active-session'] });
-                    setFeedback('Journey extended by 15 minutes.');
+                    try {
+                      await nirbhayaApi.checkinSession(session.id, { status: 'extend_journey', extensionMinutes: 15 });
+                      qc.invalidateQueries({ queryKey: ['active-session'] });
+                      setFeedback('Journey extended by 15 minutes.');
+                    } catch (err) {
+                      setFeedback(err instanceof Error ? err.message : 'Unable to extend journey.');
+                    }
                   }}
                 >
                   Extend +15m
@@ -191,9 +204,13 @@ export function JourneysPage() {
                   size="sm"
                   variant="plum"
                   onClick={async () => {
-                    await nirbhayaApi.endSession(session.id, 'arrived_safely');
-                    qc.invalidateQueries({ queryKey: ['active-session'] });
-                    setFeedback('Journey ended safely. Circle sharing revoked.');
+                    try {
+                      await nirbhayaApi.endSession(session.id, 'arrived_safely');
+                      qc.invalidateQueries({ queryKey: ['active-session'] });
+                      setFeedback('Journey ended safely. Circle sharing revoked.');
+                    } catch (err) {
+                      setFeedback(err instanceof Error ? err.message : 'Unable to end journey.');
+                    }
                   }}
                 >
                   Arrived Safely · End
@@ -324,15 +341,19 @@ export function SafetyCirclesPage() {
             onSubmit={async (e) => {
               e.preventDefault();
               if (!circleName.trim()) return;
-              await nirbhayaApi.createCircle({
-                name: circleName.trim(),
-                memberContactIds: contacts.map((c) => c.id),
-                autoAlertOnAmber: true,
-                autoAlertOnRed: true,
-              });
-              setCircleName('');
-              qc.invalidateQueries({ queryKey: ['circles'] });
-              setFeedback('Circle created.');
+              try {
+                await nirbhayaApi.createCircle({
+                  name: circleName.trim(),
+                  memberContactIds: contacts.map((c) => c.id),
+                  autoAlertOnAmber: true,
+                  autoAlertOnRed: true,
+                });
+                setCircleName('');
+                qc.invalidateQueries({ queryKey: ['circles'] });
+                setFeedback('Circle created.');
+              } catch (err) {
+                setFeedback(err instanceof Error ? err.message : 'Unable to create circle.');
+              }
             }}
             className="pt-4 border-t border-[var(--border)] flex gap-2"
           >
@@ -356,8 +377,12 @@ export function SafetyCirclesPage() {
                 size="sm"
                 aria-label={`Remove ${c.name}`}
                 onClick={async () => {
-                  await nirbhayaApi.deleteContact(c.id);
-                  qc.invalidateQueries({ queryKey: ['contacts'] });
+                  try {
+                    await nirbhayaApi.deleteContact(c.id);
+                    qc.invalidateQueries({ queryKey: ['contacts'] });
+                  } catch (err) {
+                    setFeedback(err instanceof Error ? err.message : 'Unable to delete contact.');
+                  }
                 }}
               >
                 <Trash2 className="h-4 w-4 text-[var(--emergency)]" />
@@ -434,9 +459,13 @@ export function EmergencyPage() {
                   size="sm"
                   variant="outline"
                   onClick={async () => {
-                    await nirbhayaApi.cancelAlert(a.id, cancelReason);
-                    qc.invalidateQueries({ queryKey: ['sos-alerts'] });
-                    setFeedback('Alert cancelled and All Clear logged.');
+                    try {
+                      await nirbhayaApi.cancelAlert(a.id, cancelReason);
+                      qc.invalidateQueries({ queryKey: ['sos-alerts'] });
+                      setFeedback('Alert cancelled and All Clear logged.');
+                    } catch (err) {
+                      setFeedback(err instanceof Error ? err.message : 'Unable to cancel alert.');
+                    }
                   }}
                 >
                   Mark All Clear
@@ -513,15 +542,19 @@ export function DeviceContinuityPage() {
                   size="sm"
                   variant="sage"
                   onClick={async () => {
-                    await nirbhayaApi.sendHeartbeat(session.id, {
-                      latitude: 18.5246,
-                      longitude: 73.8415,
-                      accuracyMeters: 9,
-                      batteryLevelPercent: battery,
-                      connectivity: 'cellular',
-                    });
-                    qc.invalidateQueries({ queryKey: ['active-session'] });
-                    setFeedback(`Heartbeat transmitted at ${battery}% battery.`);
+                    try {
+                      await nirbhayaApi.sendHeartbeat(session.id, {
+                        latitude: 18.5246,
+                        longitude: 73.8415,
+                        accuracyMeters: 9,
+                        batteryLevelPercent: battery,
+                        connectivity: 'cellular',
+                      });
+                      qc.invalidateQueries({ queryKey: ['active-session'] });
+                      setFeedback(`Heartbeat transmitted at ${battery}% battery.`);
+                    } catch (err) {
+                      setFeedback(err instanceof Error ? err.message : 'Unable to send heartbeat.');
+                    }
                   }}
                 >
                   <MapPin className="h-4 w-4" /> Send Heartbeat
@@ -530,14 +563,18 @@ export function DeviceContinuityPage() {
                   size="sm"
                   variant="outline"
                   onClick={async () => {
-                    await nirbhayaApi.recordShutdown(session.id, {
-                      reason: 'low_battery',
-                      batteryLevelPercent: battery,
-                      latitude: 18.5246,
-                      longitude: 73.8415,
-                    });
-                    qc.invalidateQueries({ queryKey: ['active-session'] });
-                    setFeedback('Expected low-battery shutdown logged for trusted contacts.');
+                    try {
+                      await nirbhayaApi.recordShutdown(session.id, {
+                        reason: 'low_battery',
+                        batteryLevelPercent: battery,
+                        latitude: 18.5246,
+                        longitude: 73.8415,
+                      });
+                      qc.invalidateQueries({ queryKey: ['active-session'] });
+                      setFeedback('Expected low-battery shutdown logged for trusted contacts.');
+                    } catch (err) {
+                      setFeedback(err instanceof Error ? err.message : 'Unable to record expected shutdown.');
+                    }
                   }}
                 >
                   <BatteryLow className="h-4 w-4" /> Log Expected Shutdown
