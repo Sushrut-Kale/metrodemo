@@ -91,6 +91,7 @@ button:disabled, select:disabled { opacity: .65; cursor: default; }
 .feature-list summary .tag { display: inline-block; margin-left: .75rem; }
 .feature-list details p { margin-top: .65rem; }
 .feature-list code { overflow-wrap: anywhere; }
+.evidence-detail { margin-top: .75rem; }
 .documentation { columns: 2; padding-inline-start: 1.2rem; }
 .documentation li { margin-bottom: .4rem; break-inside: avoid; }
 footer { padding: 1rem 0 2rem; display: flex; flex-wrap: wrap; justify-content: space-between; gap: .35rem 1rem; border-top: 1px solid var(--border); font-size: .9rem; }

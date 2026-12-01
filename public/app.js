@@ -413,10 +413,8 @@ function endJourney() {
 
 // SOS Engine
 function triggerSOS() {
-  const confirmSOS = confirm('🚨 TRIGGER EMERGENCY RED SOS?\n\nThis will immediately:\n1. Broadcast high-priority push alert to Sunita & Pooja with GPS coordinates\n2. Open direct dialer to National Emergency Helpline 112\n3. Record immutable dispatch audit trail\n\nProceed?');
-  if (confirmSOS) {
-    alert('Simulated SOS. No emergency service or contact was notified.');
-    window.location.href = 'tel:112';
+  if (confirm('Simulate a Red SOS? No contacts or emergency services will be notified.')) {
+    alert('Simulated SOS recorded in this demo.');
   }
 }
 

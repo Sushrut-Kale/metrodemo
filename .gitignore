@@ -10,3 +10,5 @@ ui-debug.log
 coverage/
 .DS_Store
 Thumbs.db
+artifacts/
+firebase-export-*/

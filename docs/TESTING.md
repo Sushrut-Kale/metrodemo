@@ -1,0 +1,19 @@
+# Testing and evidence
+
+Run tests from the root after a lockfile install and build. `npm test` covers Jest unit and API suites. The legacy suite uses Firebase mocks. `npm run test:security` tests actual Firestore and Storage Security Rules with Firebase Emulator Suite and a synthetic project ID. Java 21+ must be available on PATH. Sandbox access tests also verify the application policies that run above the datastore.
+
+Use Chromium installed by Playwright. `npm run test:e2e` exercises the normal HTTP server and browser entry points. It covers civic flow, synthetic journey roles, keyboard and axe checks, offline feedback, and seven widths. It writes JSON and screenshots to `artifacts/`. `npm run test:performance` runs Lighthouse in local Chromium. These are lab results.
+
+To regenerate machine-readable evidence from new runs:
+
+```sh
+npm run evidence -- --record-source
+npm run test:coverage -- --collectCoverageFrom='src/**/*.ts' --coverageReporters=json-summary --coverageReporters=text-summary --json --outputFile=artifacts/jest.json
+npm run test:e2e
+npm run test:security
+npm run test:performance
+npm run eval:ai
+npm run evidence
+```
+
+The CI workflow collects report output, deployable contract checks and screenshots. The separate SafetyBench job opts in to real provider use. Run from a clean source commit for meaningful evidence provenance. The local file records the tested base commit, lockfile hash and working tree status. Aggregate evidence excludes stale reports and treats the two published results files as outputs.

@@ -1,144 +1,69 @@
-# NIRBHAYA — Backend Ecosystem
+# <img src="public/assets/nirbhaya.svg" width="32" alt=""> Nirbhaya
 
-**NIRBHAYA** is a women-centric community, mobility, and personal safety ecosystem built with TypeScript, Firebase, and Google Cloud Platform.
+**Freedom in Every Step.** Nirbhaya is a Pune Metro mobility prototype for reporting infrastructure barriers and seeing what happened next. It serves women and gender-diverse commuters, riders who need step-free access, and civic teams that need a reviewable record of corrective action.
 
----
+**[Demo walkthrough](docs/DEMO.md)** · **[Architecture](docs/ARCHITECTURE.md)** · **[Feature register](docs/FEATURE_REGISTER.md)** · **[Test evidence](EVALUATION.json)**
 
-## Architecture Overview
+## The workflow
 
-```
-                      +---------------------------------------+
-                      |       Mobile / Web Client App         |
-                      |   (Firebase Auth SDK & Realtime)      |
-                      +---------------------------------------+
-                                          |
-                        HTTPS (REST API)  |  Bearer ID Token & App Check
-                                          v
-                      +---------------------------------------+
-                      |   Cloud Functions Gen 2 / Express     |
-                      |      (Node.js 20 / TypeScript)        |
-                      +---------------------------------------+
-                        |        |         |        |       |
-      +-----------------+        |         |        |       +-----------------+
-      v                          v         v        v                         v
-+-------------+            +-----------+ +-----+ +-------+             +-------------+
-|  Firestore  |            | Firebase  | | FCM | | Cloud |             | Google Maps |
-|  (Database) |            |  Storage  | |Push | | Tasks |             |  & Gemini   |
-+-------------+            +-----------+ +-----+ +-------+             +-------------+
-```
+A commuter uploads a sample image and describes a barrier in English, Marathi or Hindi. When configured, Gemini drafts a structured observation for review. The commuter can also enter it manually. A reviewer approves the observation, another commuter confirms it, and a synthetic ward officer records an action. A separate reviewer verifies the closure and the route observation changes. Lighting and step-free preferences affect the observations shown. Missing or expired evidence is marked unknown.
 
----
+The synthetic sandbox includes a private note, report deletion, manual check-ins, consent controls, and simulated Yellow Ping and Red SOS. All accounts and dispatch events are fictional. Voice assistance is planned. The legacy transcription endpoint returns a scripted result labelled as simulated. [Known limitations](docs/LIMITATIONS.md)
 
-## Technology Stack
+## Quick start
 
-- **Runtime**: Node.js v20+ / TypeScript 5+
-- **Framework**: Express.js with Cloud Functions Gen 2 (`asia-south1` Mumbai region)
-- **Database**: Cloud Firestore (NoSQL, realtime listeners, composite indexes)
-- **Authentication**: Firebase Authentication (Email, Google OAuth, Phone OTP)
-- **Storage**: Cloud Storage for Firebase (isolated vaults, media, evidence)
-- **Notifications**: Firebase Cloud Messaging (FCM)
-- **Security**: Firebase App Check, Firestore Security Rules, Storage Security Rules, Helmet, Rate Limiting
-- **Intelligence**: Google Gemini (Vertex AI), Google Maps Platform, ElevenLabs (optional)
-- **Testing**: Jest, Supertest, ts-jest
+Requires Node.js 22.19 or later and npm. The isolated sandbox can run locally without external credentials.
 
----
-
-## Directory Structure
-
-```
-nirbhaya-backend/
-├── docs/
-│   ├── API_DOCUMENTATION.md           # Complete REST API reference
-│   ├── FRONTEND_INTEGRATION_GUIDE.md  # Client guide for mobile team
-│   ├── FIRESTORE_SCHEMA.md            # Firestore schema & security matrix
-│   ├── openapi.json                   # OpenAPI 3.1 Specification
-│   └── nirbhaya_postman_collection.json # Ready-to-run Postman collection
-├── src/
-│   ├── config/                        # Environment & Firebase Admin initialization
-│   ├── middleware/                    # Auth, App Check, Rate Limiter, Error Handling
-│   ├── modules/                       # Feature modules (Auth, Contacts, Community, etc.)
-│   ├── services/                      # AI, Maps, Notifications, Reports services
-│   ├── types/                         # TypeScript interfaces and Firestore schema types
-│   ├── utils/                         # Logger, Errors, Response formatters
-│   ├── validators/                    # Zod validation schemas
-│   ├── app.ts                         # Express app pipeline
-│   └── index.ts                       # Cloud Functions Gen 2 export & standalone runner
-├── tests/                             # Unit & integration test suites (Phases 1 - 6)
-├── firestore.rules                    # Production Firestore security rules
-├── storage.rules                      # Production Storage security rules
-├── firestore.indexes.json             # Firestore composite indexes
-├── package.json
-├── tsconfig.json
-└── README.md
-```
-
----
-
-## Getting Started
-
-### 1. Prerequisites
-- Node.js >= 20.0.0
-- npm >= 10.0.0
-- Firebase CLI (`npm install -g firebase-tools`)
-
-### 2. Environment Setup
-Copy the environment template:
-```bash
-cp .env.example .env
-```
-Fill in the credentials in `.env` (or link to Google Secret Manager in production).
-
-### 3. Installation
-```bash
-npm install
-```
-
-### 4. Running Tests
-Execute the comprehensive test suite (43+ passing tests across all modules):
-```bash
-npm test
-```
-
-### 5. Building TypeScript
-```bash
+```sh
+npm ci
 npm run build
+npm run start:prototype
 ```
 
-### 6. Local Development Server
-To run standalone:
-```bash
-npm start
-```
-To run with Firebase Emulator Suite:
-```bash
-npm run serve
-```
+Open <http://localhost:8080/prototype> and <http://localhost:8080/evaluation>. Load the sample and submit it in manual mode. The full prior-work application starts with `npm start`. It has separate Firebase configuration and a legacy frontend.
 
----
+| Configuration | Purpose |
+| --- | --- |
+| `PORT` | HTTP listener. Defaults to 8080. |
+| `GEMINI_API_KEY` and `PROTOTYPE_GEMINI_MODEL` | Enable server-side civic draft generation. Use a model ID available to your Gemini account. |
+| `PROTOTYPE_FIRESTORE_PROJECT` | Optional dedicated sandbox Firestore project using Application Default Credentials. Defaults to process memory. |
+| `PUBLIC_BASE_URL` | Verified HTTPS origin for sitemap and documentation index URLs. |
+| `NODE_ENV` | Use production mode for HTTPS deployment. It sets the sandbox cookie’s Secure attribute. |
 
-## Firebase Deployment Commands
+Copy [.env.example](.env.example) to `.env` for local configuration. The isolated prototype creates empty workspaces on first request. Sample data are loaded on demand. For Firestore Emulator setup and production TTL, see [Deployment](docs/DEPLOYMENT.md). The full prior-work Firestore schema uses indexes and Security Rules in the repository.
 
-### Deploy Security Rules and Indexes
-```bash
-firebase deploy --only firestore:rules,storage:rules,firestore:indexes
-```
+## Verify
 
-### Deploy Cloud Functions Gen 2
-```bash
-firebase deploy --only functions
-```
-
-### Full Deployment
-```bash
-firebase deploy
+```sh
+npm run typecheck
+npm test
+npx playwright install chromium
+npm run test:e2e
+npm run test:accessibility
+npm run test:security
+npm run test:performance
+npm run eval:ai
+npm run verify:docs
 ```
 
----
+The Firebase policy suite requires Java 21+ and runs a synthetic Firestore and Storage project. The model run reports blocked when credentials are absent. Test reports and browser screenshots are generated locally or published as CI artifacts. [Testing and evidence](docs/TESTING.md)
 
-## Security & Privacy Invariants
+## Engineering
 
-1. **Deterministic Emergency Dispatch**: Dispatches are strictly rule-based and idempotent. Never delegated to an AI model.
-2. **Authentic Police Integration**: Alerts never claim police dispatch unless a verified live government dispatch receipt is received.
-3. **Private Evidence Isolation**: Private incident notes and audio recordings are stored in a strictly user-isolated vault.
-4. **Institutional Privacy**: The Civic Dashboard only aggregates civic infrastructure issues (lighting, footpaths). User journeys, real-time tracking, and emergency SOS alerts are permanently inaccessible to civic authorities.
-5. **Location Sharing Revocation**: Ending a safety journey immediately revokes live sharing tokens.
+The static HTML, CSS and JavaScript frontend talks to a TypeScript/Express API. The public prototype container serves the sandbox and evidence routes. The legacy Firebase Functions API remains a separate prior-work entry point. Both paths use the existing brand assets. The prototype is responsive and its route list requires no map download. Installed-device PWA and native mobile behavior are tracked as limitations. [Architecture](docs/ARCHITECTURE.md) · [Security](SECURITY.md) · [Cloud Run](docs/DEPLOYMENT.md)
+
+| Document | Contents |
+| --- | --- |
+| [Gemini integration](docs/GEMINI_INTEGRATION.md) | Image and text input, runtime schema, provider fallback |
+| [AI evaluation](docs/AI_EVALUATION.md) | SafetyBench methodology, metrics and artifacts |
+| [Model card](docs/MODEL_CARD.md) and [data card](docs/DATA_CARD.md) | Intended use, sample provenance and limits |
+| [OpenAPI contract](docs/prototype.openapi.json) | Public sandbox API, synthetic role and response contracts |
+| [Judging alignment](docs/JUDGING_ALIGNMENT.md) | Official rubric and mapped demonstration evidence |
+| [Pitch and description](docs/PITCH_OUTLINE.md) | Demo sequence and draft submission description |
+| [Release history](CHANGELOG.md) and [notices](THIRD_PARTY_NOTICES.md) | Changes, third-party resources and rights |
+
+## Prior work and contributors
+
+This implementation was requested on **1 December 2026 IST**. It extends pre-event Nirbhaya work and is recorded as prior work for the Pune Metro event. Git history records source contributions. A separately eligible build and any reuse of these files must follow organizer directions. [Prior-work record](docs/PRIOR_WORK.md) Package metadata is `UNLICENSED`. No public source or live deployment is claimed.
+
+Nirbhaya project maintainers supplied the concept and existing repository. Codex implemented the evaluation prototype and accompanying checks. [Contribution guide](CONTRIBUTING.md)

@@ -79,6 +79,7 @@ function actionButton(title, action) {
 async function mutate(path, body, message, method = 'POST') {
   if (inFlight) return false;
   inFlight = true;
+  byId('role').disabled = true;
   try {
     state = await call(path, method, body);
     render();
@@ -90,6 +91,7 @@ async function mutate(path, body, message, method = 'POST') {
     return false;
   } finally {
     inFlight = false;
+    byId('role').disabled = false;
   }
 }
 
@@ -213,7 +215,7 @@ function renderJourney() {
 }
 
 function render() {
-  if (byId('role').disabled) {
+  if (byId('role').options.length === 1) {
     byId('role').replaceChildren(...Object.entries(state.actors).map(([value, label]) => {
       const option = node('option', label);
       option.value = value;
