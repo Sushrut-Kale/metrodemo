@@ -2,74 +2,98 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>NIRBHAYA — Women & Gender-Diverse Personal Safety Ecosystem</title>
   <link rel="stylesheet" href="styles.css">
   <link rel="manifest" href="manifest.json">
-  <meta name="theme-color" content="#e11d48">
+  <meta name="theme-color" content="#F655B5">
   <meta name="apple-mobile-web-app-capable" content="yes">
-  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-  <link rel="apple-touch-icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🛡️</text></svg>">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <link rel="icon" href="assets/nirbhaya.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="assets/nirbhaya.svg">
+  <meta name="description" content="Nirbhaya helps women and gender-diverse commuters explore local routes, plan check-ins, and share observations with their community.">
   <!-- Leaflet CSS for Interactive Geospatial Mapping -->
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin=""/>
   <!-- Leaflet JS -->
   <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
 </head>
 <body>
-  <!-- App Container (Mobile Frame) -->
-  <div id="app" class="mobile-frame">
-    <!-- Top Navigation & Language Bar -->
+  <!-- Public landing page and app workspace -->
+  <div id="app" class="app-shell" data-screen="screen-onboarding">
     <header class="app-header">
-      <div class="header-branding">
-        <span class="app-logo" aria-hidden="true">🛡️</span>
-        <h1 class="app-title" id="appTitle">NIRBHAYA</h1>
-        <a href="pilot-dashboard.html" title="Pune Pilot Admin Dashboard" style="text-decoration: none; font-size: 0.72rem; padding: 2px 6px; border-radius: 4px; border: 1px solid rgba(255,255,255,0.2); color: #cbd5e1; margin-left: 6px;">Pilot Admin</a>
-      </div>
-      <div class="header-controls">
-        <select id="languageSelect" class="lang-dropdown" aria-label="Select Language">
-          <option value="en">English (EN)</option>
-          <option value="hi">हिंदी (HI)</option>
-          <option value="mr">मराठी (MR)</option>
-        </select>
-        <button id="sosTopBtn" class="sos-pill-btn" aria-label="Emergency SOS">
-          <span class="symbol" aria-hidden="true">🚨</span> 112 SOS
+      <div class="header-inner">
+        <button class="header-branding" type="button" onclick="navigateTo('screen-onboarding')" aria-label="Nirbhaya landing page">
+          <img src="assets/nirbhaya.svg" alt="" width="36" height="36">
+          <span class="app-title" id="appTitle">nirbhaya.</span>
         </button>
+        <nav class="landing-nav" aria-label="Explore Nirbhaya">
+          <a href="#how-it-works">How it works</a>
+          <button type="button" onclick="navigateTo('screen-map')">Explore map</button>
+          <button type="button" onclick="navigateTo('screen-hazards')">Community</button>
+        </nav>
+        <div class="header-controls">
+          <select id="languageSelect" class="lang-dropdown" aria-label="Select language">
+            <option value="en">EN</option>
+            <option value="hi">हिंदी</option>
+            <option value="mr">मराठी</option>
+          </select>
+          <button class="secondary-btn header-open" type="button" onclick="navigateTo('screen-home')">Open app <svg class="icon" aria-hidden="true"><use href="assets/icons.svg#external"></use></svg></button>
+          <button id="sosTopBtn" class="sos-pill-btn" type="button" onclick="navigateTo('screen-sos')">112 SOS</button>
+        </div>
       </div>
     </header>
 
-    <!-- Main Screens Container -->
     <main class="screen-container" id="screenContainer">
-      <!-- Screen 1: Onboarding & Language Selection -->
       <section id="screen-onboarding" class="screen active">
-        <div class="hero-card">
-          <div class="hero-icon">🕊️</div>
-          <h2 id="onboardTitle">Empowered, Informed Mobility</h2>
-          <p id="onboardSubtitle">A community-powered, privacy-first personal safety companion for women and gender-diverse commuters.</p>
+        <div class="landing-hero">
+          <div class="hero-copy">
+            <p class="location-label"><svg class="icon" aria-hidden="true"><use href="assets/icons.svg#pin"></use></svg> Pune, India</p>
+            <h1 id="onboardTitle">Freedom in<br>every step<span>.</span></h1>
+            <p class="hero-description" id="onboardSubtitle">Explore your city, plan your journeys, and stay connected with a community that looks out for you.</p>
+            <div class="hero-actions">
+              <button class="secondary-btn" type="button" onclick="navigateTo('screen-login')">Get started <svg class="icon" aria-hidden="true"><use href="assets/icons.svg#arrow"></use></svg></button>
+              <a class="outline-btn" href="#how-it-works">How it works</a>
+            </div>
+          </div>
+          <figure class="hero-visual">
+            <img src="assets/pune-walk.webp" alt="Two friends walking together on a tree-lined Pune street" width="960" height="1200" fetchpriority="high">
+            <figcaption><svg class="icon" aria-hidden="true"><use href="assets/icons.svg#people"></use></svg> Women backing women</figcaption>
+          </figure>
         </div>
-        <div class="onboard-features">
-          <div class="feature-item">
-            <span class="feature-symbol">🔍</span>
-            <div>
-              <strong>Explainable Threat Intelligence</strong>
-              <p>Objective condition observations without alarmist judgment.</p>
-            </div>
+
+        <section class="landing-features" id="how-it-works" aria-labelledby="features-title">
+          <h2 id="features-title">Move through your city<br>with confidence<span>.</span></h2>
+          <div class="onboard-features">
+            <article class="feature-item">
+              <span class="feature-symbol"><svg class="icon" aria-hidden="true"><use href="assets/icons.svg#map"></use></svg></span>
+              <h3>Explore your city</h3>
+              <p>See local observations, lighting conditions, and nearby assistance points on the Pune pilot map.</p>
+              <button class="text-link-btn" type="button" onclick="navigateTo('screen-map')">Open the map <svg class="icon" aria-hidden="true"><use href="assets/icons.svg#arrow"></use></svg></button>
+            </article>
+            <article class="feature-item">
+              <span class="feature-symbol"><svg class="icon" aria-hidden="true"><use href="assets/icons.svg#route"></use></svg></span>
+              <h3>Plan a journey</h3>
+              <p>Compare routes and open a timed check-in for your next outing.</p>
+              <button class="text-link-btn" type="button" onclick="navigateTo('screen-routes')">Compare routes <svg class="icon" aria-hidden="true"><use href="assets/icons.svg#arrow"></use></svg></button>
+            </article>
+            <article class="feature-item">
+              <span class="feature-symbol"><svg class="icon" aria-hidden="true"><use href="assets/icons.svg#people"></use></svg></span>
+              <h3>Look out for each other</h3>
+              <p>Read community observations or report a streetlight, footpath, or transit issue.</p>
+              <button class="text-link-btn" type="button" onclick="navigateTo('screen-hazards')">View observations <svg class="icon" aria-hidden="true"><use href="assets/icons.svg#arrow"></use></svg></button>
+            </article>
           </div>
-          <div class="feature-item">
-            <span class="feature-symbol">🤝</span>
-            <div>
-              <strong>Verified Community Network</strong>
-              <p>Crowdsourced hazard reporting with civic remediation tracking.</p>
-            </div>
+        </section>
+
+        <footer class="landing-footer">
+          <div class="footer-brand"><img src="assets/nirbhaya.svg" alt="" width="32" height="32"> nirbhaya.</div>
+          <div class="footer-links">
+            <button type="button" onclick="navigateTo('screen-privacy')">Privacy</button>
+            <button type="button" onclick="navigateTo('screen-directory')">Help centre</button>
+            <button type="button" onclick="navigateTo('screen-sos')">Emergency SOS</button>
+            <a href="pilot-dashboard.html">Pilot dashboard</a>
           </div>
-          <div class="feature-item">
-            <span class="feature-symbol">⚡</span>
-            <div>
-              <strong>Deterministic Emergency SOS</strong>
-              <p>1-tap escalation to trusted circles and 112 / 181 helplines.</p>
-            </div>
-          </div>
-        </div>
-        <button class="primary-btn" onclick="navigateTo('screen-login')">Get Started / Continue</button>
+        </footer>
       </section>
 
       <!-- Screen 2: Login & User Profile -->
@@ -98,6 +122,18 @@
 
       <!-- Screen 3: Home Safety Dashboard -->
       <section id="screen-home" class="screen">
+        <div class="workspace-hero">
+          <div>
+            <p class="location-label"><svg class="icon" aria-hidden="true"><use href="assets/icons.svg#pin"></use></svg> Pune, India</p>
+            <h1>The world is yours to explore.</h1>
+            <p>Plan your next journey and see what your community has shared nearby.</p>
+            <div class="hero-actions">
+              <button class="secondary-btn" type="button" onclick="startJourney()">Start journey <svg class="icon" aria-hidden="true"><use href="assets/icons.svg#arrow"></use></svg></button>
+              <button class="outline-btn" type="button" onclick="navigateTo('screen-contacts')">Trusted circle</button>
+            </div>
+          </div>
+          <img src="assets/nirbhaya.svg" alt="" width="180" height="180">
+        </div>
         <div class="status-banner" id="homeThreatBanner">
           <div class="status-header">
             <span class="status-badge amber" id="homeThreatBadge">
@@ -109,32 +145,33 @@
           <button class="text-link-btn" onclick="navigateTo('screen-explanation')">View Full Assessment Evidence & Limitations &rarr;</button>
         </div>
 
+        <h2 class="workspace-heading">Explore your surroundings</h2>
         <div class="quick-action-grid">
-          <button class="action-tile" onclick="navigateTo('screen-map')">
-            <span class="tile-icon">🗺️</span>
-            <strong>Live Safety Map</strong>
-            <span>Corridors & Hazards</span>
+          <button type="button" class="action-tile" onclick="navigateTo('screen-map')">
+            <span class="tile-icon"><svg class="icon" aria-hidden="true"><use href="assets/icons.svg#map"></use></svg></span>
+            <strong>Explore map</strong>
+            <span>Corridors and local observations</span>
           </button>
-          <button class="action-tile" onclick="navigateTo('screen-journey')">
-            <span class="tile-icon">🚶‍♀️</span>
-            <strong>Safety Journey</strong>
-            <span>Active Check-in</span>
+          <button type="button" class="action-tile" onclick="navigateTo('screen-journey')">
+            <span class="tile-icon"><svg class="icon" aria-hidden="true"><use href="assets/icons.svg#route"></use></svg></span>
+            <strong>Safety journey</strong>
+            <span>Open your check-in</span>
           </button>
-          <button class="action-tile" onclick="navigateTo('screen-routes')">
-            <span class="tile-icon">🧭</span>
-            <strong>Compare Routes</strong>
-            <span>Corridor Assistance</span>
+          <button type="button" class="action-tile" onclick="navigateTo('screen-routes')">
+            <span class="tile-icon"><svg class="icon" aria-hidden="true"><use href="assets/icons.svg#external"></use></svg></span>
+            <strong>Compare routes</strong>
+            <span>Review nearby assistance points</span>
           </button>
-          <button class="action-tile" onclick="navigateTo('screen-report-form')">
-            <span class="tile-icon">📢</span>
-            <strong>Report Hazard</strong>
-            <span>Broken Lights / Paths</span>
+          <button type="button" class="action-tile" onclick="navigateTo('screen-report-form')">
+            <span class="tile-icon"><svg class="icon" aria-hidden="true"><use href="assets/icons.svg#flag"></use></svg></span>
+            <strong>Report an issue</strong>
+            <span>Share an infrastructure observation</span>
           </button>
         </div>
 
         <div class="section-card">
           <div class="section-card-header">
-            <h3>Recent Nearby Hazard Observations</h3>
+            <h3>From your community</h3>
             <span class="badge info">Pune Pilot Testbed</span>
           </div>
           <div id="homeRecentHazardsList" class="hazard-mini-list">
@@ -145,9 +182,10 @@
 
       <!-- Screen 4: Live Map -->
       <section id="screen-map" class="screen">
+        <h2>Explore the Pune map</h2>
         <div class="map-controls">
-          <input type="text" id="mapSearchInput" placeholder="Search Pune destination (e.g. FC Road, Hinjawadi)" value="Shivajinagar, Pune">
-          <button class="icon-btn" onclick="searchMapLocation()" title="Search">🔍</button>
+          <input type="text" id="mapSearchInput" aria-label="Search Pune destination" placeholder="Search Pune destination (e.g. FC Road, Hinjawadi)" value="Shivajinagar, Pune">
+          <button class="icon-btn" onclick="searchMapLocation()" aria-label="Search map">Search</button>
         </div>
         <div id="mapView" class="map-container" role="region" aria-label="Interactive Safety Map"></div>
         <div class="map-legend" role="contentinfo">
@@ -284,6 +322,7 @@
       <!-- Screen 11: SOS (Emergency Red Panic) -->
       <section id="screen-sos" class="screen">
         <div class="sos-fullscreen">
+          <h2>Emergency assistance</h2>
           <div class="sos-pulse-ring">
             <button class="sos-big-btn" onclick="triggerSOS()">
               <span>EMERGENCY</span>
@@ -339,19 +378,19 @@
         <div class="settings-card">
           <h3>Alert Preferences</h3>
           <div class="toggle-row">
-            <span>Approaching Hazard Alerts (< 300m)</span>
+            <label for="prefHazardProximity">Approaching Hazard Alerts (&lt; 300m)</label>
             <input type="checkbox" id="prefHazardProximity" checked>
           </div>
           <div class="toggle-row">
-            <span>Dark Stretch Advisories</span>
+            <label for="prefDarkStretch">Dark Stretch Advisories</label>
             <input type="checkbox" id="prefDarkStretch" checked>
           </div>
           <div class="toggle-row">
-            <span>Scheduled Check-in Reminders</span>
+            <label for="prefCheckinReminders">Scheduled Check-in Reminders</label>
             <input type="checkbox" id="prefCheckinReminders" checked>
           </div>
           <div class="toggle-row">
-            <span>Quiet Hours (23:00 - 06:00)</span>
+            <label for="prefQuietHours">Quiet Hours (23:00 - 06:00)</label>
             <input type="checkbox" id="prefQuietHours">
           </div>
           <button class="secondary-btn" onclick="saveAlertPreferences()">Save Preferences</button>
@@ -384,35 +423,46 @@
           <strong>🔒 NIRBHAYA Privacy Guarantee:</strong>
           <p>Your coordinates are never sold or exposed to advertisers. Public threat queries quantize coordinates to a 110m grid to eliminate personal trajectory exposure.</p>
         </div>
-        <div style="margin-top: 16px; text-align: center;">
-          <a href="pilot-dashboard.html" class="outline-btn" style="display: inline-block; text-decoration: none; padding: 10px 16px; font-size: 0.85rem; border: 1px solid var(--border); color: var(--text-primary); border-radius: 8px;">
+        <div class="privacy-admin-link">
+          <a href="pilot-dashboard.html" class="outline-btn">
             📊 Open Pune Pilot Admin Dashboard
           </a>
         </div>
       </section>
     </main>
 
-    <!-- Bottom Navigation Bar (5 Primary Tabs) -->
-    <nav class="bottom-nav" role="navigation" aria-label="Main Navigation">
-      <button class="nav-item active" onclick="navigateTo('screen-home')" aria-label="Home">
-        <span class="nav-icon">🏠</span>
-        <span class="nav-label">Home</span>
+    <nav class="workspace-nav" aria-label="Workspace">
+      <button type="button" class="nav-item" data-target="screen-home" onclick="navigateTo(this.dataset.target)">
+        <svg class="icon" aria-hidden="true"><use href="assets/icons.svg#home"></use></svg>
+        <span>Overview</span>
       </button>
-      <button class="nav-item" onclick="navigateTo('screen-map')" aria-label="Map">
-        <span class="nav-icon">🗺️</span>
-        <span class="nav-label">Map</span>
+      <button type="button" class="nav-item" data-target="screen-map" onclick="navigateTo(this.dataset.target)">
+        <svg class="icon" aria-hidden="true"><use href="assets/icons.svg#map"></use></svg>
+        <span>Map</span>
       </button>
-      <button class="nav-item" onclick="navigateTo('screen-journey')" aria-label="Journey">
-        <span class="nav-icon">🚶‍♀️</span>
-        <span class="nav-label">Journey</span>
+      <button type="button" class="nav-item" data-target="screen-journey" onclick="navigateTo(this.dataset.target)">
+        <svg class="icon" aria-hidden="true"><use href="assets/icons.svg#route"></use></svg>
+        <span>Journey</span>
       </button>
-      <button class="nav-item" onclick="navigateTo('screen-hazards')" aria-label="Hazards">
-        <span class="nav-icon">⚠️</span>
-        <span class="nav-label">Hazards</span>
+      <button type="button" class="nav-item" data-target="screen-hazards" onclick="navigateTo(this.dataset.target)">
+        <svg class="icon" aria-hidden="true"><use href="assets/icons.svg#flag"></use></svg>
+        <span>Community</span>
       </button>
-      <button class="nav-item" onclick="navigateTo('screen-directory')" aria-label="Helplines">
-        <span class="nav-icon">📞</span>
-        <span class="nav-label">Helplines</span>
+      <button type="button" class="nav-item" data-target="screen-directory" onclick="navigateTo(this.dataset.target)">
+        <svg class="icon" aria-hidden="true"><use href="assets/icons.svg#phone"></use></svg>
+        <span>Help centre</span>
+      </button>
+      <button type="button" class="nav-item" data-target="screen-contacts" onclick="navigateTo(this.dataset.target)">
+        <svg class="icon" aria-hidden="true"><use href="assets/icons.svg#people"></use></svg>
+        <span>Trusted circle</span>
+      </button>
+      <button type="button" class="nav-item" data-target="screen-notifications" onclick="navigateTo(this.dataset.target)">
+        <svg class="icon" aria-hidden="true"><use href="assets/icons.svg#shield"></use></svg>
+        <span>Alerts</span>
+      </button>
+      <button type="button" class="nav-item" data-target="screen-privacy" onclick="navigateTo(this.dataset.target)">
+        <svg class="icon" aria-hidden="true"><use href="assets/icons.svg#shield"></use></svg>
+        <span>Privacy</span>
       </button>
     </nav>
   </div>

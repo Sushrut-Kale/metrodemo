@@ -3,7 +3,7 @@
  * Phase 11 Staging & Mobile Validation
  */
 
-const CACHE_NAME = 'nirbhaya-shell-v2';
+const CACHE_NAME = 'nirbhaya-shell-v3';
 const STATIC_ASSETS = [
   '/',
   '/index.html',
@@ -11,6 +11,18 @@ const STATIC_ASSETS = [
   '/app.js',
   '/manifest.json',
   '/pilot-dashboard.html',
+  '/pilot-dashboard.css',
+  '/assets/icons.svg',
+  '/assets/nirbhaya.svg',
+  '/assets/pune-walk.webp',
+  '/assets/poppins-latin-400.woff2',
+  '/assets/poppins-latin-500.woff2',
+  '/assets/poppins-latin-600.woff2',
+  '/assets/poppins-devanagari-400.woff2',
+  '/assets/poppins-devanagari-500.woff2',
+  '/assets/poppins-devanagari-600.woff2',
+];
+const MAP_ASSETS = [
   'https://unpkg.com/leaflet@1.9.4/dist/leaflet.css',
   'https://unpkg.com/leaflet@1.9.4/dist/leaflet.js',
 ];
@@ -18,9 +30,10 @@ const STATIC_ASSETS = [
 // Install Event: Pre-cache app shell assets
 self.addEventListener('install', (event) => {
   event.waitUntil(
-    caches.open(CACHE_NAME).then((cache) => {
-      return cache.addAll(STATIC_ASSETS).catch((err) => {
-        console.warn('[SW] Non-critical asset failed to pre-cache', err);
+    caches.open(CACHE_NAME).then(async (cache) => {
+      await cache.addAll(STATIC_ASSETS);
+      await cache.addAll(MAP_ASSETS).catch((err) => {
+        console.warn('[SW] Map assets failed to pre-cache', err);
       });
     })
   );
@@ -76,6 +89,12 @@ self.addEventListener('fetch', (event) => {
           caches.open(CACHE_NAME).then((cache) => cache.put(event.request, cloned));
         }
         return networkResponse;
+      }).catch(async (error) => {
+        if (event.request.mode === 'navigate' && url.origin === self.location.origin && url.pathname === '/index.html') {
+          const shell = await caches.match('/index.html');
+          if (shell) return shell;
+        }
+        throw error;
       });
     })
   );
