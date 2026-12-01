@@ -28,12 +28,29 @@ export default defineConfig({
     outDir: 'dist',
     rollupOptions: {
       output: {
-        manualChunks: {
-          'react-vendor': ['react', 'react-dom', 'react-router-dom', '@tanstack/react-query'],
-          firebase: ['firebase/app', 'firebase/auth'],
-          maps: ['leaflet', 'react-leaflet'],
-          charts: ['recharts'],
-          three: ['three'],
+        manualChunks(id) {
+          if (!id.includes('node_modules')) return;
+          if (
+            id.includes('/react/') ||
+            id.includes('\\react\\') ||
+            id.includes('/react-dom/') ||
+            id.includes('\\react-dom\\') ||
+            id.includes('react-router') ||
+            id.includes('@tanstack/react-query') ||
+            id.includes('/scheduler/') ||
+            id.includes('\\scheduler\\')
+          ) {
+            return 'react-vendor';
+          }
+          if (id.includes('firebase') || id.includes('@firebase')) return 'firebase';
+          if (id.includes('leaflet')) return 'maps';
+          if (id.includes('recharts') || id.includes('victory-vendor') || id.includes('/d3-') || id.includes('\\d3-')) {
+            return 'charts';
+          }
+          if (id.includes('/three/') || id.includes('\\three\\')) return 'three';
+          if (id.includes('/motion/') || id.includes('\\motion\\') || id.includes('framer-motion')) {
+            return 'motion';
+          }
         },
       },
     },

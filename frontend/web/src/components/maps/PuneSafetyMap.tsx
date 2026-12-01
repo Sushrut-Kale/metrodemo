@@ -1,11 +1,15 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { Suspense, useEffect, useMemo, useState } from 'react';
 import L from 'leaflet';
 import { useQuery } from '@tanstack/react-query';
 import { MapContainer, Marker, Polyline, Popup, TileLayer, CircleMarker, useMap } from 'react-leaflet';
 import { Globe2, Layers, LocateFixed, Navigation, Orbit, Search } from 'lucide-react';
 import { Badge, Button, Card, Input, StatusNotice } from '@/components/ui/Primitives';
-import { GoogleSafetyMap } from '@/components/maps/GoogleSafetyMap';
-import { Hero3DMobilityScene } from '@/components/motion/Hero3DMobilityScene';
+import { ChunkErrorBoundary, WidgetLoadingFallback } from '@/components/ui/AsyncBoundaries';
+import { Hero3DMobilityScene } from '@/components/motion/LazyHero3DMobilityScene';
+
+const GoogleSafetyMap = React.lazy(() =>
+  import('@/components/maps/GoogleSafetyMap').then((m) => ({ default: m.GoogleSafetyMap }))
+);
 import {
   fetchOsrmWalkingRoute,
   PUNE_CENTER,
@@ -289,12 +293,16 @@ export function PuneSafetyMap({
       )}
 
       {engine === 'gmaps' ? (
-        <GoogleSafetyMap
-          points={allPoints}
-          serverBrowserKey={mapsConfig?.googleMapsBrowserKey}
-          serverRoutesConfigured={mapsConfig?.serverRoutesApiConfigured}
-          heightClass={heightClass}
-        />
+        <ChunkErrorBoundary label="Google Maps">
+          <Suspense fallback={<WidgetLoadingFallback label="Loading Google Maps…" heightClass={heightClass} />}>
+            <GoogleSafetyMap
+              points={allPoints}
+              serverBrowserKey={mapsConfig?.googleMapsBrowserKey}
+              serverRoutesConfigured={mapsConfig?.serverRoutesApiConfigured}
+              heightClass={heightClass}
+            />
+          </Suspense>
+        </ChunkErrorBoundary>
       ) : engine === 'spatial3d' ? (
         <Hero3DMobilityScene heightClass={heightClass} compact={compact} />
       ) : (

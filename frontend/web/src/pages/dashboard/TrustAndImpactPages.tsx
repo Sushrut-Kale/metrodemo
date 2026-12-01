@@ -4,7 +4,7 @@ import { QRCodeSVG } from 'qrcode.react';
 import { Award, CheckCircle2, QrCode, Shield } from 'lucide-react';
 import { DashboardLayout } from '@/layouts/DashboardLayout';
 import { Badge, Button, Card, Input, Select, StatusNotice, Textarea } from '@/components/ui/Primitives';
-import { CivicActivityAreaChart, ContributionHeatmap } from '@/components/charts/NirbhayaCharts';
+import { CivicActivityAreaChart, ContributionHeatmap } from '@/components/charts/LazyNirbhayaCharts';
 import { formatTimestamp } from '@/lib/utils';
 import { nirbhayaApi } from '@/services/api';
 import { useAuth } from '@/stores/authStore';

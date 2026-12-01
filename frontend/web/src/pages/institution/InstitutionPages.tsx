@@ -7,8 +7,8 @@ import {
   CivicActivityAreaChart,
   StatusDonutChart,
   WardStackedBarChart,
-} from '@/components/charts/NirbhayaCharts';
-import { PuneSafetyMap } from '@/components/maps/PuneSafetyMap';
+} from '@/components/charts/LazyNirbhayaCharts';
+import { PuneSafetyMap } from '@/components/maps/LazyPuneSafetyMap';
 import { nirbhayaApi } from '@/services/api';
 import { useAuth } from '@/stores/authStore';
 
