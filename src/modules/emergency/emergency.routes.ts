@@ -8,6 +8,9 @@ const router = Router();
 router.use(['/safety', '/sos'], authenticate);
 
 // Safety Sessions
+router.get('/safety/sessions/active', standardRateLimiter, (req, res, next) =>
+  emergencyController.getActiveSession(req, res, next)
+);
 router.post('/safety/sessions', standardRateLimiter, (req, res, next) =>
   emergencyController.startSafetySession(req, res, next)
 );
@@ -30,6 +33,9 @@ router.post('/safety/escalate', requireRoles(['admin']), (req, res, next) =>
 );
 
 // Emergency SOS (Protected by strict rate limiter)
+router.get('/sos', standardRateLimiter, (req, res, next) =>
+  emergencyController.listAlerts(req, res, next)
+);
 router.post('/sos', strictRateLimiter, (req, res, next) =>
   emergencyController.triggerSOS(req, res, next)
 );

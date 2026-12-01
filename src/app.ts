@@ -2,7 +2,10 @@ import express, { Application, Request, Response } from 'express';
 import cors from 'cors';
 import helmet from 'helmet';
 import path from 'path';
+import { existsSync } from 'node:fs';
+import { execFileSync } from 'node:child_process';
 import { env } from './config/environment';
+import { db } from './config/firebase';
 import { errorHandler } from './middleware/error.middleware';
 import { correlationIdMiddleware } from './middleware/correlationId';
 import { authRoutes } from './modules/auth/auth.routes';
@@ -22,8 +25,42 @@ import { createPrototypeRouter } from './prototype/routes';
 
 const app: Application = express();
 
-// Security middlewares
-app.use(helmet());
+function resolveGitCommit(): string {
+  if (process.env.GIT_COMMIT) return process.env.GIT_COMMIT.slice(0, 8);
+  try {
+    return execFileSync('git', ['rev-parse', '--short', 'HEAD'], { encoding: 'utf8' }).trim();
+  } catch {
+    return 'unknown';
+  }
+}
+const BUILD_COMMIT = resolveGitCommit();
+
+// Security middlewares (allow OSM tiles, Google/local fonts, and Auth Emulator in local dev)
+app.use(
+  helmet({
+    contentSecurityPolicy: {
+      directives: {
+        defaultSrc: ["'self'"],
+        imgSrc: ["'self'", 'data:', 'blob:', 'https://*.tile.openstreetmap.org', 'https://unpkg.com'],
+        connectSrc: [
+          "'self'",
+          'http://127.0.0.1:9099',
+          'http://localhost:9099',
+          'http://127.0.0.1:8080',
+          'https://identitytoolkit.googleapis.com',
+          'https://securetoken.googleapis.com',
+          'https://router.project-osrm.org',
+          'https://nominatim.openstreetmap.org',
+        ],
+        fontSrc: ["'self'", 'https://fonts.gstatic.com', 'https://fonts.googleapis.com', 'data:'],
+        styleSrc: ["'self'", "'unsafe-inline'", 'https://fonts.googleapis.com', 'https://unpkg.com'],
+        scriptSrc: ["'self'"],
+        objectSrc: ["'none'"],
+        upgradeInsecureRequests: null,
+      },
+    },
+  })
+);
 
 // CORS configuration
 const allowedOrigins = env.ALLOWED_ORIGINS.split(',').map((origin) => origin.trim());
@@ -40,7 +77,8 @@ app.use(
   })
 );
 
-app.use(createPrototypeRouter());
+// Mount sandbox API & /prototype + /evaluation without overriding product /dashboard
+app.use(createPrototypeRouter({ mountDashboardRoute: false }));
 
 // Body parsers
 app.use(express.json({ limit: '10mb' }));
@@ -62,8 +100,10 @@ app.use((req: Request, res: Response, next) => {
   next();
 });
 
-// Static assets for Mobile Web Client & Pilot Dashboard
-app.use(express.static(path.join(process.cwd(), 'public')));
+// Preserve legacy static templates explicitly under /legacy while preventing / hijacking
+const publicDir = path.join(process.cwd(), 'public');
+app.use('/legacy', express.static(publicDir));
+app.use(express.static(publicDir, { index: false }));
 
 // Keep the legacy process probe compatible without implying dependency readiness.
 const healthCheckHandler = (_req: Request, res: Response) => {
@@ -71,6 +111,44 @@ const healthCheckHandler = (_req: Request, res: Response) => {
 };
 
 app.get('/health', healthCheckHandler);
+
+// Real backend + database connectivity check (never hardcoded)
+app.get('/api/system/status', async (_req: Request, res: Response) => {
+  const geminiConfigured = Boolean(
+    env.GEMINI_API_KEY && !/placeholder|^test-/i.test(env.GEMINI_API_KEY)
+  );
+  const elevenLabsConfigured = Boolean(
+    env.ELEVENLABS_API_KEY && !/placeholder|^test-/i.test(env.ELEVENLABS_API_KEY)
+  );
+  let databaseStatus: 'verified' | 'failed' = 'failed';
+  let databaseError: string | undefined;
+  let timeoutId: NodeJS.Timeout | undefined;
+  try {
+    await Promise.race([
+      db.collection('_system').doc('health').get(),
+      new Promise((_, reject) => {
+        timeoutId = setTimeout(() => reject(new Error('Database probe timed out')), 1500);
+      }),
+    ]);
+    databaseStatus = 'verified';
+  } catch (err: unknown) {
+    databaseError = err instanceof Error ? err.message : 'Database connection unavailable';
+  } finally {
+    if (timeoutId) clearTimeout(timeoutId);
+  }
+
+  res.status(200).json({
+    api: 'verified',
+    database: databaseStatus,
+    databaseMode: env.USE_FIREBASE_EMULATORS ? 'firestore-emulator' : 'firestore',
+    authMode: env.USE_FIREBASE_EMULATORS ? 'firebase-auth-emulator' : 'firebase-auth',
+    prototypeStorage: process.env.PROTOTYPE_FIRESTORE_PROJECT ? 'firestore' : 'memory',
+    geminiConfigured,
+    elevenLabsConfigured,
+    buildCommit: BUILD_COMMIT,
+    ...(databaseError ? { databaseError } : {}),
+  });
+});
 
 // API v1 Routers
 const apiV1Router = express.Router();
@@ -92,6 +170,29 @@ apiV1Router.use('/', reportsRoutes);
 
 // Base route for v1
 app.use('/api/v1', apiV1Router);
+
+// Serve built React + Vite product frontend when available
+const webDistDir = path.join(process.cwd(), 'frontend', 'web', 'dist');
+const webIndexPath = path.join(webDistDir, 'index.html');
+if (existsSync(webDistDir)) {
+  app.use(express.static(webDistDir, { index: false }));
+}
+
+app.get('*', (req: Request, res: Response, next) => {
+  if (
+    req.path.startsWith('/api') ||
+    req.path.startsWith('/prototype') ||
+    req.path.startsWith('/evaluation') ||
+    req.path.startsWith('/evidence') ||
+    req.path.startsWith('/legacy')
+  ) {
+    return next();
+  }
+  if (existsSync(webIndexPath) && req.accepts('html')) {
+    return res.sendFile(webIndexPath);
+  }
+  return next();
+});
 
 // 404 Catch-all handler
 app.use((req: Request, res: Response, next) => {

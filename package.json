@@ -9,6 +9,12 @@
   "scripts": {
     "build": "tsc && npm run build:dashboard",
     "build:dashboard": "esbuild frontend/dashboard/workspace.mjs --bundle --format=iife --target=es2022 --outfile=public/prototype/workspace.js",
+    "build:web": "npm --prefix frontend/web run build",
+    "build:all": "npm run build && npm run build:web",
+    "dev": "node scripts/dev.mjs",
+    "dev:frontend": "npm --prefix frontend/web run dev",
+    "seed:emulators": "node scripts/seed-emulators.mjs",
+    "typecheck:web": "npm --prefix frontend/web run typecheck",
     "watch": "tsc -w",
     "serve": "npm run build && firebase emulators:start --only functions,firestore,auth,storage",
     "shell": "npm run build && firebase functions:shell",

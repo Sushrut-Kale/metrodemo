@@ -1,4 +1,5 @@
 import { Timestamp, GeoPoint } from 'firebase-admin/firestore';
+import { randomUUID } from 'node:crypto';
 import { db } from '../../config/firebase';
 import {
   CommunityDoc,
@@ -16,6 +17,41 @@ export interface PostResponseDto extends Omit<PostDoc, 'authorId'> {
   authorName?: string;
 }
 
+export interface CommutePodDoc {
+  id: string;
+  title: string;
+  originName: string;
+  destinationName: string;
+  departureTime: string;
+  transportMode: 'metro' | 'walk' | 'bus' | 'cab_share';
+  maxMembers: number;
+  memberUserIds: string[];
+  createdBy: string;
+  notes?: string;
+  status: 'open' | 'full';
+  createdAt: Timestamp;
+}
+
+export interface PeerVouchDoc {
+  id: string;
+  fromUserId: string;
+  fromName: string;
+  targetIdentifier: string;
+  relationship: 'commute_companion' | 'neighbourhood_peer' | 'campus_circle' | 'community_host';
+  context: string;
+  createdAt: Timestamp;
+}
+
+export interface ReferralInviteDoc {
+  id: string;
+  inviterUserId: string;
+  code: string;
+  inviteeLabel?: string;
+  channel: 'qr' | 'link' | 'circle';
+  status: 'active' | 'accepted';
+  createdAt: Timestamp;
+}
+
 export class CommunityService {
   private communitiesCol = db.collection('communities');
   private communityMembersCol = db.collection('communityMembers');
@@ -24,6 +60,9 @@ export class CommunityService {
   private votesCol = db.collection('votes');
   private eventsCol = db.collection('events');
   private eventParticipantsCol = db.collection('eventParticipants');
+  private podsCol = db.collection('commutePods');
+  private vouchesCol = db.collection('peerVouches');
+  private referralsCol = db.collection('referralInvites');
   private usersCol = db.collection('users');
   private karmaTransactionsCol = db.collection('karmaTransactions');
 
@@ -544,6 +583,168 @@ export class CommunityService {
     });
 
     await batch.commit();
+  }
+
+  /**
+   * List upcoming or scheduled community events
+   */
+  async listEvents(limit = 20): Promise<EventDoc[]> {
+    const snap = await this.eventsCol.orderBy('startTime', 'asc').limit(limit).get();
+    return snap.docs.map((doc) => doc.data() as EventDoc);
+  }
+
+  /**
+   * List commute pods
+   */
+  async listPods(limit = 20): Promise<CommutePodDoc[]> {
+    const snap = await this.podsCol.orderBy('createdAt', 'desc').limit(limit).get();
+    return snap.docs.map((doc) => doc.data() as CommutePodDoc);
+  }
+
+  /**
+   * Create a commute pod
+   */
+  async createPod(
+    userId: string,
+    dto: {
+      title: string;
+      originName: string;
+      destinationName: string;
+      departureTime: string;
+      transportMode: 'metro' | 'walk' | 'bus' | 'cab_share';
+      maxMembers: number;
+      notes?: string;
+    }
+  ): Promise<CommutePodDoc> {
+    const ref = this.podsCol.doc();
+    const pod: CommutePodDoc = {
+      id: ref.id,
+      title: dto.title.trim(),
+      originName: dto.originName.trim(),
+      destinationName: dto.destinationName.trim(),
+      departureTime: dto.departureTime.trim(),
+      transportMode: dto.transportMode,
+      maxMembers: dto.maxMembers,
+      memberUserIds: [userId],
+      createdBy: userId,
+      notes: dto.notes?.trim(),
+      status: 'open',
+      createdAt: Timestamp.now(),
+    };
+    await ref.set(pod);
+    return pod;
+  }
+
+  /**
+   * Join an existing commute pod
+   */
+  async joinPod(userId: string, podId: string): Promise<CommutePodDoc> {
+    const ref = this.podsCol.doc(podId);
+    const snap = await ref.get();
+    if (!snap.exists) throw new NotFoundError('Commute pod not found', 'POD_NOT_FOUND');
+
+    const pod = snap.data() as CommutePodDoc;
+    if (pod.memberUserIds.includes(userId)) return pod;
+    if (pod.memberUserIds.length >= pod.maxMembers) {
+      throw new BadRequestError('Commute pod is already full', 'POD_FULL');
+    }
+
+    const updatedMembers = [...pod.memberUserIds, userId];
+    const nextStatus = updatedMembers.length >= pod.maxMembers ? 'full' : 'open';
+    await ref.update({ memberUserIds: updatedMembers, status: nextStatus });
+    return { ...pod, memberUserIds: updatedMembers, status: nextStatus };
+  }
+
+  /**
+   * Trust tier, peer vouches, and referral summary for the signed-in user
+   */
+  async getTrustSummary(userId: string): Promise<{
+    karmaPoints: number;
+    trustTier: string;
+    verificationStatus: string;
+    identityProviderNote: string;
+    vouchesGiven: PeerVouchDoc[];
+    referrals: ReferralInviteDoc[];
+  }> {
+    const [userSnap, vouchesSnap, referralsSnap] = await Promise.all([
+      this.usersCol.doc(userId).get(),
+      this.vouchesCol.where('fromUserId', '==', userId).limit(20).get(),
+      this.referralsCol.where('inviterUserId', '==', userId).limit(20).get(),
+    ]);
+
+    const userData = userSnap.data();
+    const karmaPoints = userData?.karmaPoints ?? 10;
+    const trustTier =
+      karmaPoints >= 150 ? 'Anchor Steward' : karmaPoints >= 60 ? 'Verified Peer' : 'Community Member';
+
+    return {
+      karmaPoints,
+      trustTier,
+      verificationStatus: userData?.verificationStatus ?? 'unverified',
+      identityProviderNote:
+        'Aadhaar and institutional identity integrations remain approval-required. Community trust currently reflects peer vouches and contribution karma.',
+      vouchesGiven: vouchesSnap.docs.map((d) => d.data() as PeerVouchDoc),
+      referrals: referralsSnap.docs.map((d) => d.data() as ReferralInviteDoc),
+    };
+  }
+
+  /**
+   * Record a peer vouch and award community karma
+   */
+  async vouchUser(
+    userId: string,
+    dto: {
+      targetIdentifier: string;
+      context: string;
+      relationship: 'commute_companion' | 'neighbourhood_peer' | 'campus_circle' | 'community_host';
+    }
+  ): Promise<PeerVouchDoc> {
+    const [userSnap] = await Promise.all([this.usersCol.doc(userId).get()]);
+    const fromName = userSnap.data()?.fullName || 'Community Member';
+
+    const ref = this.vouchesCol.doc();
+    const now = Timestamp.now();
+    const vouch: PeerVouchDoc = {
+      id: ref.id,
+      fromUserId: userId,
+      fromName,
+      targetIdentifier: dto.targetIdentifier.trim(),
+      relationship: dto.relationship,
+      context: dto.context.trim(),
+      createdAt: now,
+    };
+
+    const batch = db.batch();
+    batch.set(ref, vouch);
+    if (userSnap.exists) {
+      batch.update(this.usersCol.doc(userId), {
+        karmaPoints: (userSnap.data()?.karmaPoints ?? 0) + 5,
+        updatedAt: now,
+      });
+    }
+    await batch.commit();
+    return vouch;
+  }
+
+  /**
+   * Generate a referral invitation token for QR / circle onboarding
+   */
+  async createReferral(
+    userId: string,
+    dto: { inviteeLabel?: string; channel: 'qr' | 'link' | 'circle' }
+  ): Promise<ReferralInviteDoc> {
+    const ref = this.referralsCol.doc();
+    const invite: ReferralInviteDoc = {
+      id: ref.id,
+      inviterUserId: userId,
+      code: `NBH-${randomUUID().slice(0, 8).toUpperCase()}`,
+      inviteeLabel: dto.inviteeLabel?.trim(),
+      channel: dto.channel,
+      status: 'active',
+      createdAt: Timestamp.now(),
+    };
+    await ref.set(invite);
+    return invite;
   }
 
   /**

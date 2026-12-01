@@ -7,6 +7,9 @@ import {
   createCommentSchema,
   voteSchema,
   createEventSchema,
+  createPodSchema,
+  vouchUserSchema,
+  createReferralSchema,
 } from '../../validators/community.validator';
 import { successResponse } from '../../utils/response';
 import { UnauthorizedError } from '../../utils/errors';
@@ -132,6 +135,79 @@ export class CommunityController {
       const { id } = req.params;
       await communityService.registerForEvent(req.user.uid, id);
       successResponse(res, null, 200, 'Registered for event successfully');
+    } catch (error) {
+      next(error);
+    }
+  }
+
+  async listEvents(req: AuthenticatedRequest, res: Response, next: NextFunction): Promise<void> {
+    try {
+      const limit = req.query.limit ? Math.min(50, parseInt(req.query.limit as string, 10) || 20) : 20;
+      const events = await communityService.listEvents(limit);
+      successResponse(res, events, 200, 'Events retrieved successfully');
+    } catch (error) {
+      next(error);
+    }
+  }
+
+  async listPods(req: AuthenticatedRequest, res: Response, next: NextFunction): Promise<void> {
+    try {
+      const limit = req.query.limit ? Math.min(50, parseInt(req.query.limit as string, 10) || 20) : 20;
+      const pods = await communityService.listPods(limit);
+      successResponse(res, pods, 200, 'Commute pods retrieved successfully');
+    } catch (error) {
+      next(error);
+    }
+  }
+
+  async createPod(req: AuthenticatedRequest, res: Response, next: NextFunction): Promise<void> {
+    try {
+      if (!req.user) throw new UnauthorizedError('Authentication required');
+      const validated = createPodSchema.parse(req.body);
+      const pod = await communityService.createPod(req.user.uid, validated);
+      successResponse(res, pod, 201, 'Commute pod created successfully');
+    } catch (error) {
+      next(error);
+    }
+  }
+
+  async joinPod(req: AuthenticatedRequest, res: Response, next: NextFunction): Promise<void> {
+    try {
+      if (!req.user) throw new UnauthorizedError('Authentication required');
+      const pod = await communityService.joinPod(req.user.uid, req.params.id);
+      successResponse(res, pod, 200, 'Joined commute pod successfully');
+    } catch (error) {
+      next(error);
+    }
+  }
+
+  async getTrustSummary(req: AuthenticatedRequest, res: Response, next: NextFunction): Promise<void> {
+    try {
+      if (!req.user) throw new UnauthorizedError('Authentication required');
+      const summary = await communityService.getTrustSummary(req.user.uid);
+      successResponse(res, summary, 200, 'Trust summary retrieved successfully');
+    } catch (error) {
+      next(error);
+    }
+  }
+
+  async vouchUser(req: AuthenticatedRequest, res: Response, next: NextFunction): Promise<void> {
+    try {
+      if (!req.user) throw new UnauthorizedError('Authentication required');
+      const validated = vouchUserSchema.parse(req.body);
+      const vouch = await communityService.vouchUser(req.user.uid, validated);
+      successResponse(res, vouch, 201, 'Peer vouch recorded successfully');
+    } catch (error) {
+      next(error);
+    }
+  }
+
+  async createReferral(req: AuthenticatedRequest, res: Response, next: NextFunction): Promise<void> {
+    try {
+      if (!req.user) throw new UnauthorizedError('Authentication required');
+      const validated = createReferralSchema.parse(req.body);
+      const invite = await communityService.createReferral(req.user.uid, validated);
+      successResponse(res, invite, 201, 'Referral invitation generated');
     } catch (error) {
       next(error);
     }

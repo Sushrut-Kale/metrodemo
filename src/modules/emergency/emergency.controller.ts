@@ -129,6 +129,27 @@ export class EmergencyController {
       next(error);
     }
   }
+
+  async getActiveSession(req: AuthenticatedRequest, res: Response, next: NextFunction): Promise<void> {
+    try {
+      if (!req.user) throw new UnauthorizedError('Authentication required');
+      const session = await emergencyService.getActiveSafetySession(req.user.uid);
+      successResponse(res, session, 200, 'Active safety session retrieved');
+    } catch (error) {
+      next(error);
+    }
+  }
+
+  async listAlerts(req: AuthenticatedRequest, res: Response, next: NextFunction): Promise<void> {
+    try {
+      if (!req.user) throw new UnauthorizedError('Authentication required');
+      const limit = req.query.limit ? Math.min(50, parseInt(req.query.limit as string, 10) || 20) : 20;
+      const alerts = await emergencyService.listUserAlerts(req.user.uid, limit);
+      successResponse(res, alerts, 200, 'Emergency alert history retrieved');
+    } catch (error) {
+      next(error);
+    }
+  }
 }
 
 export const emergencyController = new EmergencyController();
