@@ -48,9 +48,17 @@ npm run verify:docs
 
 The Firebase policy suite requires Java 21+ and runs a synthetic Firestore and Storage project. The model run reports blocked when credentials are absent. Test reports and browser screenshots are generated locally or published as CI artifacts. [Testing and evidence](docs/TESTING.md)
 
+## Deployment paths
+
+This repository supports three distinct deployment targets without modifying backend architecture:
+
+1. **Frontend only on Vercel (`frontend/web`):** Deploy the React 19 + Vite SPA (`frontend/web/dist`) using Root Directory `frontend/web` and [frontend/web/vercel.json](frontend/web/vercel.json). Requires `VITE_API_BASE_URL` and public `VITE_FIREBASE_*` config for live backend/auth features. See [Vercel deployment guide](docs/VERCEL_DEPLOYMENT_GUIDE.md).
+2. **Public sandbox container on Cloud Run (`src/prototype/server.js`):** Build and deploy the isolated prototype container using [Dockerfile](Dockerfile). See [Cloud Run deployment](docs/DEPLOYMENT.md).
+3. **Full Firebase backend + legacy PWA (`src/index.ts`, `firestore.rules`, `storage.rules`, `public/`):** Deploy Cloud Functions Gen 2 (`asia-south1`), Security Rules, and Firebase Hosting via [firebase.json](firebase.json). See [Staging deployment guide](docs/STAGING_DEPLOYMENT_GUIDE.md).
+
 ## Engineering
 
-The static HTML, CSS and JavaScript frontend talks to a TypeScript/Express API. The public prototype container serves the sandbox and evidence routes. The legacy Firebase Functions API remains a separate prior-work entry point. Both paths use the existing brand assets. The prototype is responsive and its route list requires no map download. Installed-device PWA and native mobile behavior are tracked as limitations. [Architecture](docs/ARCHITECTURE.md) · [Security](SECURITY.md) · [Cloud Run](docs/DEPLOYMENT.md)
+The React 19 + Vite SPA (`frontend/web`) and legacy static assets (`public/`) talk to the TypeScript/Express API (`src/app.ts`, `src/index.ts`). The public prototype container (`src/prototype/server.js`) serves the isolated sandbox and evidence routes. Installed-device PWA and native mobile behavior are tracked as limitations. [Architecture](docs/ARCHITECTURE.md) · [Security](SECURITY.md) · [Vercel](docs/VERCEL_DEPLOYMENT_GUIDE.md) · [Cloud Run](docs/DEPLOYMENT.md)
 
 | Document | Contents |
 | --- | --- |
