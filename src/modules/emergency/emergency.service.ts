@@ -364,7 +364,16 @@ export class EmergencyService {
     const userData = userSnap.data() as UserProfile;
     const userName = userData?.fullName || 'NIRBHAYA User';
 
-    // 3. Resolve Last Known Location
+    // 3. Resolve last-known location only within a session owned by the caller.
+    let sessionLocation: LocationSnapshot | undefined;
+    if (dto.sessionId) {
+      const sessionDoc = await this.sessionsCol.doc(dto.sessionId).get();
+      const session = sessionDoc.data() as SafetySessionDoc | undefined;
+      if (!sessionDoc.exists || !session || session.userId !== userId) {
+        throw new NotFoundError('Safety session not found', 'SESSION_NOT_FOUND');
+      }
+      sessionLocation = session.lastKnownLocation;
+    }
     let locationSnapshot: LocationSnapshot | undefined;
     if (dto.location) {
       locationSnapshot = {
@@ -374,11 +383,8 @@ export class EmergencyService {
         connectivity: dto.location.connectivity,
         timestamp: now,
       };
-    } else if (dto.sessionId) {
-      const sessionDoc = await this.sessionsCol.doc(dto.sessionId).get();
-      if (sessionDoc.exists) {
-        locationSnapshot = sessionDoc.data()?.lastKnownLocation;
-      }
+    } else {
+      locationSnapshot = sessionLocation;
     }
 
     // 4. Resolve Authorised Contacts for this Emergency Severity
@@ -503,7 +509,7 @@ export class EmergencyService {
   /**
    * Contact acknowledges receiving the alert
    */
-  async acknowledgeAlert(alertId: string, contactId: string, notes?: string): Promise<EmergencyAlertDoc> {
+  async acknowledgeAlert(alertId: string, contactId: string, requestingUserId: string): Promise<EmergencyAlertDoc> {
     const alertRef = this.alertsCol.doc(alertId);
     const alertSnap = await alertRef.get();
 
@@ -513,6 +519,12 @@ export class EmergencyService {
 
     const alertData = alertSnap.data() as EmergencyAlertDoc;
     const now = Timestamp.now();
+
+    const eligible = alertData.notifiedContacts.some(delivery => delivery.contactId === contactId);
+    const contact = (await this.contactsCol.doc(contactId).get()).data() as TrustedContactDoc | undefined;
+    if (!eligible || !contact || contact.userId !== alertData.userId || contact.contactUserId !== requestingUserId) {
+      throw new ForbiddenError('Only the authorized recipient can acknowledge this alert', 'ACCESS_DENIED');
+    }
 
     const updatedContacts = alertData.notifiedContacts.map((c) => {
       if (c.contactId === contactId) {

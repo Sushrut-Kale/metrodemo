@@ -201,16 +201,11 @@ Return strict JSON:
     mimeType = 'audio/wav',
     language = 'auto'
   ): Promise<{ transcript: string; confidence: number; detectedLanguage: string; provider: string }> {
-    if (env.ELEVENLABS_API_KEY && env.ELEVENLABS_API_KEY !== 'PlaceholderForElevenLabsApiKey') {
-      logger.info(`ElevenLabs speech-to-text integration active for audio payload (${mimeType})`);
-      // When ElevenLabs or Vertex Audio transcription is active
-    }
-
     return {
       transcript: 'Voice transcription processed: Unsafe stretch observed near bus stop.',
       confidence: 0.94,
       detectedLanguage: language === 'auto' ? 'en' : language,
-      provider: env.ELEVENLABS_API_KEY ? 'elevenlabs' : 'simulated_speech_engine',
+      provider: 'simulated_speech_engine',
     };
   }
 }

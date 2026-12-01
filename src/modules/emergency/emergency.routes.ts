@@ -1,11 +1,11 @@
 import { Router } from 'express';
 import { emergencyController } from './emergency.controller';
-import { authenticate } from '../../middleware/auth.middleware';
+import { authenticate, requireRoles } from '../../middleware/auth.middleware';
 import { strictRateLimiter, standardRateLimiter } from '../../middleware/rateLimiter';
 
 const router = Router();
 
-router.use(authenticate);
+router.use(['/safety', '/sos'], authenticate);
 
 // Safety Sessions
 router.post('/safety/sessions', standardRateLimiter, (req, res, next) =>
@@ -25,7 +25,7 @@ router.post('/safety/sessions/:id/end', standardRateLimiter, (req, res, next) =>
 );
 
 // Durable scheduled escalation evaluation (Invoked by Cloud Tasks / Cloud Scheduler or Admin)
-router.post('/safety/escalate', (req, res, next) =>
+router.post('/safety/escalate', requireRoles(['admin']), (req, res, next) =>
   emergencyController.escalateOverdueSessions(req, res, next)
 );
 

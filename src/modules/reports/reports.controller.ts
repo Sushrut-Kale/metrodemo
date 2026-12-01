@@ -108,7 +108,9 @@ export class ReportsController {
   // Civic Institutional Dashboard
   async getCivicDashboard(req: AuthenticatedRequest, res: Response, next: NextFunction): Promise<void> {
     try {
-      const orgId = req.query.organisationId as string | undefined;
+      if (!req.user) throw new UnauthorizedError('Authentication required');
+      const orgId = typeof req.query.organisationId === 'string' ? req.query.organisationId : undefined;
+      if (orgId) await reportsService.requireOrganisationAccess(orgId, req.user.uid);
       const dashboard = await reportsService.getCivicDashboard(orgId);
       successResponse(res, dashboard, 200, 'Civic institutional dashboard data retrieved');
     } catch (error) {
@@ -132,7 +134,7 @@ export class ReportsController {
       if (!req.user) throw new UnauthorizedError('Authentication required');
       const { id } = req.params;
       const validated = updateCivicCaseSchema.parse(req.body);
-      const updated = await reportsService.updateCivicCase(id, validated);
+      const updated = await reportsService.updateCivicCase(id, req.user.uid, validated);
       successResponse(res, updated, 200, 'Civic case updated successfully');
     } catch (error) {
       next(error);

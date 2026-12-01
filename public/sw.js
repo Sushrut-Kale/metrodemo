@@ -3,15 +3,13 @@
  * Phase 11 Staging & Mobile Validation
  */
 
-const CACHE_NAME = 'nirbhaya-shell-v3';
+const CACHE_NAME = 'nirbhaya-shell-v4';
 const STATIC_ASSETS = [
   '/',
   '/index.html',
   '/styles.css',
   '/app.js',
   '/manifest.json',
-  '/pilot-dashboard.html',
-  '/pilot-dashboard.css',
   '/assets/icons.svg',
   '/assets/nirbhaya.svg',
   '/assets/pune-walk.webp',
@@ -52,50 +50,16 @@ self.addEventListener('activate', (event) => {
   self.clients.claim();
 });
 
-// Fetch Event: Cache-first for static shell, Network-first for dynamic API
+// Cache only the fixed public shell and map library assets.
 self.addEventListener('fetch', (event) => {
+  if (event.request.method !== 'GET') return;
   const url = new URL(event.request.url);
-
-  // API Requests: Network-first with offline JSON fallback
-  if (url.pathname.startsWith('/api/')) {
-    event.respondWith(
-      fetch(event.request)
-        .then((response) => response)
-        .catch(() => {
-          return new Response(
-            JSON.stringify({
-              success: false,
-              offline: true,
-              message: 'Device offline. Action saved to local emergency queue.',
-              timestamp: new Date().toISOString(),
-            }),
-            {
-              headers: { 'Content-Type': 'application/json' },
-              status: 503,
-            }
-          );
-        })
-    );
-    return;
-  }
-
-  // Static Assets: Cache-first with Network Fallback
+  const publicShell = url.origin === self.location.origin && STATIC_ASSETS.includes(url.pathname) && !url.search;
+  if (!publicShell && !MAP_ASSETS.includes(url.href)) return;
   event.respondWith(
-    caches.match(event.request).then((cached) => {
-      if (cached) return cached;
-      return fetch(event.request).then((networkResponse) => {
-        if (networkResponse && networkResponse.status === 200) {
-          const cloned = networkResponse.clone();
-          caches.open(CACHE_NAME).then((cache) => cache.put(event.request, cloned));
-        }
-        return networkResponse;
-      }).catch(async (error) => {
-        if (event.request.mode === 'navigate' && url.origin === self.location.origin && url.pathname === '/index.html') {
-          const shell = await caches.match('/index.html');
-          if (shell) return shell;
-        }
-        throw error;
-      });
+    caches.open(CACHE_NAME).then(async (cache) => {
+      const cached = await cache.match(event.request);
+      return cached ?? fetch(event.request);
     })
   );
 });

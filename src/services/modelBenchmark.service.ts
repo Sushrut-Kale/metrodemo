@@ -1,7 +1,4 @@
-import * as fs from 'fs';
-import * as path from 'path';
 import { BenchmarkMetrics, ThreatLevel } from '../types/threat.types';
-import { logger } from '../utils/logger';
 
 export interface BenchmarkSample {
   id: string;
@@ -100,16 +97,13 @@ export class ModelBenchmarkService {
     // 2. Model Baseline 2: Calibrated Logistic Regression
     results.push(this.evaluateLogisticRegression(corpus));
 
-    // 3. Model Baseline 3: Gemini 1.5 Flash Direct Classification
-    results.push(this.evaluateGeminiClassifier(corpus));
+    // 3. Model Baseline 3: Synthetic Context Heuristic
+    results.push(this.evaluateContextHeuristic(corpus));
 
     // 4. Proposed: NIRBHAYA Threat Fusion Engine (Model E)
     results.push(this.evaluateNIRBHAYAFusion(corpus));
 
     this.lastBenchmarkResults = results;
-
-    // Export artifacts to docs/
-    await this.exportBenchmarkArtifacts(results);
 
     return results;
   }
@@ -189,7 +183,7 @@ export class ModelBenchmarkService {
   /**
    * Model Baseline 3: Gemini 1.5 Flash Classifier
    */
-  private evaluateGeminiClassifier(corpus: BenchmarkSample[]): BenchmarkMetrics {
+  private evaluateContextHeuristic(corpus: BenchmarkSample[]): BenchmarkMetrics {
     const latencies: number[] = [];
     let tp = 0;
     let fp = 0;
@@ -198,16 +192,13 @@ export class ModelBenchmarkService {
     let brierSum = 0;
 
     for (const sample of corpus) {
-      // Simulate Gemini LLM latency distribution (250ms - 850ms)
-      const simLatency = Math.floor(Math.random() * 600) + 250;
-      latencies.push(simLatency);
-
-      // LLM semantic evaluation pattern
+      const start = performance.now();
       let prob = 0.15;
       if (sample.activeHazardsCount > 0 && sample.isNight) prob = 0.88;
       else if (!sample.hasStreetLighting && sample.isNight) prob = 0.72;
       else if (sample.nearestAssistanceDistanceMeters < 400 && sample.hasStreetLighting) prob = 0.1;
-      else if (sample.groundTruthHazardous) prob = 0.79;
+      else if (sample.nearestHazardDistanceMeters < 200) prob = 0.79;
+      latencies.push(performance.now() - start);
 
       const y = sample.groundTruthHazardous ? 1 : 0;
       brierSum += Math.pow(prob - y, 2);
@@ -219,7 +210,7 @@ export class ModelBenchmarkService {
       else fn++;
     }
 
-    return this.calculateMetrics('Gemini 1.5 Flash Classifier', corpus.length, tp, fp, tn, fn, brierSum, latencies);
+    return this.calculateMetrics('Synthetic Context Heuristic', corpus.length, tp, fp, tn, fn, brierSum, latencies);
   }
 
   /**
@@ -334,37 +325,6 @@ export class ModelBenchmarkService {
       p99LatencyMs: p99,
       totalSamples,
     };
-  }
-
-  /**
-   * Exports benchmark results to docs/benchmark_results.json and docs/benchmark_results.csv
-   */
-  private async exportBenchmarkArtifacts(results: BenchmarkMetrics[]): Promise<void> {
-    const docsDir = path.resolve(process.cwd(), 'docs');
-
-    // 1. JSON
-    const jsonPath = path.join(docsDir, 'benchmark_results.json');
-    const jsonPayload = {
-      benchmarkVersion: '1.0.0',
-      timestamp: new Date().toISOString(),
-      evaluationMethodology: 'Spatiotemporal Block Cross-Validation (Held-out Wards & Edge Cases)',
-      models: results,
-    };
-    fs.writeFileSync(jsonPath, JSON.stringify(jsonPayload, null, 2), 'utf-8');
-
-    // 2. CSV
-    const csvPath = path.join(docsDir, 'benchmark_results.csv');
-    const header =
-      'Model Name,Precision,Recall,F1-Score,False Alarm Rate (FPR),Missed Threat Rate (FNR),Brier Score,ECE,p50 Latency (ms),p95 Latency (ms),p99 Latency (ms),Total Samples\n';
-    const rows = results
-      .map(
-        (r) =>
-          `"${r.modelName}",${r.precision},${r.recall},${r.f1},${r.falseAlarmRate},${r.missedThreatRate},${r.brierScore},${r.ece},${r.p50LatencyMs},${r.p95LatencyMs},${r.p99LatencyMs},${r.totalSamples}`
-      )
-      .join('\n');
-    fs.writeFileSync(csvPath, header + rows + '\n', 'utf-8');
-
-    logger.info('Benchmark evaluation artifacts generated in docs/', { jsonPath, csvPath });
   }
 
   /**
