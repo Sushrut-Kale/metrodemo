@@ -37,10 +37,9 @@ export function InstitutionLayout({ children }: { children: React.ReactNode }) {
                   key={item.to}
                   to={item.to}
                   className={({ isActive }) =>
-                    `inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-xs font-semibold ${
-                      isActive
-                        ? 'bg-[var(--plum-cta)] text-[var(--on-plum-cta)]'
-                        : 'text-[var(--text-secondary)] hover:bg-[var(--surface-elevated)]'
+                    `inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-xs font-semibold ${isActive
+                      ? 'bg-[var(--plum-cta)] text-[var(--on-plum-cta)]'
+                      : 'text-[var(--text-secondary)] hover:bg-[var(--surface-elevated)]'
                     }`
                   }
                 >
