@@ -12,7 +12,7 @@ ENV NODE_ENV=production PORT=8080
 COPY --from=build /app/node_modules ./node_modules
 COPY --from=build /app/dist ./dist
 COPY public/prototype ./public/prototype
-COPY public/assets/nirbhaya.svg public/assets/pune-walk.webp ./public/assets/
+COPY public/assets/nirbhaya.svg public/assets/icons.svg public/assets/pune-walk.webp public/assets/poppins-*.woff2 ./public/assets/
 COPY README.md SECURITY.md FEATURES.json PROJECT_MANIFEST.json EVALUATION.json ./
 COPY docs/ARCHITECTURE.md docs/AI_EVALUATION.md docs/LIMITATIONS.md docs/DEMO.md docs/prototype.openapi.json ./docs/
 COPY evaluation/datasets/nirbhaya-safetybench.jsonl ./evaluation/datasets/

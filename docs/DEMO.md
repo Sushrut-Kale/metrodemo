@@ -1,8 +1,8 @@
 # Reproducible demo
 
-Start the standalone server following [README](../README.md) and open `/prototype`. The sandbox uses fictional accounts. No actual notifications or municipal actions occur.
+Start the standalone server following [README](../README.md) and open `/dashboard`. The sandbox uses fictional accounts. No actual notifications or municipal actions occur.
 
-1. Select Marathi and load the sample. When configured, select Generate draft, review the result and edit it. Use manual review if the provider is unavailable.
+1. Select New report, choose Marathi and load the sample. When configured, select Generate draft, review the result and edit it. Use manual review if the provider is unavailable.
 2. Submit as the commuter. Switch to Isha, the West ward reviewer, and approve the observation.
 3. Switch to Meera and confirm it. Switch to Dev, the East ward officer, to see only the reviewed observation.
 4. Switch to Kiran, assign the case and record a corrective-action note such as “Replaced and levelled the sample slab.”

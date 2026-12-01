@@ -105,7 +105,6 @@ components:
     padding: 24px
   link:
     textColor: "{colors.link}"
-
 ---
 
 # Ataccama Design System

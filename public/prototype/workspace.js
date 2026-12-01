@@ -53,9 +53,30 @@ function node(tag, text = '', className = '') {
   return element;
 }
 
-function feedback(message, tone = '') {
-  byId('feedback').textContent = message;
-  byId('feedback').dataset.tone = tone;
+function feedback(message, tone = '', target = 'feedback') {
+  const status = byId(target);
+  status.textContent = message;
+  status.dataset.tone = tone;
+  status.hidden = false;
+}
+
+function statusTag(text, stateName) {
+  const tag = node('span', text, 'tag');
+  if (stateName) tag.dataset.state = stateName;
+  return tag;
+}
+
+function confirmAction(title, description, action) {
+  const dialog = byId('confirmation');
+  if (dialog.open) return Promise.resolve(false);
+  byId('confirmation-title').textContent = title;
+  byId('confirmation-description').textContent = description;
+  byId('confirmation-action').textContent = action;
+  dialog.returnValue = '';
+  dialog.showModal();
+  return new Promise(resolve => {
+    dialog.addEventListener('close', () => resolve(dialog.returnValue === 'confirm'), { once: true });
+  });
 }
 
 async function call(path, method = 'GET', body) {
@@ -76,17 +97,17 @@ function actionButton(title, action) {
   return button;
 }
 
-async function mutate(path, body, message, method = 'POST') {
+async function mutate(path, body, message, method = 'POST', target = 'feedback') {
   if (inFlight) return false;
   inFlight = true;
   byId('role').disabled = true;
   try {
     state = await call(path, method, body);
     render();
-    feedback(message);
+    if (message) feedback(message, '', target);
     return true;
   } catch (error) {
-    feedback(navigator.onLine ? error.message : 'Offline. Reconnect and submit again.', 'error');
+    feedback(navigator.onLine ? error.message : 'Offline. Reconnect and submit again.', 'error', target);
     if (state) byId('role').value = state.actor;
     return false;
   } finally {
@@ -97,9 +118,11 @@ async function mutate(path, body, message, method = 'POST') {
 
 function reportCard(report) {
   const card = node('article', '', 'case');
-  const title = node('h4', report.summary);
+  const header = node('div', '', 'case-header');
+  const title = node('h3', report.summary);
   title.lang = report.locale;
-  card.append(node('p', statusLabels[report.status], 'tag'), title, node('p', locations[report.segment], 'muted'));
+  header.append(title, statusTag(statusLabels[report.status], report.status));
+  card.append(header, node('p', categories[report.category] + ' · ' + locations[report.segment], 'muted'));
   if (report.observation) {
     const observation = node('p', report.observation);
     observation.lang = report.locale;
@@ -140,19 +163,67 @@ function reportCard(report) {
     form.append(button);
     form.addEventListener('submit', async (event) => {
       event.preventDefault();
-      const ok = await mutate('/reports/' + report.id + '/action', { action: transition.action, note: note?.value.trim() }, 'Report status updated.');
-      if (ok) byId('role').focus();
+      const ok = await mutate('/reports/' + report.id + '/action', {
+        action: transition.action, note: note?.value.trim(),
+      }, 'Report status updated.', 'POST', 'queue-feedback');
+      if (ok) byId('cases-title').focus({ preventScroll: true });
     });
     card.append(form);
   }
   if (report.canDelete) {
     card.append(actionButton('Delete report', async () => {
-      if (window.confirm('Delete this simulated report and its case history?')) {
-        await mutate('/reports/' + report.id, undefined, 'Report deleted.', 'DELETE');
+      if (await confirmAction('Delete this report?', 'Its report and case history will be removed from this workspace.', 'Delete report')) {
+        const ok = await mutate('/reports/' + report.id, undefined, 'Report deleted.', 'DELETE', 'queue-feedback');
+        if (ok) byId('cases-title').focus({ preventScroll: true });
       }
     }));
   }
   return card;
+}
+
+function renderReports() {
+  if (!state) return;
+  const filter = byId('report-filter').value;
+  const term = byId('report-search').value.trim().normalize().toLowerCase();
+  const counts = { all: state.reports.length, actionable: 0, resolved: 0 };
+  const filtered = state.reports.filter(report => {
+    if (report.actions.length) counts.actionable++;
+    if (report.status === 'resolved') counts.resolved++;
+    if (filter === 'actionable' && !report.actions.length) return false;
+    if (filter === 'open' && ['resolved', 'rejected', 'expired'].includes(report.status)) return false;
+    if (['resolved', 'expired'].includes(filter) && report.status !== filter) return false;
+    return !term || [report.summary, locations[report.segment], categories[report.category]]
+      .some(value => value.normalize().toLowerCase().includes(term));
+  });
+  byId('total-count').textContent = counts.all;
+  byId('action-count').textContent = counts.actionable;
+  byId('resolved-count').textContent = counts.resolved;
+  for (const button of document.querySelectorAll('[data-report-filter]')) {
+    button.setAttribute('aria-pressed', String(filter === button.dataset.reportFilter));
+  }
+  const count = byId('report-count');
+  count.hidden = !counts.all;
+  count.textContent = filtered.length + ' of ' + counts.all + ' reports';
+  const list = byId('reports');
+  if (filtered.length) {
+    list.replaceChildren(...filtered.slice().reverse().map(reportCard));
+    return;
+  }
+
+  const empty = node('div', '', 'empty-state');
+  if (term || filter !== 'all') {
+    empty.append(node('p', 'No reports match these filters.', 'empty'));
+    empty.append(actionButton('Clear filters', () => {
+      byId('report-search').value = '';
+      byId('report-filter').value = 'all';
+      renderReports();
+      byId('report-search').focus();
+    }));
+  } else {
+    empty.append(node('p', 'No reports are visible to this account.', 'empty'));
+    if (state.actor === 'resident') empty.append(actionButton('Create your first report', openReport));
+  }
+  list.replaceChildren(empty);
 }
 
 function renderRoutes() {
@@ -163,20 +234,25 @@ function renderRoutes() {
     access: ['broken_footpath', 'access_barrier', 'transit'],
     lighting: ['broken_streetlight'],
   }[preference];
-  byId('routes').replaceChildren(...Object.entries(locations).map(([segment, label]) => {
-    const reports = state.reports.filter(report => report.segment === segment && relevant.includes(report.category));
-    const confirmed = new Set(['confirmed', 'assigned', 'action_recorded', 'resolved', 'reopened']);
-    const active = reports.slice().reverse().find(report => confirmed.has(report.status) && report.status !== 'resolved');
-    const latest = active ?? reports.slice().reverse().find(report => report.status === 'resolved');
-    const card = node('article', '', 'route-card');
-    card.append(node('p', latest ? statusLabels[latest.status] : 'Unknown · no current verified observation', 'tag'), node('h3', label));
+  const confirmed = new Set(['confirmed', 'assigned', 'action_recorded', 'resolved', 'reopened']);
+  const segments = Object.entries(locations);
+  let observed = 0;
+  const cards = segments.map(([segment, label]) => {
+    const reports = state.reports.filter(report => report.segment === segment && relevant.includes(report.category)
+      && confirmed.has(report.status)).reverse();
+    const latest = reports.find(report => report.status !== 'resolved') ?? reports[0];
+    const card = node('article');
+    card.append(node('h3', label), statusTag(latest ? statusLabels[latest.status] : 'Unknown · no current verified observation', latest?.status));
     if (latest) {
-      const description = node('p', latest.summary);
+      observed++;
+      const description = node('p', latest.summary, 'muted');
       description.lang = latest.locale;
       card.append(description, node('p', 'Updated ' + time(latest.timeline.at(-1).at), 'muted'));
     }
     return card;
-  }));
+  });
+  byId('route-coverage').textContent = observed + ' of ' + segments.length + ' segments with current observations';
+  byId('routes').replaceChildren(...cards);
 }
 
 function renderJourney() {
@@ -207,7 +283,7 @@ function renderJourney() {
     const buttons = node('div', '', 'actions');
     for (const action of choices) {
       buttons.append(actionButton(journeyActions[action], () => {
-        void mutate('/journey/action', { action, requestId: crypto.randomUUID() }, 'Simulated journey updated.');
+        void mutate('/journey/action', { action, requestId: crypto.randomUUID() }, 'Simulated journey updated.', 'POST', 'journey-feedback');
       }));
     }
     container.append(buttons);
@@ -225,16 +301,16 @@ function render() {
   byId('role').disabled = false;
   byId('reset').disabled = false;
   byId('role').value = state.actor;
-  byId('report-panel').hidden = state.actor !== 'resident';
+  byId('new-report').hidden = state.actor !== 'resident';
+  byId('new-report').disabled = false;
+  byId('note-link').hidden = state.actor !== 'resident';
   byId('expire-reports').hidden = state.actor !== 'resident' || state.reports.length === 0;
   byId('actor-hint').textContent = actorHelp[state.actor];
   byId('draft-help').textContent = state.aiAvailable
     ? 'Gemini can use an image and description to suggest an editable draft.'
     : 'Gemini is unavailable in this workspace. You can review and submit a manual report.';
   byId('draft').disabled = !state.aiAvailable;
-  const reports = byId('reports');
-  reports.className = 'case-list';
-  reports.replaceChildren(...(state.reports.length ? state.reports.slice().reverse().map(reportCard) : [node('p', 'No reports are visible to this account.', 'empty')]));
+  renderReports();
   const analytics = state.analytics;
   byId('analytics').replaceChildren();
   if (analytics) {
@@ -244,7 +320,11 @@ function render() {
       + ' reviewed · ' + analytics.independentlyResolved + ' independently resolved · ' + mean, 'muted'));
   }
   byId('private-note').hidden = state.actor !== 'resident';
-  byId('note-text').value = state.privateNote?.text ?? '';
+  const savedNote = state.privateNote?.text ?? '';
+  if (state.actor !== 'resident' || byId('note-text').dataset.saved !== savedNote) {
+    byId('note-text').value = savedNote;
+    byId('note-text').dataset.saved = savedNote;
+  }
   byId('delete-note').hidden = !state.privateNote;
   renderRoutes();
   renderJourney();
@@ -291,7 +371,7 @@ byId('draft').addEventListener('click', async () => {
   if (!byId('description').reportValidity() || inFlight) return;
   inFlight = true;
   byId('draft').disabled = true;
-  feedback('Generating editable draft…');
+  feedback('Generating editable draft…', '', 'report-feedback');
   try {
     let file = byId('image').files[0];
     if (useSample) {
@@ -311,10 +391,10 @@ byId('draft').addEventListener('click', async () => {
     byId('summary').value = result.draft.summary;
     byId('observation').value = result.draft.observation ?? '';
     byId('unknowns').value = result.draft.unknowns.join(', ');
-    feedback('Draft generated by ' + result.model + '. Review and edit before submitting.');
+    feedback('Draft generated by ' + result.model + '. Review and edit before submitting.', '', 'report-feedback');
     byId('category').focus();
   } catch (error) {
-    feedback(navigator.onLine ? error.message : 'Offline. Your draft remains in the form.', 'error');
+    feedback(navigator.onLine ? error.message : 'Offline. Your draft remains in the form.', 'error', 'report-feedback');
   } finally {
     inFlight = false;
     byId('draft').disabled = !state.aiAvailable;
@@ -334,11 +414,15 @@ byId('report-form').addEventListener('submit', async (event) => {
     observation: byId('observation').value.trim() || null,
     unknowns: byId('unknowns').value.split(',').map(item => item.trim()).filter(Boolean),
     retentionHours: Number(byId('retention').value),
-  }, 'Report submitted. Switch to the West ward reviewer to review it.');
+  }, null, 'POST', 'report-feedback');
   if (ok) {
     clearReportForm();
-    byId('report-title').tabIndex = -1;
-    byId('report-title').focus();
+    byId('report-panel').close();
+    byId('report-search').value = '';
+    byId('report-filter').value = 'all';
+    renderReports();
+    feedback('Report submitted. Switch to the West ward reviewer to review it.', '', 'queue-feedback');
+    byId('cases-title').focus();
   }
 });
 
@@ -346,32 +430,82 @@ function clearReportForm() {
   byId('report-form').reset();
   byId('locale').dispatchEvent(new Event('change'));
   byId('image-info').textContent = '';
+  byId('report-feedback').hidden = true;
   byId('sample-preview').hidden = true;
   useSample = false;
   reportRequestId = undefined;
 }
 
+function openReport() {
+  if (!state || state.actor !== 'resident' || inFlight) return;
+  byId('report-panel').showModal();
+}
+
+byId('new-report').addEventListener('click', openReport);
+byId('report-search').addEventListener('input', renderReports);
+byId('report-filter').addEventListener('change', renderReports);
+for (const button of document.querySelectorAll('[data-report-filter]')) {
+  button.addEventListener('click', () => {
+    byId('report-filter').value = button.dataset.reportFilter;
+    renderReports();
+    byId('cases-title').focus();
+  });
+}
+
+const navigation = document.querySelector('.sidebar-nav');
+const menuToggle = byId('menu-toggle');
+menuToggle.addEventListener('click', () => {
+  menuToggle.setAttribute('aria-expanded', String(menuToggle.getAttribute('aria-expanded') === 'false'));
+});
+function syncNavigation() {
+  const current = location.hash || '#overview';
+  for (const link of navigation.querySelectorAll('a')) {
+    if (link.hash === current) link.setAttribute('aria-current', 'location');
+    else link.removeAttribute('aria-current');
+  }
+}
+navigation.addEventListener('click', event => {
+  if (!event.target.closest('a')) return;
+  if (menuToggle.getAttribute('aria-expanded') === 'true') {
+    menuToggle.setAttribute('aria-expanded', 'false');
+    menuToggle.focus({ preventScroll: true });
+  }
+});
+window.addEventListener('hashchange', syncNavigation);
+syncNavigation();
+
 byId('role').addEventListener('change', async () => {
   const actor = byId('role').value;
-  await mutate('/actor', { actor }, 'Active account: ' + state.actors[actor] + '.');
+  if (await mutate('/actor', { actor }, 'Active account: ' + state.actors[actor] + '.')) {
+    for (const target of ['queue-feedback', 'journey-feedback', 'note-feedback']) byId(target).hidden = true;
+  }
 });
 byId('preference').addEventListener('change', renderRoutes);
-byId('expire-reports').addEventListener('click', () => { void mutate('/simulate-report-expiry', {}, 'Report expiry simulated. Route coverage updated.'); });
+byId('expire-reports').addEventListener('click', () => { void mutate('/simulate-report-expiry', {}, 'Report expiry simulated. Route coverage updated.', 'POST', 'queue-feedback'); });
 byId('reset').addEventListener('click', async () => {
-  if (window.confirm('Reset this synthetic workspace and remove its reports and journey?')) {
-    if (await mutate('/reset', {}, 'Workspace reset.')) clearReportForm();
+  if (!await confirmAction('Reset the workspace?', 'All reports, notes and the simulated journey in this workspace will be removed.', 'Reset workspace')) return;
+  if (await mutate('/reset', {}, 'Workspace reset.')) {
+    clearReportForm();
+    byId('report-search').value = '';
+    byId('report-filter').value = 'all';
+    byId('note-text').value = '';
+    for (const target of ['queue-feedback', 'journey-feedback', 'note-feedback']) byId(target).hidden = true;
+    renderReports();
   }
 });
 byId('journey-form').addEventListener('submit', (event) => {
   event.preventDefault();
-  void mutate('/journey', { shareWithFriend: byId('consent-friend').checked, shareRedWithParent: byId('consent-parent').checked }, 'Simulated journey started.');
+  void mutate('/journey', { shareWithFriend: byId('consent-friend').checked, shareRedWithParent: byId('consent-parent').checked }, 'Simulated journey started.', 'POST', 'journey-feedback');
 });
 byId('private-note-form').addEventListener('submit', (event) => {
   event.preventDefault();
-  void mutate('/private-note', { text: byId('note-text').value.trim() }, 'Private note saved in this sandbox.');
+  void mutate('/private-note', { text: byId('note-text').value.trim() }, 'Private note saved in this sandbox.', 'POST', 'note-feedback');
 });
-byId('delete-note').addEventListener('click', () => {
-  void mutate('/private-note', undefined, 'Private note deleted.', 'DELETE');
+byId('delete-note').addEventListener('click', async () => {
+  if (await confirmAction('Delete the private note?', 'The saved note will be removed from this workspace.', 'Delete note')) {
+    const ok = await mutate('/private-note', undefined, 'Private note deleted.', 'DELETE', 'note-feedback');
+    if (ok) byId('note-text').focus({ preventScroll: true });
+  }
 });
 window.addEventListener('offline', () => feedback('Offline. Report actions require a connection and are never queued.', 'error'));
 window.addEventListener('online', () => feedback('Back online. You can retry an unfinished action.'));
