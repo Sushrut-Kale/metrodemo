@@ -93,25 +93,26 @@ const sampleRoutes = [
 
 // Screen Navigation
 function navigateTo(screenId) {
-  const screens = document.querySelectorAll('.screen');
-  screens.forEach((s) => s.classList.remove('active'));
-
   const target = document.getElementById(screenId);
-  if (target) {
-    target.classList.add('active');
+  if (!target?.classList.contains('screen')) return;
+
+  document.querySelector('.screen.active')?.classList.remove('active');
+  target.classList.add('active');
+  document.getElementById('app').dataset.screen = screenId;
+
+  document.querySelectorAll('.nav-item').forEach((button) => {
+    if (button.dataset.target === screenId) button.setAttribute('aria-current', 'page');
+    else button.removeAttribute('aria-current');
+  });
+
+  const heading = target.querySelector('h1, h2');
+  if (heading) {
+    heading.tabIndex = -1;
+    heading.focus({ preventScroll: true });
   }
 
-  // Update bottom nav highlighting
-  const navItems = document.querySelectorAll('.nav-item');
-  navItems.forEach((btn) => btn.classList.remove('active'));
-
-  if (screenId === 'screen-home') navItems[0]?.classList.add('active');
-  else if (screenId === 'screen-map') {
-    navItems[1]?.classList.add('active');
-    setTimeout(initMap, 150);
-  } else if (screenId === 'screen-journey') navItems[2]?.classList.add('active');
-  else if (screenId === 'screen-hazards') navItems[3]?.classList.add('active');
-  else if (screenId === 'screen-directory') navItems[4]?.classList.add('active');
+  window.scrollTo({ top: 0, behavior: 'instant' });
+  if (screenId === 'screen-map') initMap();
 }
 
 // Map Initialization
@@ -123,6 +124,11 @@ function initMap() {
 
   const mapContainer = document.getElementById('mapView');
   if (!mapContainer) return;
+  if (!window.L) {
+    mapContainer.textContent = 'The map is unavailable. Reconnect and reload to try again.';
+    return;
+  }
+  mapContainer.textContent = '';
 
   // Center on Pune (Shivajinagar / Deccan Gymkhana)
   mapInstance = L.map('mapView').setView([18.5246, 73.8415], 13);
@@ -136,7 +142,7 @@ function initMap() {
   // Plot Assistance Facilities (Police & Hospitals)
   pilotFacilities.forEach((fac) => {
     const iconSymbol = fac.category === 'police' ? '👮' : fac.category === 'sakhi' ? '🧕' : '🏥';
-    const markerHtml = `<div style="font-size: 20px; text-shadow: 0 0 4px #000;">${iconSymbol}</div>`;
+    const markerHtml = `<div style="font-size: 20px;">${iconSymbol}</div>`;
     const customIcon = L.divIcon({ html: markerHtml, className: 'map-facility-marker' });
 
     L.marker([fac.lat, fac.lon], { icon: customIcon })
@@ -162,7 +168,7 @@ function initMap() {
     [18.5074, 73.8077],
   ];
 
-  L.polyline(routeCoords, { color: '#8b5cf6', weight: 5, opacity: 0.85, dashArray: '8, 8' })
+  L.polyline(routeCoords, { color: getComputedStyle(mapContainer).getPropertyValue('--secondary').trim(), weight: 5, opacity: 0.85, dashArray: '8, 8' })
     .addTo(mapInstance)
     .bindPopup('<strong>Recommended Pilot Corridor</strong><br>High lighting & 4 verified assistance facilities.');
 }
@@ -190,7 +196,7 @@ function renderHazardsList() {
         <p class="hazard-desc">${h.description}</p>
         <div class="hazard-footer">
           <span>${h.location}</span>
-          <span style="color: #94a3b8;">${h.freshness}</span>
+          <span class="freshness-label">${h.freshness}</span>
         </div>
       </div>
     `
@@ -226,17 +232,17 @@ function renderRoutes() {
   list.innerHTML = sampleRoutes
     .map(
       (r) => `
-    <div class="hazard-card" style="border-left: 5px solid ${r.recommended ? '#10b981' : '#f97316'};">
+    <div class="hazard-card ${r.recommended ? 'route-recommended' : 'route-caution'}">
       <div class="hazard-header">
         <span class="hazard-title">${r.name}</span>
         <span class="status-badge ${r.threatLevel.toLowerCase()}">${r.threatLevel}</span>
       </div>
-      <p style="font-size: 0.85rem; margin: 4px 0;"><strong>Distance:</strong> ${r.distance} | <strong>Duration:</strong> ${r.duration}</p>
-      <p style="font-size: 0.8rem; color: #34d399; margin-bottom: 4px;">✅ ${r.pros}</p>
-      <p style="font-size: 0.8rem; color: #fbbf24; margin-bottom: 8px;">⚠️ ${r.warnings}</p>
+      <p class="route-detail"><strong>Distance:</strong> ${r.distance} | <strong>Duration:</strong> ${r.duration}</p>
+      <p class="route-detail route-pros">✅ ${r.pros}</p>
+      <p class="route-detail route-warnings">⚠️ ${r.warnings}</p>
       <div class="hazard-footer">
         <span>Assistance Density: <strong>${r.assistancePoints} facilities</strong></span>
-        <button class="primary-btn" style="width: auto; padding: 6px 14px; font-size: 0.8rem;" onclick="startJourneyWithRoute('${r.id}')">Start Safe Journey</button>
+        <button class="primary-btn" onclick="startJourney()">Start Safe Journey</button>
       </div>
     </div>
   `
@@ -305,8 +311,8 @@ function renderNotifications() {
       (n) => `
     <div class="hazard-card">
       <strong>⚠️ ${n.title}</strong>
-      <p style="font-size: 0.8rem; color: #94a3b8; margin: 4px 0;">${n.message}</p>
-      <span style="font-size: 0.72rem; color: #64748b;">${n.time}</span>
+      <p class="hazard-desc">${n.message}</p>
+      <span class="timestamp-tag">${n.time}</span>
     </div>
   `
     )
@@ -363,7 +369,7 @@ function saveAlertPreferences() {
 }
 
 // Safety Journey
-function startJourneyWithRoute(routeId) {
+function startJourney() {
   navigateTo('screen-journey');
   startJourneyTimer();
 }
@@ -371,6 +377,7 @@ function startJourneyWithRoute(routeId) {
 function startJourneyTimer() {
   if (activeJourneyInterval) clearInterval(activeJourneyInterval);
   journeySecondsRemaining = 15 * 60;
+  document.getElementById('journeyCountdown').textContent = '15:00';
 
   activeJourneyInterval = setInterval(() => {
     if (journeySecondsRemaining > 0) {
@@ -426,9 +433,8 @@ document.getElementById('languageSelect')?.addEventListener('change', (e) => {
   currentLanguage = e.target.value;
   const translations = {
     en: {
-      title: 'NIRBHAYA',
-      onboardTitle: 'Empowered, Informed Mobility',
-      onboardSubtitle: 'A community-powered, privacy-first personal safety companion for women and gender-diverse commuters.',
+      title: 'nirbhaya.',
+      onboardSubtitle: 'Explore your city, plan your journeys, and stay connected with a community that looks out for you.',
     },
     hi: {
       title: 'निर्भया',
@@ -444,7 +450,14 @@ document.getElementById('languageSelect')?.addEventListener('change', (e) => {
 
   const t = translations[currentLanguage] || translations.en;
   document.getElementById('appTitle').innerText = t.title;
-  document.getElementById('onboardTitle').innerText = t.onboardTitle;
+  const headline = document.getElementById('onboardTitle');
+  if (currentLanguage === 'en') {
+    const period = document.createElement('span');
+    period.textContent = '.';
+    headline.replaceChildren('Freedom in', document.createElement('br'), 'every step', period);
+  } else {
+    headline.textContent = t.onboardTitle;
+  }
   document.getElementById('onboardSubtitle').innerText = t.onboardSubtitle;
 });
 
@@ -455,4 +468,8 @@ window.addEventListener('DOMContentLoaded', () => {
   renderFacilities();
   renderExplanation();
   renderNotifications();
+
+  const shortcut = new URLSearchParams(window.location.search).get('screen');
+  if (shortcut === 'sos') navigateTo('screen-sos');
+  else if (shortcut === 'journey') navigateTo('screen-journey');
 });

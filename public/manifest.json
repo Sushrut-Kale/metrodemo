@@ -5,31 +5,44 @@
   "start_url": "/index.html",
   "display": "standalone",
   "orientation": "portrait",
-  "background_color": "#0f172a",
-  "theme_color": "#e11d48",
+  "background_color": "#FFFFFF",
+  "theme_color": "#F655B5",
   "icons": [
     {
-      "src": "data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🛡️</text></svg>",
-      "sizes": "192x192 512x512",
+      "src": "assets/nirbhaya.svg",
+      "sizes": "any",
       "type": "image/svg+xml",
-      "purpose": "any maskable"
+      "purpose": "any"
     }
   ],
-  "categories": ["lifestyle", "utilities"],
+  "categories": [
+    "lifestyle",
+    "utilities"
+  ],
   "shortcuts": [
     {
       "name": "1-Tap SOS",
       "short_name": "SOS",
       "description": "Trigger deterministic emergency SOS broadcast",
       "url": "/index.html?screen=sos",
-      "icons": [{ "src": "data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🚨</text></svg>", "sizes": "96x96" }]
+      "icons": [
+        {
+          "src": "data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🚨</text></svg>",
+          "sizes": "96x96"
+        }
+      ]
     },
     {
       "name": "Safety Journey",
       "short_name": "Journey",
       "description": "Start a timed walking session with check-in deadline",
       "url": "/index.html?screen=journey",
-      "icons": [{ "src": "data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🚶‍♀️</text></svg>", "sizes": "96x96" }]
+      "icons": [
+        {
+          "src": "data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🚶‍♀️</text></svg>",
+          "sizes": "96x96"
+        }
+      ]
     }
   ]
 }
