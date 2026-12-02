@@ -17,20 +17,19 @@ import {
   Menu,
   MessageSquare,
   Mic,
-  Moon,
   PanelLeftClose,
   PanelLeftOpen,
   QrCode,
   Route,
   Settings,
   Shield,
-  Sun,
   Users,
 } from 'lucide-react';
 import { NirbhayaEmblem } from '@/components/brand/NirbhayaBrand';
 import { EmergencyControls } from '@/components/emergency/EmergencyControls';
 import { Badge, Button, Card, StatusNotice } from '@/components/ui/Primitives';
 import { DEMO_USERS, isFirebaseEmulatorMode } from '@/lib/firebase';
+import { ThemeSwitch } from '@/components/ui/InteractionControls';
 import { LOCALE_LABELS } from '@/lib/i18n';
 import { isBackendConfigured } from '@/services/api';
 import { useAuth } from '@/stores/authStore';
