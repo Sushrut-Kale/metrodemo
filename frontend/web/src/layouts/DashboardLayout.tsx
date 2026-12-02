@@ -26,7 +26,6 @@ import {
   Users,
 } from 'lucide-react';
 import { NirbhayaEmblem } from '@/components/brand/NirbhayaBrand';
-import { EmergencyControls } from '@/components/emergency/EmergencyControls';
 import { Badge, Button, LinkButton, Card, StatusNotice } from '@/components/ui/Primitives';
 import { DEMO_USERS, isFirebaseEmulatorMode } from '@/lib/firebase';
 import { WorkspaceProfile } from '@/components/workspace/WorkspaceProfile';
@@ -111,7 +110,7 @@ export function DashboardLayout({ children }: { children: React.ReactNode }) {
   };
 
   return (
-    <div className="min-h-dvh flex bg-[var(--bg)] text-[var(--text)]">
+    <div className="min-h-dvh flex text-[var(--text)]">
       <a href="#dashboard-main" className="skip-link">
         Skip to workspace
       </a>
@@ -213,7 +212,7 @@ export function DashboardLayout({ children }: { children: React.ReactNode }) {
 
       {/* Main Content Area */}
       <div className="flex-1 flex flex-col min-w-0 pb-20 md:pb-0">
-        <header className="sticky top-0 z-30 flex flex-wrap items-center justify-between gap-3 border-b border-[var(--border)] bg-[var(--bg)]/90 px-4 py-3 backdrop-blur-md md:px-6">
+        <header className="sticky top-0 z-30 flex flex-wrap items-center justify-between gap-3 border-b border-[var(--border)] site-glass-bar px-4 py-3 backdrop-blur-md md:px-6">
           <div className="flex items-center gap-2.5">
             <button
               type="button"
@@ -236,7 +235,6 @@ export function DashboardLayout({ children }: { children: React.ReactNode }) {
           </div>
 
           <div className="flex flex-wrap items-center gap-2">
-            <EmergencyControls compact />
             <select
               aria-label="Workspace language"
               value={locale}
@@ -336,7 +334,7 @@ export function DashboardLayout({ children }: { children: React.ReactNode }) {
       {/* Smartphone Bottom Navigation */}
       <nav
         aria-label="Mobile bottom navigation"
-        className="fixed bottom-0 inset-x-0 z-40 flex items-center justify-around border-t border-[var(--border)] bg-[var(--surface)]/95 px-2 py-2 backdrop-blur-md md:hidden"
+        className="fixed bottom-0 inset-x-0 z-40 flex items-center justify-around border-t border-[var(--border)] site-glass-bar px-2 py-2 backdrop-blur-md md:hidden"
       >
         {[
           { to: '/dashboard', label: 'Home', hint: 'Workspace overview', icon: Home },

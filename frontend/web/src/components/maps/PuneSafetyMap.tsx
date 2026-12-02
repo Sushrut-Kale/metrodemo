@@ -50,7 +50,7 @@ function createPinIcon(category: MapPlacePoint['category'], count = 1) {
 function MapViewportSync({ center }: { center: [number, number] }) {
   const map = useMap();
   useEffect(() => {
-    map.flyTo(center, map.getZoom(), { duration: 0.6 });
+    map.setView(center, map.getZoom(), { animate: false });
   }, [center, map]);
   return null;
 }
@@ -60,11 +60,17 @@ export function PuneSafetyMap({
   extraReports = [],
   extraEvents = [],
   compact = false,
+  nearbyCenter,
+  directoryPoints,
+  sampleDirectory = false,
 }: {
   heightClass?: string;
   extraReports?: MapPlacePoint[];
   extraEvents?: MapPlacePoint[];
   compact?: boolean;
+  nearbyCenter?: [number, number] | null;
+  directoryPoints?: MapPlacePoint[];
+  sampleDirectory?: boolean;
 }) {
   const [engine, setEngine] = useState<MapEngine>('osm');
   const [layers, setLayers] = useState<Record<LayerKey, boolean>>({
@@ -81,6 +87,8 @@ export function PuneSafetyMap({
   const [center, setCenter] = useState<[number, number]>(PUNE_CENTER);
   const [userGps, setUserGps] = useState<[number, number] | null>(null);
   const [gpsStatus, setGpsStatus] = useState<string | null>(null);
+  const viewport = nearbyCenter === undefined ? center : nearbyCenter ?? PUNE_CENTER;
+  const gps = nearbyCenter === undefined ? userGps : nearbyCenter;
   const [searchQuery, setSearchQuery] = useState('');
   const [searchResults, setSearchResults] = useState<Array<{ label: string; lat: number; lng: number }>>([]);
   const [osrmRoute, setOsrmRoute] = useState<Array<[number, number]> | null>(null);
@@ -95,6 +103,7 @@ export function PuneSafetyMap({
   });
 
   const allPoints = useMemo(() => {
+    if (directoryPoints) return directoryPoints.filter((point) => layers[point.category]);
     const defaults: MapPlacePoint[] = [
       ...PUNE_INFRASTRUCTURE_POINTS,
       {
@@ -117,7 +126,7 @@ export function PuneSafetyMap({
       ...extraEvents,
     ];
     return defaults.filter((pt) => layers[pt.category]);
-  }, [extraEvents, extraReports, layers]);
+  }, [directoryPoints, extraEvents, extraReports, layers]);
 
   const clusteredPoints = useMemo(() => {
     if (!clusterEnabled) return allPoints.map((p) => ({ point: p, count: 1 }));
@@ -174,7 +183,7 @@ export function PuneSafetyMap({
     <Card className="p-4 md:p-5 space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div>
-          <h3 className="font-display text-lg font-bold">Pune Interactive Safety Map</h3>
+          <h3 className="font-display text-lg font-bold">{directoryPoints ? 'Nearby places map' : 'Pune Interactive Safety Map'}</h3>
           {!compact && (
             <p className="text-xs text-[var(--text-muted)]">
               Switch between OpenStreetMap, Google Maps SDK initialization, and interactive 3D corridor view.
@@ -209,7 +218,7 @@ export function PuneSafetyMap({
         </div>
       </div>
 
-      {!compact && engine === 'osm' && (
+      {!compact && engine === 'osm' && nearbyCenter === undefined && (
         <div className="space-y-3">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <form onSubmit={handleSearch} className="flex flex-1 flex-wrap gap-2 min-w-[240px]">
@@ -307,14 +316,14 @@ export function PuneSafetyMap({
         <Hero3DMobilityScene heightClass={heightClass} compact={compact} />
       ) : (
         <div className={`relative w-full overflow-hidden rounded-2xl border border-[var(--border)] ${heightClass}`}>
-          <MapContainer center={center} zoom={13} className="h-full w-full" scrollWheelZoom={false}>
-            <MapViewportSync center={center} />
+          <MapContainer center={viewport} zoom={13} className="h-full w-full" scrollWheelZoom={false}>
+            <MapViewportSync center={viewport} />
             <TileLayer
               attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
               url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
             />
 
-            {layers.routes &&
+            {layers.routes && (!directoryPoints || sampleDirectory) &&
               PUNE_SAMPLE_ROUTES.map((route, idx) => (
                 <Polyline
                   key={route.id}
@@ -342,13 +351,13 @@ export function PuneSafetyMap({
               </Polyline>
             )}
 
-            {userGps && (
+            {gps && (
               <CircleMarker
-                center={userGps}
+                center={gps}
                 radius={9}
                 pathOptions={{ color: '#1A0C42', fillColor: '#F655B5', fillOpacity: 0.92 }}
               >
-                <Popup>Your authorised local GPS position (private to your device)</Popup>
+                <Popup>Device location</Popup>
               </CircleMarker>
             )}
 
@@ -376,7 +385,7 @@ export function PuneSafetyMap({
         </div>
       )}
 
-      {selectedPoint && engine === 'osm' && (
+      {selectedPoint && engine === 'osm' && allPoints.some((point) => point.id === selectedPoint.id) && (
         <div className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-[var(--border)] bg-[var(--surface-soft)] px-4 py-3 text-sm">
           <div>
             <div className="flex items-center gap-2">

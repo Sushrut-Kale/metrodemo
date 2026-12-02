@@ -19,7 +19,7 @@ export function InstitutionLayout({ children }: { children: React.ReactNode }) {
   const { firebaseUser, profile, signInDemoAccount, darkMode, toggleDarkMode } = useAuth();
 
   return (
-    <div className="min-h-dvh flex flex-col bg-[var(--bg)] text-[var(--text)]">
+    <div className="min-h-dvh flex flex-col text-[var(--text)]">
       <header className="sticky top-0 z-30 border-b border-[var(--border)] bg-[var(--surface)]/92 backdrop-blur-md">
         <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-4 px-4 py-3.5 md:px-8">
           <div className="flex items-center gap-3">

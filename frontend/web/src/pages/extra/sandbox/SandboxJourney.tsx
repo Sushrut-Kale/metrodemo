@@ -32,7 +32,7 @@ export function SandboxJourney({ state, busy, onStart, onAction }: {
   const pending = journey?.alerts.some((alert) => !alert.acknowledged);
 
   return (
-    <Card className="space-y-4">
+    <Card id="sandbox-journey" className="scroll-mt-24 space-y-4">
       <div>
         <h2 className="text-lg font-semibold">Simulated journey</h2>
         <p className="mt-1 text-sm text-[var(--text-muted)]">Alerts stay in this workspace. Sharing starts off.</p>

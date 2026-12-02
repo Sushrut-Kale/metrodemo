@@ -530,3 +530,42 @@ export function JourneyTimelineLineChart() {
     </Card>
   );
 }
+
+export function NearbyEvidenceRadar({ data, loading, unavailable }: {
+  data: Array<{ label: string; count: number }>;
+  loading: boolean;
+  unavailable: boolean;
+}) {
+  const hasEvidence = data.some(({ count }) => count > 0);
+
+  return (
+    <Card className="min-w-0">
+      <h3 className="text-lg font-semibold">Route Condition Radar</h3>
+      <p className="mt-1 text-sm text-[var(--text-muted)]">Counts of available map evidence within 5 km. Zero records indicate limited coverage. These counts do not predict safety.</p>
+      {loading && <p role="status" className="mt-3 text-sm">Loading nearby observations…</p>}
+      {unavailable && <p role="status" className="mt-3 text-sm">Nearby evidence is unavailable.</p>}
+      {!loading && !unavailable && !hasEvidence && <p role="status" className="mt-3 text-sm">No mapped conditions available here.</p>}
+      {hasEvidence && (
+        <>
+          <div aria-hidden="true" className="mt-3 h-64 min-w-0">
+            <ResponsiveContainer width="100%" height="100%">
+              <RadarChart data={data} outerRadius="64%">
+                <PolarGrid stroke="var(--border-strong)" />
+                <PolarAngleAxis dataKey="label" tick={{ fontSize: 10, fill: 'var(--text-secondary)' }} />
+                <PolarRadiusAxis allowDecimals={false} domain={[0, 'auto']} tick={{ fill: 'var(--text-muted)' }} />
+                <Radar dataKey="count" stroke="#6A2CF5" fill="#9f7bff" fillOpacity={0.45} isAnimationActive={false} />
+              </RadarChart>
+            </ResponsiveContainer>
+          </div>
+          <dl className="mt-3 grid grid-cols-2 gap-2 text-xs">
+            {data.map(({ label, count }) => (
+              <div key={label} className="flex justify-between gap-1.5 rounded-lg bg-[var(--surface-soft)] p-2">
+                <dt>{label}</dt><dd className="font-semibold">{count}</dd>
+              </div>
+            ))}
+          </dl>
+        </>
+      )}
+    </Card>
+  );
+}
