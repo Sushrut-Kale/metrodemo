@@ -146,14 +146,16 @@ describe('Prototype sandbox API', () => {
     await request(app).get('/api/health').expect(200, { status: 'ok' });
     await request(app).get('/api/ready').expect(503, { status: 'unavailable' });
     const llms = await request(app).get('/llms.txt').expect('Content-Type', /text\/plain/).expect(200);
+    expect(llms.text.startsWith(readFileSync('llms.txt', 'utf8').trimEnd())).toBe(true);
     expect(llms.text).toContain('https://sandbox.example.org/evaluation');
     expect(llms.text).toContain('https://sandbox.example.org/evidence-summary.md');
     const full = await request(app).get('/llms-full.txt').expect('Content-Type', /text\/plain/).expect(200);
-    expect(full.text).toContain('Try one report from start to finish');
+    expect(full.text).toBe(readFileSync('llms-full.txt', 'utf8'));
     const robots = await request(app).get('/robots.txt').expect(200);
     expect(robots.text).toContain('Disallow: /api/');
     expect(robots.text).toContain('Sitemap: https://sandbox.example.org/sitemap.xml');
-    await request(app).get('/robot.md').expect('Content-Type', /text\/plain/).expect(200);
+    const robot = await request(app).get('/robot.md').expect('Content-Type', /text\/plain/).expect(200);
+    expect(robot.text).toBe(readFileSync('ROBOT.md', 'utf8'));
     await request(app).get('/evidence-summary.md').expect('Content-Type', /text\/plain/).expect(200);
     await request(app).get('/evidence/judging.md').expect('Content-Type', /text\/plain/).expect(200);
     const sitemap = await request(app).get('/sitemap.xml').expect(200);

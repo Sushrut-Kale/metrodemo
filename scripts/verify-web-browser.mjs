@@ -141,7 +141,7 @@ async function run() {
 
   for (const [route, contentType, expected] of [
     ['/llms.txt', /text\/plain/, '[Evidence brief](/evidence-summary.md)'],
-    ['/llms-full.txt', /text\/plain/, '# Nirbhaya evaluation brief'],
+    ['/llms-full.txt', /text\/plain/, '# Nirbhaya full project guide'],
     ['/robots.txt', /text\/plain/, 'Disallow: /api/'],
     ['/robot.md', /text\/(plain|markdown)/, '# Nirbhaya crawler guide'],
     ['/evidence-summary.md', /text\/(plain|markdown)/, 'Try one report from start to finish'],

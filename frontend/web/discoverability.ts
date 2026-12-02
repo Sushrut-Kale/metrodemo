@@ -35,24 +35,38 @@ export function discoverability(rawOrigin?: string): Plugin {
     });
   }
 
-  let publicDir: string;
-  function fullText() {
-    return ['llms.txt', 'evidence-summary.md']
-      .map((file) => readFileSync(path.join(publicDir, file), 'utf8').trim())
-      .join('\n\n---\n\n') + '\n';
+  const rootDocuments = new Map([
+    ['/llms.txt', 'llms.txt'],
+    ['/llms-full.txt', 'llms-full.txt'],
+    ['/robot.md', 'ROBOT.md'],
+  ]);
+  let repositoryRoot: string;
+  function documentAsset(route: string, file: string) {
+    let body = readFileSync(path.join(repositoryRoot, file), 'utf8');
+    if (route === '/llms.txt') {
+      body = [
+        body.trimEnd(),
+        '## On this site',
+        [
+          `- [Evidence brief](${origin ?? ''}/evidence-summary.md): What to demonstrate and how to verify it.`,
+          `- [Evaluation](${origin ?? ''}/evaluation): Feature status and recorded verification.`,
+          `- [Civic sandbox](${origin ?? ''}/demo): Interactive simulation.`,
+        ].join('\n'),
+      ].join('\n\n') + '\n';
+    }
+    return { type: 'text/plain; charset=utf-8', body };
   }
   return {
     name: 'nirbhaya-discoverability',
     configResolved(config) {
-      publicDir = config.publicDir;
+      repositoryRoot = path.resolve(config.root, '..', '..');
     },
     configureServer(server) {
       server.middlewares.use((req, res, next) => {
         if (req.method !== 'GET' && req.method !== 'HEAD') return next();
-        const requestPath = req.url?.split('?')[0];
-        const asset = requestPath === '/llms-full.txt'
-          ? { type: 'text/plain; charset=utf-8', body: fullText() }
-          : assets.get(requestPath ?? '');
+        const requestPath = req.url?.split('?')[0] ?? '';
+        const file = rootDocuments.get(requestPath);
+        const asset = file ? documentAsset(requestPath, file) : assets.get(requestPath);
         if (!asset) return next();
         res.setHeader('Content-Type', asset.type);
         res.end(asset.body);
@@ -62,7 +76,9 @@ export function discoverability(rawOrigin?: string): Plugin {
       for (const [route, { body }] of assets) {
         this.emitFile({ type: 'asset', fileName: route.slice(1), source: body });
       }
-      this.emitFile({ type: 'asset', fileName: 'llms-full.txt', source: fullText() });
+      for (const [route, file] of rootDocuments) {
+        this.emitFile({ type: 'asset', fileName: route.slice(1), source: documentAsset(route, file).body });
+      }
     },
     transformIndexHtml() {
       const structuredData = {

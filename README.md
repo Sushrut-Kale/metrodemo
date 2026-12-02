@@ -2,9 +2,9 @@
 
 **Freedom in Every Step.** Nirbhaya is a Pune Metro mobility prototype for reporting infrastructure barriers and seeing what happened next. It serves women and gender-diverse commuters, riders who need step-free access, and civic teams that need a reviewable record of corrective action.
 
-**[Demo walkthrough](docs/DEMO.md)** · **[Architecture](docs/ARCHITECTURE.md)** · **[Feature register](docs/FEATURE_REGISTER.md)** · **[Test evidence](EVALUATION.json)**
+**[Demo walkthrough](docs/DEMO.md)** · **[Architecture](ARCHITECTURE.md)** · **[Features matrix](FEATURES_MATRIX.md)** · **[Test evidence](EVALUATION.json)**
 
-The deployment serves an [evaluation brief](frontend/web/public/evidence-summary.md) and an [LLM-readable project index](frontend/web/public/llms.txt) for reviewers and discovery tools.
+Start with the [evaluation brief](frontend/web/public/evidence-summary.md), [project index](llms.txt) or [full text guide](llms-full.txt).
 
 ## The workflow
 
@@ -71,6 +71,11 @@ The project-local [design and animation skills](.agents/README.md) support the R
 
 | Document | Contents |
 | --- | --- |
+| [API and routes](API_AND_ROUTES.md) | Browser entry points and the sandbox and Firebase API surfaces |
+| [Security and privacy](SECURITY_PRIVACY.md) | Consent, access control, provider boundaries and data handling |
+| [Testing and QA](TESTING_AND_QA.md) | Reproduction commands, evidence scope and reports |
+| [Implementation notes](implementation.md) and [delivery plan](plan.md) | Source entry points, demo steps and pending pilot work |
+| [Crawler guide](ROBOT.md) | Public discovery files and site configuration |
 | [Gemini integration](docs/GEMINI_INTEGRATION.md) | Image and text input, runtime schema, provider fallback |
 | [AI evaluation](docs/AI_EVALUATION.md) | SafetyBench methodology, metrics and artifacts |
 | [Model card](docs/MODEL_CARD.md) and [data card](docs/DATA_CARD.md) | Intended use, sample provenance and limits |
@@ -81,6 +86,6 @@ The project-local [design and animation skills](.agents/README.md) support the R
 
 ## Prior work and contributors
 
-This implementation was requested on **1 December 2026 IST**. It extends pre-event Nirbhaya work and is recorded as prior work for the Pune Metro event. Git history records source contributions. A separately eligible build and any reuse of these files must follow organizer directions. [Prior-work record](docs/PRIOR_WORK.md) Package metadata is `UNLICENSED`. No public source or live deployment is claimed.
+This implementation was requested on **1 December 2026 IST**. It extends pre-event Nirbhaya work and is recorded as prior work for the Pune Metro event. Git history records source contributions. A separately eligible build and any reuse of these files must follow organizer directions. The project manifest records the repository URL and deployment status. [Prior-work record](docs/PRIOR_WORK.md) · [License status](LICENSE) · [Project manifest](PROJECT_MANIFEST.json)
 
 Nirbhaya project maintainers supplied the concept and existing repository. Codex implemented the evaluation prototype and accompanying checks. [Contribution guide](CONTRIBUTING.md)

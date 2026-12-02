@@ -22,6 +22,7 @@ for (const item of cases) {
 }
 
 const registry = parse('FEATURES.json').features;
+const repositoryBlob = parse('PROJECT_MANIFEST.json').repositoryUrl + '/blob/main/';
 const featureIds = new Set();
 for (const feature of registry) {
   if (featureIds.has(feature.id)) throw new Error('Duplicate feature: ' + feature.id);
@@ -45,15 +46,18 @@ if (process.argv.includes('--write')) writeFileSync('docs/FEATURE_REGISTER.md', 
 else if (readFileSync('docs/FEATURE_REGISTER.md','utf8') !== generated) throw new Error('Run npm run generate:docs.');
 for (const file of [
   'README.md','AGENTS.md','GEMINI.md','SECURITY.md','CONTRIBUTING.md','THIRD_PARTY_NOTICES.md',
+  'API_AND_ROUTES.md','ARCHITECTURE.md','FEATURES_MATRIX.md','LICENSE','ROBOT.md','SECURITY_PRIVACY.md',
+  'TESTING_AND_QA.md','implementation.md','plan.md','llms.txt','llms-full.txt',
   ...['ARCHITECTURE','AI_EVALUATION','DATA_CARD','DEMO','DEPLOYMENT','FEATURE_REGISTER','GEMINI_INTEGRATION',
     'JUDGING_ALIGNMENT','LIMITATIONS','MODEL_CARD','PITCH_OUTLINE','TESTING'].map(name => 'docs/' + name + '.md'),
 ]) {
   const text = readFileSync(file,'utf8');
   if (/AIza[\w-]{35}|-----BEGIN PRIVATE KEY-----/.test(text)) throw new Error('Possible embedded credential in ' + file);
   for (const match of text.matchAll(/\]\(([^\s)#]+)(?:#[^)]*)?\)/g)) {
-    if (!/^https?:/.test(match[1]) && !existsSync(path.resolve(path.dirname(file), match[1]))) {
-      throw new Error(file + ': broken link ' + match[1]);
-    }
+    const link = match[1];
+    const target = link.startsWith(repositoryBlob) ? path.resolve(link.slice(repositoryBlob.length))
+      : /^https?:/.test(link) ? null : path.resolve(path.dirname(file), link);
+    if (target && !existsSync(target)) throw new Error(file + ': broken link ' + link);
   }
 }
 for (const file of ['docs/openapi.json','docs/prototype.openapi.json']) await SwaggerParser.validate(file);

@@ -16,6 +16,8 @@ The Gemini adapter accepts bounded civic text and optional re-encoded media and 
 
 Definition of done includes a working normal entry point, scoped regression tests, matching API/docs and evidence derived from execution. See [Architecture](docs/ARCHITECTURE.md) and [Limitations](docs/LIMITATIONS.md).
 
+The root [API guide](API_AND_ROUTES.md), [features matrix](FEATURES_MATRIX.md) and [QA guide](TESTING_AND_QA.md) summarize the detailed docs and registries. The root [project index](llms.txt), [full text guide](llms-full.txt) and [crawler guide](ROBOT.md) are the source files for the public discovery endpoints.
+
 ## Git and Version Control Policy
 
 - Never automatically create Git commits or push changes.

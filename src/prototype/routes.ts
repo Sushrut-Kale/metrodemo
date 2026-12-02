@@ -132,26 +132,12 @@ export function createPrototypeRouter(options: RouterOptions = {}) {
 
   router.get('/llms.txt', (_req, res) => {
     const index = links.map(([name, url, summary]) => `- [${name}](${base ?? ''}${url}): ${summary}`).join('\n');
-    res.type('text/plain').send([
-      '# Nirbhaya',
-      '> A Pune civic mobility prototype for reporting infrastructure barriers and following them through independent review, corrective action, and verified closure.',
-      'The sandbox uses synthetic roles and reports. Gemini can draft editable observations in English, Marathi, and Hindi when configured. Reviewers verify the corrective action before route observations reflect the result.',
-      '## Project documentation',
-      index,
-    ].join('\n\n') + '\n');
+    const rootIndex = readFileSync(path.join(ROOT, 'llms.txt'), 'utf8').trimEnd();
+    res.type('text/plain').send(`${rootIndex}\n\n## On this site\n\n${index}\n`);
   });
-  router.get('/llms-full.txt', (_req, res) => {
-    const docs = [
-      path.join(DISCOVERY, 'evidence-summary.md'),
-      ...['README.md', 'docs/ARCHITECTURE.md', 'docs/AI_EVALUATION.md', 'docs/LIMITATIONS.md', 'docs/DEMO.md']
-        .map((doc) => path.join(ROOT, doc)),
-    ];
-    res.type('text/plain').send(docs.map((doc) => readFileSync(doc, 'utf8').trim()).join('\n\n---\n\n') + '\n');
-  });
-  router.get(['/evidence-summary.md', '/robot.md'], (req, res) => {
-    const name = req.path === '/robot.md' ? 'robot.md' : 'evidence-summary.md';
-    res.type('text/plain').sendFile(path.join(DISCOVERY, name));
-  });
+  router.get('/llms-full.txt', (_req, res) => res.type('text/plain').sendFile(path.join(ROOT, 'llms-full.txt')));
+  router.get('/robot.md', (_req, res) => res.type('text/plain').sendFile(path.join(ROOT, 'ROBOT.md')));
+  router.get('/evidence-summary.md', (_req, res) => res.type('text/plain').sendFile(path.join(DISCOVERY, 'evidence-summary.md')));
   router.get('/robots.txt', (_req, res) => {
     res.type('text/plain').send(`User-agent: *\nDisallow: /api/\nDisallow: /prototype\nDisallow: /dashboard\nDisallow: /institution/\nDisallow: /legacy\nDisallow: /pilot-dashboard.html\nAllow: /prototype-assets/\n${base ? `Sitemap: ${base}/sitemap.xml\n` : ''}`);
   });

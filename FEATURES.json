@@ -604,7 +604,9 @@
         "public/prototype/evaluation.html",
         "public/prototype/evaluation.js",
         "frontend/web/discoverability.ts",
-        "frontend/web/public/llms.txt",
+        "llms.txt",
+        "llms-full.txt",
+        "ROBOT.md",
         "frontend/web/public/evidence-summary.md"
       ],
       "tests": [

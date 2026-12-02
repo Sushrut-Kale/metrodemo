@@ -123,4 +123,6 @@ npx vercel --prod     # Promotes/deploys to Production
 
 The React build serves `/llms.txt`, `/llms-full.txt`, `/robots.txt`, `/robot.md`, and `/evidence-summary.md` without requiring the API. Set `VITE_PUBLIC_SITE_URL` on the public frontend deployment to emit `/sitemap.xml` with that site's public URLs. Leave it unset for local builds or previews without a canonical origin. The separate sandbox uses its own `PUBLIC_BASE_URL`.
 
+The text index, reading guide and crawler guide are stored at the repository root. For a project with Root Directory set to `frontend/web`, enable **Include source files outside of the Root Directory in the Build Step**. [Vercel monorepo settings](https://vercel.com/docs/monorepos/monorepo-faq)
+
 The project index links to the demo, feature register, rubric alignment, and recorded results. The evaluation brief distinguishes the synthetic workflow, reproducible checks, and pending deployment evidence. Discovery metadata helps readers find the material.

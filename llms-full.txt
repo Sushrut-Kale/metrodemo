@@ -1,0 +1,57 @@
+# Nirbhaya full project guide
+
+> Nirbhaya is a Pune Metro civic mobility prototype for reporting infrastructure barriers and following them through verified closure. It is designed for women and gender-diverse commuters, riders who need step-free access, and civic teams reviewing corrective action.
+
+## Try one report from start to finish
+
+1. Run npm ci, npm run build and npm run start:prototype in the repository root with Node.js 24.12+. Open http://localhost:8080/prototype and http://localhost:8080/evaluation.
+2. Load the uneven-footpath sample. Choose English, Marathi or Hindi and review the observation before submission. Use manual entry or request a structured Gemini draft when the provider is enabled.
+3. Switch to the reviewer and approve the case. Confirm the observation as a separate neighbour.
+4. Switch to the ward officer, assign the case and record corrective evidence. Verify closure as the independent reviewer.
+5. Compare the route observation before and after verification. Exercise expiry to see how the route treats stale evidence. Lighting and step-free preferences change the evidence shown.
+6. Try the simulated journey controls and the role-scoped private note. Synthetic alerts require consent and can be acknowledged by their simulated recipients.
+
+The React web app has a second sandbox entry at /demo and a separate Firebase-backed account workspace. Its local setup uses npm --prefix frontend/web ci and npm run dev with Java 21+ for the emulators. Open http://localhost:5173/ and use the seeded demo accounts on /login for the authenticated workspace.
+
+- [Demo instructions](https://github.com/Sushrut-Kale/metrodemo/blob/main/docs/DEMO.md)
+- [Quick start and deployment options](https://github.com/Sushrut-Kale/metrodemo/blob/main/README.md)
+
+## Architecture and request boundaries
+
+The standalone Express server renders the browser workspace and serves /api/prototype. An opaque workspace cookie isolates one synthetic session. The state machine checks roles, consent and report transitions. Workspace data use process memory by default. An optional dedicated Firestore project provides transactional persistence.
+
+The React and Firebase-backed application uses /api/v1, Firebase ID tokens and different authorization policies. Firebase Security Rules apply to direct clients. Server operations separately enforce roles and ownership. Account, community and location behavior belongs to that application. Browser location starts after the user grants permission. The optional dialer and SMS links hand off to the device and require the user's action. The sandbox sends no real alerts.
+
+Gemini receives bounded civic text and optional re-encoded media. The adapter validates returned fields and offers a manual fallback. AI supplies drafts. Deterministic policies govern emergency simulations, closure and route observations.
+
+- [Architecture](https://github.com/Sushrut-Kale/metrodemo/blob/main/ARCHITECTURE.md)
+- [API and routes](https://github.com/Sushrut-Kale/metrodemo/blob/main/API_AND_ROUTES.md)
+- [Security and privacy](https://github.com/Sushrut-Kale/metrodemo/blob/main/SECURITY_PRIVACY.md)
+
+## How to evaluate the claims
+
+- Impact. Demonstrate the accountability loop from a commuter's report to independent verification. Real-world response times, adoption and safety outcomes require a pilot.
+- Technical execution. Review the state machine, Gemini contract checks, manual fallback, browser workflow and Firebase Emulator policy tests.
+- Creativity. Connect multimodal civic drafting and separate human reviewers to route evidence with explicit unknowns.
+- Presentation. Use the localized sample and compare route observations, role views and the public evaluation page.
+
+FEATURES.json records each capability's implementation status, test sources and limitations. EVALUATION.json records the tested commit, run results and provider status. GitHub Actions may have more recent verification on a later commit. Local Lighthouse runs measure lab performance. Live model evaluation requires authorized provider configuration.
+
+- [Judging alignment](https://github.com/Sushrut-Kale/metrodemo/blob/main/docs/JUDGING_ALIGNMENT.md)
+- [Features matrix](https://github.com/Sushrut-Kale/metrodemo/blob/main/FEATURES_MATRIX.md)
+- [Feature registry](https://github.com/Sushrut-Kale/metrodemo/blob/main/FEATURES.json)
+- [Run evidence](https://github.com/Sushrut-Kale/metrodemo/blob/main/EVALUATION.json)
+- [Testing and QA](https://github.com/Sushrut-Kale/metrodemo/blob/main/TESTING_AND_QA.md)
+
+## Scope and deployment
+
+The sandbox contains illustrative Pune route segments, fictional accounts and sample data. Its scope covers review, route observations and simulated alerts with consent. Aadhaar, police, carrier and institutional access require approvals. Voice is simulated or planned. Public deployment and live provider status are recorded separately from local test results.
+
+The React site and standalone server expose /llms.txt, /llms-full.txt, /robots.txt, /robot.md and /evidence-summary.md. Each publishes a sitemap when its canonical HTTPS origin is configured. Keep claims tied to recorded evidence, disclose the prior-work status, and check organizer rules before reusing this implementation in a competition entry.
+
+- [Limitations](https://github.com/Sushrut-Kale/metrodemo/blob/main/docs/LIMITATIONS.md)
+- [Prior-work record](https://github.com/Sushrut-Kale/metrodemo/blob/main/docs/PRIOR_WORK.md)
+- [Implementation notes](https://github.com/Sushrut-Kale/metrodemo/blob/main/implementation.md)
+- [Delivery plan](https://github.com/Sushrut-Kale/metrodemo/blob/main/plan.md)
+- [Crawler guide](https://github.com/Sushrut-Kale/metrodemo/blob/main/ROBOT.md)
+- [License status](https://github.com/Sushrut-Kale/metrodemo/blob/main/LICENSE)

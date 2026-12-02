@@ -1,0 +1,32 @@
+# Nirbhaya
+
+> Nirbhaya is a Pune Metro civic mobility prototype that lets commuters report infrastructure barriers and follow them through independent review, corrective action and verified closure.
+
+The reproducible demo uses a synthetic uneven-footpath report. A commuter submits an editable observation in English, Marathi or Hindi. A reviewer approves it, a neighbour confirms it, a ward officer records corrective evidence and an independent reviewer verifies closure. Route observations distinguish verified conditions from missing and expired evidence.
+
+Gemini can draft a structured civic observation from bounded text and an optional image when configured. The commuter reviews the draft before submitting it. The sandbox uses synthetic roles and alerts. The separate React/Firebase workspace has its own authentication and data boundaries.
+
+## Start here
+
+- [README](https://github.com/Sushrut-Kale/metrodemo/blob/main/README.md): Quick start and deployment options.
+- [Demo walkthrough](https://github.com/Sushrut-Kale/metrodemo/blob/main/docs/DEMO.md): Sample inputs, role changes, and expected results.
+- [Judging alignment](https://github.com/Sushrut-Kale/metrodemo/blob/main/docs/JUDGING_ALIGNMENT.md): Demonstrable capabilities mapped to the event rubric.
+- [Full text guide](llms-full.txt): Evaluation, implementation, validation and limitations in one file.
+
+## Documentation and evidence
+
+- [API and routes](https://github.com/Sushrut-Kale/metrodemo/blob/main/API_AND_ROUTES.md): Standalone and authenticated API surfaces.
+- [Architecture](https://github.com/Sushrut-Kale/metrodemo/blob/main/ARCHITECTURE.md): Components, policies and data flow.
+- [Features matrix](https://github.com/Sushrut-Kale/metrodemo/blob/main/FEATURES_MATRIX.md): Verified, simulated, partial and approval-gated capabilities.
+- [Feature registry](https://github.com/Sushrut-Kale/metrodemo/blob/main/FEATURES.json): Implementation, tests, evidence and limitations by capability.
+- [Recorded results](https://github.com/Sushrut-Kale/metrodemo/blob/main/EVALUATION.json): Tested source, results, provider status and lab measurements.
+- [Testing and QA](https://github.com/Sushrut-Kale/metrodemo/blob/main/TESTING_AND_QA.md): Reproduction commands and test boundaries.
+- [Security and privacy](https://github.com/Sushrut-Kale/metrodemo/blob/main/SECURITY_PRIVACY.md): Consent, isolation, data handling and deployment boundaries.
+
+## Optional
+
+- [Implementation notes](https://github.com/Sushrut-Kale/metrodemo/blob/main/implementation.md): Source entry points and maintenance.
+- [Delivery plan](https://github.com/Sushrut-Kale/metrodemo/blob/main/plan.md): Demo sequence and remaining pilot checks.
+- [Known limitations](https://github.com/Sushrut-Kale/metrodemo/blob/main/docs/LIMITATIONS.md): Provider configuration, data, routing and deployment gaps.
+- [Crawler guide](https://github.com/Sushrut-Kale/metrodemo/blob/main/ROBOT.md): Public routes and canonical origin configuration.
+- [License status](https://github.com/Sushrut-Kale/metrodemo/blob/main/LICENSE): Current repository license status and third-party terms.
