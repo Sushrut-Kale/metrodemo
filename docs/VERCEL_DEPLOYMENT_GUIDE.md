@@ -66,6 +66,7 @@ Because the Vercel domain (`https://<project>.vercel.app`) is separate from your
 2. **Firebase Authorized Domains:** In **Firebase Console → Authentication → Settings → Authorized domains**, add your Vercel production domain (`your-app.vercel.app` and any custom domain).
 3. **Google Maps Key Restrictions (if using `VITE_GOOGLE_MAPS_API_KEY`):** Restrict the browser key in Google Cloud Console to **Maps JavaScript API** and **HTTP referrers** matching your Vercel domains.
 4. **Standalone / Unconnected Backend Behavior:** If `VITE_API_BASE_URL` is omitted on Vercel, static/public pages, Leaflet/OpenStreetMap maps, OSRM/Nominatim lookups, 3D WebGL view, charts, and direct `tel:112`/`tel:181` links work; authenticated persistence, journeys, SOS dispatch, civic submissions, and AI endpoints clearly report service unavailability instead of falsely succeeding.
+5. **Cross-Site Sandbox (`/demo`, `/api/prototype/*`):** The isolated prototype router in [`src/prototype/routes.ts`](../src/prototype/routes.ts) enforces same-origin `Sec-Fetch-Site` protection (`403 Cross-site sandbox requests are disabled`) and `SameSite=Strict` cookies; interactive `/api/prototype/*` mutations are intended for same-origin Cloud Run or local hosting rather than cross-domain Vercel calls.
 
 ---
 
@@ -110,6 +111,7 @@ npx vercel --prod     # Promotes/deploys to Production
 
 | Symptom | Likely Cause | Resolution |
 | --- | --- | --- |
+| `EBADENGINE` (`required: { node: '24.x' }, current: v26.x`) | Vercel ran from `.` and picked Node 26 via root `package.json` (`>=22.19.0`) | Set **Root Directory = `frontend/web`** (and/or **Node.js Version = `24.x`** in Vercel Project Settings → Build and Deployment). `frontend/web/.nvmrc` (`24`) and `frontend/web/package.json` (`24.x`) are aligned. |
 | `npm --prefix frontend/web ci` fails with `can only install with an existing package-lock.json` | Root `vercel.json` used `npm --prefix` instead of `cd frontend/web`, or Vercel Root Directory is `.` | Ensure root `vercel.json` uses `cd frontend/web && npm ci --include=dev` (or better, set Vercel **Root Directory** to `frontend/web` so [`frontend/web/vercel.json`](file:///s:/metrodemo/frontend/web/vercel.json) runs `npm ci` directly inside `frontend/web`). |
 | `Unknown env config "cache-dir"` warning in Vercel logs | Vercel's build container injects `npm_config_cache_dir` env config; not present in this repository | Benign Vercel runner warning (no `.npmrc` or `cache-dir` config exists in this repository). |
 | `Warning: Detected engines node >=22.19.0` followed by `sh: line 1: vite: command not found` (`127`) | Vercel **Root Directory** is `.` (reading root `package.json`, which lacks `vite`) instead of `frontend/web`, or `NODE_ENV=production` is set in Vercel env vars causing `npm ci` to skip `devDependencies` | Set Vercel **Root Directory** to `frontend/web` (or keep root `vercel.json` which delegates to `frontend/web`), and ensure `NODE_ENV` is **not** manually set to `production` in Vercel Environment Variables (`vite build` uses production mode automatically). |
