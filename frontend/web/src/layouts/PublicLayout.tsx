@@ -1,8 +1,9 @@
 import React, { useState } from 'react';
 import { Link, NavLink } from 'react-router-dom';
-import { Menu, Moon, Phone, Sun, X } from 'lucide-react';
+import { Menu, Phone, X } from 'lucide-react';
 import { NirbhayaWordmark } from '@/components/brand/NirbhayaBrand';
 import { Button } from '@/components/ui/Primitives';
+import { ThemeSwitch } from '@/components/ui/InteractionControls';
 import { LOCALE_LABELS } from '@/lib/i18n';
 import { useAuth } from '@/stores/authStore';
 import type { SupportedLocale } from '@/types/api';
@@ -64,14 +65,7 @@ export function PublicLayout({ children }: { children: React.ReactNode }) {
               ))}
             </select>
 
-            <button
-              type="button"
-              onClick={toggleDarkMode}
-              aria-label={darkMode ? 'Switch to light mode' : 'Switch to dark mode'}
-              className="rounded-full border border-[var(--border-strong)] p-2 text-[var(--text)] hover:bg-[var(--surface-elevated)] cursor-pointer"
-            >
-              {darkMode ? <Sun className="h-4 w-4" /> : <Moon className="h-4 w-4" />}
-            </button>
+            <ThemeSwitch darkMode={darkMode} onToggle={toggleDarkMode} />
 
             {firebaseUser ? (
               <Link to="/dashboard">
@@ -96,14 +90,7 @@ export function PublicLayout({ children }: { children: React.ReactNode }) {
           </div>
 
           <div className="flex items-center gap-2 lg:hidden">
-            <button
-              type="button"
-              onClick={toggleDarkMode}
-              aria-label="Toggle theme"
-              className="rounded-full border border-[var(--border-strong)] p-2 text-[var(--text)]"
-            >
-              {darkMode ? <Sun className="h-4 w-4" /> : <Moon className="h-4 w-4" />}
-            </button>
+            <ThemeSwitch darkMode={darkMode} onToggle={toggleDarkMode} />
             <button
               type="button"
               onClick={() => setMobileMenu((v) => !v)}
