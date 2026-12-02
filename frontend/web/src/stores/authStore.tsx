@@ -1,14 +1,27 @@
 import React, { createContext, useCallback, useContext, useEffect, useState } from 'react';
 import {
+  browserLocalPersistence,
+  browserSessionPersistence,
   createUserWithEmailAndPassword,
+  GoogleAuthProvider,
   onAuthStateChanged,
+  sendPasswordResetEmail,
+  setPersistence,
   signInWithEmailAndPassword,
+  signInWithPopup,
   signOut,
   type User,
 } from 'firebase/auth';
-import { DEMO_USERS, firebaseAuth, isFirebaseConfigured, isFirebaseEmulatorMode } from '@/lib/firebase';
+import { DEMO_USERS, firebaseAuth, isFirebaseConfigured, isFirebaseEmulatorMode, isGoogleSignInEnabled } from '@/lib/firebase';
 import { ApiClientError, isBackendConfigured, nirbhayaApi, registerSessionExpiredHandler } from '@/services/api';
 import type { SupportedLocale, UserProfile } from '@/types/api';
+
+interface NewProfile {
+  fullName: string;
+  username: string;
+  preferredLanguage: SupportedLocale;
+  privacyPreset?: string;
+}
 
 interface AuthContextValue {
   firebaseUser: User | null;
@@ -19,15 +32,11 @@ interface AuthContextValue {
   darkMode: boolean;
   setLocale: (loc: SupportedLocale) => void;
   toggleDarkMode: () => void;
-  signInWithEmail: (email: string, password: string) => Promise<void>;
-  registerWithEmail: (params: {
-    email: string;
-    password: string;
-    fullName: string;
-    username: string;
-    preferredLanguage: SupportedLocale;
-    privacyPreset?: string;
-  }) => Promise<void>;
+  signInWithEmail: (email: string, password: string, remember?: boolean) => Promise<void>;
+  signInWithGoogle: () => Promise<'existing' | 'new'>;
+  resetPassword: (email: string) => Promise<void>;
+  completeGoogleProfile: (params: NewProfile) => Promise<void>;
+  registerWithEmail: (params: NewProfile & { email: string; password: string }) => Promise<void>;
   signInDemoAccount: (kind: keyof typeof DEMO_USERS) => Promise<void>;
   logout: () => Promise<void>;
   refreshProfile: () => Promise<void>;
@@ -64,12 +73,13 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     }
     try {
       const me = await nirbhayaApi.getMe();
+      if (firebaseAuth.currentUser?.uid !== user.uid) return;
       setProfile(me);
       if (me.preferredLanguage === 'en' || me.preferredLanguage === 'mr' || me.preferredLanguage === 'hi') {
         setLocaleState(me.preferredLanguage);
       }
     } catch {
-      setProfile(null);
+      if (firebaseAuth.currentUser?.uid === user.uid) setProfile(null);
     }
   }, []);
 
@@ -86,15 +96,58 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     return () => unsub();
   }, [loadProfile]);
 
-  const signInWithEmail = async (email: string, password: string) => {
+  const signInWithEmail = async (email: string, password: string, remember = true) => {
     if (!isFirebaseConfigured) {
       throw new Error(
         'Firebase Authentication is not configured for this deployment. Set VITE_FIREBASE_API_KEY and VITE_FIREBASE_PROJECT_ID.'
       );
     }
     setSessionNotice(null);
+    await setPersistence(firebaseAuth, remember ? browserLocalPersistence : browserSessionPersistence);
     const cred = await signInWithEmailAndPassword(firebaseAuth, email, password);
     await loadProfile(cred.user);
+  };
+
+  const signInWithGoogle: AuthContextValue['signInWithGoogle'] = async () => {
+    if (!isGoogleSignInEnabled || !isBackendConfigured) throw new Error('Google sign-in is unavailable.');
+    setSessionNotice(null);
+    await signInWithPopup(firebaseAuth, new GoogleAuthProvider());
+    try {
+      const me = await nirbhayaApi.getMe();
+      setProfile(me);
+      return 'existing';
+    } catch (error) {
+      if (error instanceof ApiClientError && error.status === 404) return 'new';
+      throw error;
+    }
+  };
+
+  const resetPassword = async (email: string) => {
+    if (!isFirebaseConfigured) throw new Error('Password reset is unavailable.');
+    await sendPasswordResetEmail(firebaseAuth, email).catch((error: unknown) => {
+      if ((error as { code?: string })?.code !== 'auth/user-not-found') throw error;
+    });
+  };
+
+  const completeGoogleProfile: AuthContextValue['completeGoogleProfile'] = async (params) => {
+    const user = firebaseAuth.currentUser;
+    if (!user?.emailVerified || !user.email || !user.providerData.some(({ providerId }) => providerId === 'google.com')) {
+      throw new Error('Sign in with Google to finish your profile.');
+    }
+    let created: UserProfile;
+    try {
+      created = await nirbhayaApi.createProfile({ ...params, email: user.email });
+    } catch (error) {
+      if (!(error instanceof ApiClientError && error.status === 409)) throw error;
+      // A retry after a successful profile write can use the existing profile.
+      try {
+        created = await nirbhayaApi.getMe();
+      } catch {
+        throw error;
+      }
+    }
+    setProfile(created);
+    setLocaleState(created.preferredLanguage);
   };
 
   const registerWithEmail: AuthContextValue['registerWithEmail'] = async (params) => {
@@ -155,6 +208,9 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         setLocale: setLocaleState,
         toggleDarkMode: () => setDarkMode((prev) => !prev),
         signInWithEmail,
+        signInWithGoogle,
+        resetPassword,
+        completeGoogleProfile,
         registerWithEmail,
         signInDemoAccount,
         logout,

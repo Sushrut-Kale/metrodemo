@@ -55,6 +55,8 @@ if (useEmulators && !emulatorConnected) {
 
 export const isFirebaseEmulatorMode = useEmulators;
 export const isFirebaseConfigured = useEmulators || hasLiveFirebaseConfig;
+export const isGoogleSignInEnabled = useEmulators
+  || (hasLiveFirebaseConfig && import.meta.env.VITE_FIREBASE_ENABLE_GOOGLE_AUTH === 'true');
 
 export const DEMO_USERS = {
   commuter: {
