@@ -30,7 +30,7 @@ import { Badge, Button, LinkButton, Card, StatusNotice } from '@/components/ui/P
 import { DEMO_USERS, isFirebaseEmulatorMode } from '@/lib/firebase';
 import { WorkspaceProfile } from '@/components/workspace/WorkspaceProfile';
 import { ThemeSwitch, Tooltip } from '@/components/ui/InteractionControls';
-import { LOCALE_LABELS } from '@/lib/i18n';
+import { dashboardLabel, LOCALE_LABELS } from '@/lib/i18n';
 import { isBackendConfigured } from '@/services/api';
 import { useAuth } from '@/stores/authStore';
 import type { SupportedLocale } from '@/types/api';
@@ -118,7 +118,7 @@ export function DashboardLayout({ children }: { children: React.ReactNode }) {
       {/* Desktop Collapsible Sidebar */}
       <aside
         aria-label="Consumer workspace sidebar"
-        className={`hidden md:sticky md:top-0 md:flex md:h-dvh md:shrink-0 flex-col border-r border-[var(--border)] bg-[var(--surface)] transition-all duration-200 ${
+        className={`hidden md:sticky md:top-0 md:flex md:h-dvh md:shrink-0 flex-col border-r border-[var(--border)] site-glass-bar transition-all duration-200 ${
           collapsed ? 'w-20' : 'w-68'
         }`}
       >
@@ -139,10 +139,10 @@ export function DashboardLayout({ children }: { children: React.ReactNode }) {
 
         <nav className="flex-1 overflow-y-auto px-3 py-4 space-y-5">
           {NAV_GROUPS.map((group) => (
-            <div key={group.label}>
+            <div key={dashboardLabel(group.label, locale)}>
               {!collapsed && (
                 <p className="px-3 pb-1.5 text-[11px] font-bold uppercase tracking-wider text-[var(--text-muted)]">
-                  {group.label}
+                  {dashboardLabel(group.label, locale)}
                 </p>
               )}
               <div className="space-y-1">
@@ -153,7 +153,7 @@ export function DashboardLayout({ children }: { children: React.ReactNode }) {
                       key={item.to}
                       to={item.to}
                       end={item.end}
-                      aria-label={collapsed ? item.label : undefined} title={collapsed ? item.label : undefined}
+                      aria-label={collapsed ? dashboardLabel(item.label, locale) : undefined} title={collapsed ? dashboardLabel(item.label, locale) : undefined}
                       className={({ isActive }) =>
                         `flex items-center gap-3 rounded-2xl px-3 py-2 text-sm font-medium transition ${
                           isActive
@@ -163,7 +163,7 @@ export function DashboardLayout({ children }: { children: React.ReactNode }) {
                       }
                     >
                       <Icon className="h-4 w-4 shrink-0" />
-                      {!collapsed && <span className="truncate">{item.label}</span>}
+                      {!collapsed && <span className="truncate">{dashboardLabel(item.label, locale)}</span>}
                     </NavLink>
                   );
                 })}
@@ -263,7 +263,7 @@ export function DashboardLayout({ children }: { children: React.ReactNode }) {
                   onClick={() => setMobileNavOpen(false)}
                   className="rounded-xl border border-[var(--border)] px-3 py-2 text-xs font-semibold text-[var(--text-secondary)]"
                 >
-                  {item.label}
+                  {dashboardLabel(item.label, locale)}
                 </NavLink>
               ))}
               <Link
@@ -356,7 +356,7 @@ export function DashboardLayout({ children }: { children: React.ReactNode }) {
                 }
               >
                 <Icon className="h-5 w-5" aria-hidden="true" />
-                <span>{label}</span>
+                <span>{dashboardLabel(label, locale)}</span>
               </NavLink>
             )}
           </Tooltip>

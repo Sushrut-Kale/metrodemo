@@ -171,3 +171,11 @@ header .control-tooltip-content { top: calc(100% + 6px); bottom: auto; }
 .branched-menu li::before { content: ""; position: absolute; top: 50%; inset-inline-start: 0; width: 11px; border-top: 1px solid var(--border-strong); }
 .branched-menu button { display: flex; align-items: center; gap: 8px; min-height: 40px; width: 100%; padding: 6px 8px; text-align: start; border-radius: 10px; font-size: .8rem; cursor: pointer; }
 .branched-menu button:is(:hover,[aria-pressed="true"]) { background: var(--surface-elevated); color: var(--secondary); }
+
+.community-pill { display: inline-flex; align-items: center; gap: 6px; padding: 7px 10px; border: 1px solid var(--border-strong); border-radius: 999px; font-size: .8rem; }
+.community-branch { display: block; min-height: 36px; width: 100%; border-radius: 8px; padding: 5px 8px; text-align: start; font-size: .8rem; cursor: pointer; }
+.community-branch:is(:hover,[aria-pressed="true"]) { background: var(--surface-elevated); color: var(--secondary); }
+.community-thread { position: relative; display: grid; gap: 12px; min-width: 0; padding: 18px; border: 1px solid var(--border-strong); border-radius: 18px; background: var(--surface); overflow-wrap: anywhere; }
+.community-author { position: relative; }
+.community-author summary { cursor: pointer; font-weight: 600; }
+.community-author-card { position: absolute; z-index: 5; top: 100%; left: 0; width: 190px; margin-top: 6px; padding: 8px; border: 1px solid var(--border-strong); border-radius: 10px; background: var(--surface-elevated); color: var(--text); }

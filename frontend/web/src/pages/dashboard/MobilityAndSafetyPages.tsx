@@ -4,88 +4,23 @@ import { Activity, AlertTriangle, BatteryLow, CheckCircle2, MapPin, Plus, Shield
 import { DashboardLayout } from '@/layouts/DashboardLayout';
 import { Badge, Button, Card, Input, Select, StatusNotice } from '@/components/ui/Primitives';
 import { EmergencyControls } from '@/components/emergency/EmergencyControls';
-import { JourneyTimelineLineChart, RouteComparisonRadar } from '@/components/charts/LazyNirbhayaCharts';
+import { JourneyTimelineLineChart } from '@/components/charts/LazyNirbhayaCharts';
 import { PuneSafetyMap } from '@/components/maps/LazyPuneSafetyMap';
-import { PUNE_SAMPLE_ROUTES } from '@/lib/routeGeometry';
+import { NearbyWorkspace } from '@/components/nearby/NearbyWorkspace';
+import { LocationControl } from '@/components/nearby/LocationControl';
+import { useDeviceLocation } from '@/stores/locationStore';
 import { extractCoords, formatTimestamp } from '@/lib/utils';
 import { nirbhayaApi } from '@/services/api';
 import { useAuth } from '@/stores/authStore';
 
 export function ExploreMapPage() {
-  const { data: nearby } = useQuery({
-    queryKey: ['threat-nearby'],
-    queryFn: () => nirbhayaApi.getNearbyThreatData(18.5246, 73.8415, 5000),
-  });
-
-  const { data: evaluatedRoutes, isError: routesError, error: routesErr } = useQuery({
-    queryKey: ['threat-routes'],
-    queryFn: () =>
-      nirbhayaApi.evaluateRoutes(
-        { latitude: 18.5319, longitude: 73.8492 },
-        { latitude: 18.5159, longitude: 73.8388 },
-        PUNE_SAMPLE_ROUTES.map((r) => ({
-          routeId: r.id,
-          summary: r.name,
-          coordinates: r.coordinates.map(([latitude, longitude]) => ({ latitude, longitude })),
-        }))
-      ),
-  });
-
-  const hazardPoints = (nearby?.hazards ?? []).map((h) => ({
-    id: h.reportId,
-    name: `Reported ${h.issueType.replace(/_/g, ' ')}`,
-    category: 'hazard' as const,
-    lat: h.quantizedLat,
-    lng: h.quantizedLon,
-    detail: `Status: ${h.civicStatus} · ${h.verificationUpvotes} confirmations (110m quantized)`,
-  }));
-
   return (
     <DashboardLayout>
       <div>
-        <Badge tone="sage">Pune Map &amp; Route Explorer</Badge>
-        <h1 className="mt-1 font-display text-3xl font-extrabold">Explore Corridors &amp; Assistance Points</h1>
-        <p className="mt-1 text-sm text-[var(--text-muted)]">
-          Inspect live OpenStreetMap layers, search destinations, compare condition profiles, and review missing data explicitly.
-        </p>
+        <h1 className="font-display text-3xl font-semibold">Explore Corridors &amp; Assistance Points</h1>
+        <p className="mt-1 text-sm text-[var(--text-muted)]">Find nearby transit and assistance, then compare mapped conditions and open directions.</p>
       </div>
-
-      <PuneSafetyMap heightClass="h-[460px]" extraReports={hazardPoints} />
-
-      <div className="grid gap-6 lg:grid-cols-12">
-        <div className="lg:col-span-6">
-          <RouteComparisonRadar />
-        </div>
-        <Card className="lg:col-span-6 space-y-3">
-          <h2 className="font-display text-lg font-bold">Backend Route Risk Engine Comparison</h2>
-          <p className="text-xs text-[var(--text-muted)]">
-            Live output from <code>POST /api/v1/threat/routes</code>. Corridors under 30% coverage return <strong>UNKNOWN</strong>.
-          </p>
-          {routesError && (
-            <StatusNotice tone="amber">
-              {routesErr instanceof Error ? routesErr.message : 'Backend route risk engine unavailable.'}
-            </StatusNotice>
-          )}
-          {(evaluatedRoutes?.routes ?? []).map((r) => (
-            <div key={r.routeId} className="rounded-2xl border border-[var(--border)] bg-[var(--surface-soft)] p-4 space-y-1.5">
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <strong className="font-display text-sm">{r.summary}</strong>
-                <Badge tone={r.threatLevel === 'GREEN' ? 'sage' : r.threatLevel === 'AMBER' ? 'amber' : 'magenta'}>
-                  Rank #{r.recommendationRank} · {r.threatLevel}
-                </Badge>
-              </div>
-              <p className="text-xs text-[var(--text-muted)]">
-                {(r.totalDistanceMeters / 1000).toFixed(2)} km · ~{Math.round(r.totalDurationSeconds / 60)} min walk · Coverage{' '}
-                {Math.round(r.dataCoverage * 100)}% · {r.assistancePointsEnRoute} assistance points
-              </p>
-              {r.warnings.map((w) => (
-                <p key={w} className="text-xs text-[var(--amber)]">{w}</p>
-              ))}
-              <p className="text-[11px] text-[var(--text-muted)] italic">{r.disclaimer}</p>
-            </div>
-          ))}
-        </Card>
-      </div>
+      <NearbyWorkspace mapHeight="h-[460px]" />
     </DashboardLayout>
   );
 }
@@ -111,13 +46,6 @@ export function JourneysPage() {
         destinationName: destination,
         expectedDurationMinutes: duration,
         activeCircles: [],
-        initialLocation: {
-          latitude: 18.5246,
-          longitude: 73.8415,
-          accuracyMeters: 12,
-          batteryLevelPercent: 78,
-          connectivity: navigator.onLine ? 'cellular' : 'offline',
-        },
       });
       setFeedback('Safety journey started with foreground check-in timer.');
       qc.invalidateQueries({ queryKey: ['active-session'] });
@@ -240,7 +168,7 @@ export function SafetyCirclesPage() {
   const [feedback, setFeedback] = useState<string | null>(null);
 
   const { data: contacts = [] } = useQuery({
-    queryKey: ['contacts', firebaseUser?.uid],
+    queryKey: ['contacts-preview', firebaseUser?.uid],
     queryFn: () => nirbhayaApi.listContacts(),
     enabled: Boolean(firebaseUser),
   });
@@ -267,7 +195,7 @@ export function SafetyCirclesPage() {
       setName('');
       setPhone('');
       setFeedback('Trusted contact saved.');
-      qc.invalidateQueries({ queryKey: ['contacts'] });
+      qc.invalidateQueries({ queryKey: ['contacts-preview'] });
     } catch (err) {
       setFeedback(err instanceof Error ? err.message : 'Unable to add contact.');
     }
@@ -379,7 +307,7 @@ export function SafetyCirclesPage() {
                 onClick={async () => {
                   try {
                     await nirbhayaApi.deleteContact(c.id);
-                    qc.invalidateQueries({ queryKey: ['contacts'] });
+                    qc.invalidateQueries({ queryKey: ['contacts-preview'] });
                   } catch (err) {
                     setFeedback(err instanceof Error ? err.message : 'Unable to delete contact.');
                   }
@@ -482,7 +410,7 @@ export function EmergencyPage() {
 export function DeviceContinuityPage() {
   const { firebaseUser } = useAuth();
   const qc = useQueryClient();
-  const [battery, setBattery] = useState(24);
+  const { position } = useDeviceLocation();
   const [feedback, setFeedback] = useState<string | null>(null);
 
   const { data: session } = useQuery({
@@ -525,33 +453,24 @@ export function DeviceContinuityPage() {
                 <p><strong>Last-known coordinates:</strong> {coords ? `${coords.lat.toFixed(4)}, ${coords.lng.toFixed(4)}` : 'Unavailable'}</p>
                 <p><strong>Expected shutdown logged:</strong> {session.expectedShutdown ? 'Yes' : 'No'}</p>
               </div>
-              <div>
-                <label htmlFor="bat-range" className="block text-xs font-semibold">Simulated / Device Battery: {battery}%</label>
-                <input
-                  id="bat-range"
-                  type="range"
-                  min={2}
-                  max={100}
-                  value={battery}
-                  onChange={(e) => setBattery(Number(e.target.value))}
-                  className="w-full mt-1"
-                />
-              </div>
+              <LocationControl />
+              <p className="text-xs text-[var(--text-muted)]">Sending a heartbeat shares your current fix with this journey’s authorized recipients.</p>
               <div className="flex flex-wrap gap-2">
                 <Button
                   size="sm"
                   variant="sage"
+                  disabled={!position}
                   onClick={async () => {
+                    if (!position) return;
                     try {
                       await nirbhayaApi.sendHeartbeat(session.id, {
-                        latitude: 18.5246,
-                        longitude: 73.8415,
-                        accuracyMeters: 9,
-                        batteryLevelPercent: battery,
-                        connectivity: 'cellular',
+                        latitude: position.coords.latitude,
+                        longitude: position.coords.longitude,
+                        accuracyMeters: position.coords.accuracy,
+                        connectivity: navigator.onLine ? 'unknown' : 'offline',
                       });
                       qc.invalidateQueries({ queryKey: ['active-session'] });
-                      setFeedback(`Heartbeat transmitted at ${battery}% battery.`);
+                      setFeedback('Current position sent to the journey.');
                     } catch (err) {
                       setFeedback(err instanceof Error ? err.message : 'Unable to send heartbeat.');
                     }
@@ -566,9 +485,6 @@ export function DeviceContinuityPage() {
                     try {
                       await nirbhayaApi.recordShutdown(session.id, {
                         reason: 'low_battery',
-                        batteryLevelPercent: battery,
-                        latitude: 18.5246,
-                        longitude: 73.8415,
                       });
                       qc.invalidateQueries({ queryKey: ['active-session'] });
                       setFeedback('Expected low-battery shutdown logged for trusted contacts.');

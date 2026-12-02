@@ -117,3 +117,60 @@ export const WORKSPACE_COPY = {
     close: 'बंद करें', identity: 'आधार सत्यापन', identityPending: 'वैकल्पिक। सेवा प्रदाता की मंज़ूरी के बाद सत्यापन उपलब्ध होगा। यहाँ आधार नंबर दर्ज न करें।',
   },
 } satisfies Record<SupportedLocale, Record<string, string>>;
+
+export const DASHBOARD_TRANSLATIONS: Partial<Record<string, [string, string]>> = {
+  Everyday: ['दैनंदिन', 'रोज़मर्रा'],
+  Overview: ['आढावा', 'अवलोकन'],
+  'Explore Map': ['नकाशा पहा', 'नक्शा देखें'],
+  Journeys: ['प्रवास', 'यात्राएँ'],
+  'Commute Pods': ['प्रवास गट', 'यात्रा समूह'],
+  'Community & Trust': ['समुदाय आणि विश्वास', 'समुदाय और भरोसा'],
+  'Community Feed': ['समुदाय चर्चा', 'सामुदायिक चर्चा'],
+  Messages: ['संदेश', 'संदेश'],
+  Events: ['कार्यक्रम', 'कार्यक्रम'],
+  'Trust & Vouches': ['विश्वास आणि शिफारसी', 'भरोसा और सिफ़ारिशें'],
+  'Referrals & QR': ['आमंत्रणे आणि QR', 'निमंत्रण और QR'],
+  Contributions: ['योगदान', 'योगदान'],
+  'Personal Protection': ['वैयक्तिक सुरक्षितता', 'व्यक्तिगत सुरक्षा'],
+  'Safety Circles': ['विश्वासू मंडळे', 'विश्वसनीय सर्कल'],
+  'Emergency SOS': ['आपत्कालीन SOS', 'आपातकालीन SOS'],
+  'Device Continuity': ['डिव्हाइसची स्थिती', 'डिवाइस की स्थिति'],
+  'Voice & Gemini AI': ['आवाज आणि Gemini AI', 'आवाज़ और Gemini AI'],
+  'Civic & Privacy': ['नागरी सेवा आणि गोपनीयता', 'नागरिक सेवाएँ और गोपनीयता'],
+  'Civic Reports': ['नागरी नोंदी', 'नागरिक रिपोर्ट'],
+  'Private Vault': ['खाजगी संग्रह', 'निजी संग्रह'],
+  'Help & 112/181': ['मदत आणि 112/181', 'मदद और 112/181'],
+  Settings: ['सेटिंग्ज', 'सेटिंग्स'],
+  Home: ['मुख्यपृष्ठ', 'होम'],
+  Map: ['नकाशा', 'नक्शा'],
+  Feed: ['चर्चा', 'चर्चा'],
+  Reports: ['नोंदी', 'रिपोर्ट'],
+};
+
+export function dashboardLabel(label: string, locale: SupportedLocale) {
+  return locale === 'en' ? label : DASHBOARD_TRANSLATIONS[label]?.[locale === 'mr' ? 0 : 1] ?? label;
+}
+
+export const AUTH_COPY = {
+  en: {
+    email: 'Email', password: 'Password', name: 'Full name', username: 'Username', remember: 'Keep me signed in',
+    preset: 'Privacy preset', forgot: 'Forgot password?', reset: 'Reset your password', resetAction: 'Send reset link',
+    finish: 'Finish your profile', continue: 'Save and continue', connecting: 'Connecting…',
+    loginIntro: 'Pick up your journeys, community conversations, and trusted circles.',
+    registerIntro: 'Set up a Nirbhaya profile and choose a sharing preset for your journeys.',
+  },
+  mr: {
+    email: 'ईमेल', password: 'पासवर्ड', name: 'पूर्ण नाव', username: 'वापरकर्तानाव', remember: 'माझा प्रवेश कायम ठेवा',
+    preset: 'गोपनीयता पर्याय', forgot: 'पासवर्ड विसरलात?', reset: 'पासवर्ड रीसेट करा', resetAction: 'रीसेट लिंक पाठवा',
+    finish: 'प्रोफाइल पूर्ण करा', continue: 'जतन करा व पुढे जा', connecting: 'जोडत आहे…',
+    loginIntro: 'तुमचे प्रवास, समुदाय चर्चा आणि विश्वासू मंडळे पहा.',
+    registerIntro: 'निर्भया प्रोफाइल तयार करा आणि प्रवासासाठी माहिती शेअर करण्याचा पर्याय निवडा.',
+  },
+  hi: {
+    email: 'ईमेल', password: 'पासवर्ड', name: 'पूरा नाम', username: 'यूज़रनेम', remember: 'मुझे साइन इन रखें',
+    preset: 'गोपनीयता विकल्प', forgot: 'पासवर्ड भूल गए?', reset: 'पासवर्ड रीसेट करें', resetAction: 'रीसेट लिंक भेजें',
+    finish: 'प्रोफ़ाइल पूरी करें', continue: 'सहेजें और आगे बढ़ें', connecting: 'कनेक्ट हो रहा है…',
+    loginIntro: 'अपनी यात्राएँ, सामुदायिक बातचीत और विश्वसनीय सर्कल देखें।',
+    registerIntro: 'निर्भया प्रोफ़ाइल बनाएँ और तय करें कि यात्रा की जानकारी कैसे साझा होगी।',
+  },
+} satisfies Record<SupportedLocale, Record<string, string>>;

@@ -52,6 +52,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [sessionNotice, setSessionNotice] = useState<string | null>(null);
   const pendingEmailRegistration = useRef<string | null>(null);
   const profileRequest = useRef(0);
+  const localeChosen = useRef(localStorage.getItem('nirbhaya_locale_override') === 'true');
   const [locale, setLocaleState] = useState<SupportedLocale>(() => {
     const saved = localStorage.getItem('nirbhaya_locale');
     return saved === 'mr' || saved === 'hi' ? saved : 'en';
@@ -78,7 +79,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       const me = await nirbhayaApi.getMe();
       if (profileRequest.current !== request || firebaseAuth.currentUser?.uid !== user.uid) return;
       setProfile(me);
-      if (me.preferredLanguage === 'en' || me.preferredLanguage === 'mr' || me.preferredLanguage === 'hi') {
+      if (!localeChosen.current && ['en', 'mr', 'hi'].includes(me.preferredLanguage)) {
         setLocaleState(me.preferredLanguage);
       }
     } catch {
@@ -155,7 +156,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     if (firebaseAuth.currentUser?.uid !== user.uid) throw new Error('The sign-in session changed.');
     ++profileRequest.current;
     setProfile(created);
-    setLocaleState(created.preferredLanguage);
+    if (!localeChosen.current) setLocaleState(created.preferredLanguage);
   };
 
   const registerWithEmail: AuthContextValue['registerWithEmail'] = async (params) => {
@@ -193,7 +194,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     pendingEmailRegistration.current = null;
     ++profileRequest.current;
     setProfile(created);
-    setLocaleState(created.preferredLanguage);
+    if (!localeChosen.current) setLocaleState(created.preferredLanguage);
   };
 
   const signInDemoAccount = async (kind: keyof typeof DEMO_USERS) => {
@@ -221,7 +222,11 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         sessionNotice,
         locale,
         darkMode,
-        setLocale: setLocaleState,
+        setLocale: (next) => {
+          localeChosen.current = true;
+          localStorage.setItem('nirbhaya_locale_override', 'true');
+          setLocaleState(next);
+        },
         toggleDarkMode: () => setDarkMode((prev) => !prev),
         signInWithEmail,
         signInWithGoogle,

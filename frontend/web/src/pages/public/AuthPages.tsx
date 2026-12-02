@@ -10,6 +10,8 @@ import { FloatingInput } from '@/components/ui/InteractionControls';
 import { DEMO_USERS, isFirebaseConfigured, isFirebaseEmulatorMode, isGoogleSignInEnabled } from '@/lib/firebase';
 import { useAuth } from '@/stores/authStore';
 import { isBackendConfigured, nirbhayaApi } from '@/services/api';
+import { AUTH_COPY, WORKSPACE_COPY } from '@/lib/i18n';
+import { IdentityVerificationNotice } from './IdentityVerificationNotice';
 import { AuthShell, GoogleMark } from './AuthShell';
 
 const emailSchema = z.string().trim().email('Enter a valid email address');
@@ -59,7 +61,8 @@ function useGoogleSignIn() {
 }
 
 function PasswordReset({ getEmail, disabled }: { getEmail: () => string; disabled: boolean }) {
-  const { resetPassword } = useAuth();
+  const { resetPassword, locale } = useAuth();
+  const authText = AUTH_COPY[locale];
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState('');
   const [sent, setSent] = useState(false);
@@ -85,19 +88,19 @@ function PasswordReset({ getEmail, disabled }: { getEmail: () => string; disable
       if (open) { setInitialEmail(getEmail()); setMessage(''); setSent(false); }
     }}>
       <Dialog.Trigger asChild>
-        <button type="button" disabled={disabled} className="text-sm font-semibold text-[var(--primary)] underline underline-offset-4 disabled:opacity-50">Forgot password?</button>
+        <button type="button" disabled={disabled} className="text-sm font-semibold text-[var(--primary)] underline underline-offset-4 disabled:opacity-50">{authText.forgot}</button>
       </Dialog.Trigger>
       <Dialog.Portal>
         <Dialog.Overlay className="dialog-overlay" />
         <Dialog.Content className="interaction-dialog">
-          <Dialog.Title className="text-xl font-semibold">Reset your password</Dialog.Title>
+          <Dialog.Title className="text-xl font-semibold">{authText.reset}</Dialog.Title>
           <Dialog.Description className="mt-1 text-sm text-[var(--text-muted)]">Enter your account email to request a reset link.</Dialog.Description>
           <form className="mt-5 space-y-3" onSubmit={submit}>
-            <FloatingInput id="reset-email" label="Email" name="email" type="email" autoComplete="email" defaultValue={initialEmail} required />
+            <FloatingInput id="reset-email" label={authText.email} name="email" type="email" autoComplete="email" defaultValue={initialEmail} required />
             <p role="status" className="text-sm text-[var(--text-muted)]">{message}</p>
             <div className="flex justify-end gap-2">
               <Dialog.Close asChild><Button variant="outline">{sent ? 'Done' : 'Cancel'}</Button></Dialog.Close>
-              {!sent && <Button type="submit" disabled={busy}>{busy ? 'Requesting…' : 'Send reset link'}</Button>}
+              {!sent && <Button type="submit" disabled={busy}>{busy ? 'Requesting…' : authText.resetAction}</Button>}
             </div>
           </form>
         </Dialog.Content>
@@ -108,7 +111,9 @@ function PasswordReset({ getEmail, disabled }: { getEmail: () => string; disable
 
 export function LoginPage() {
   const navigate = useNavigate();
-  const { signInWithEmail, signInDemoAccount } = useAuth();
+  const { signInWithEmail, signInDemoAccount, locale } = useAuth();
+  const copy = WORKSPACE_COPY[locale];
+  const authText = AUTH_COPY[locale];
   const { googleBusy, googleError, handleGoogle } = useGoogleSignIn();
   const [error, setError] = useState('');
   const [busyDemo, setBusyDemo] = useState<keyof typeof DEMO_USERS | null>(null);
@@ -142,22 +147,22 @@ export function LoginPage() {
   };
 
   return (
-    <AuthShell title="Sign in to Nirbhaya" description="Pick up your journeys, community conversations, and trusted circles.">
+    <AuthShell title={locale === 'en' ? 'Sign in to Nirbhaya' : `निर्भया · ${copy.signIn}`} description={authText.loginIntro}>
       <AuthAvailability />
       {(error || googleError) && <StatusNotice tone="emergency">{error || googleError}</StatusNotice>}
       {isGoogleSignInEnabled && isBackendConfigured && (
         <Button variant="outline" size="lg" disabled={busy} className="w-full" onClick={() => { setError(''); void handleGoogle(); }}>
-          <GoogleMark /> {googleBusy ? 'Connecting…' : 'Continue with Google'}
+          <GoogleMark /> {googleBusy ? authText.connecting : copy.google}
         </Button>
       )}
       <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
-        <FloatingInput id="login-email" label="Email" type="email" autoComplete="username" error={errors.email?.message} {...register('email')} />
-        <FloatingInput id="login-password" label="Password" type="password" autoComplete="current-password" error={errors.password?.message} {...register('password')} />
+        <FloatingInput id="login-email" label={authText.email} type="email" autoComplete="username" error={errors.email?.message} {...register('email')} />
+        <FloatingInput id="login-password" label={authText.password} type="password" autoComplete="current-password" error={errors.password?.message} {...register('password')} />
         <div className="flex flex-wrap justify-between gap-3">
-          <label className="flex items-center gap-2 text-sm"><input type="checkbox" {...register('remember')} /> Keep me signed in</label>
+          <label className="flex items-center gap-2 text-sm"><input type="checkbox" {...register('remember')} /> {authText.remember}</label>
           <PasswordReset getEmail={() => getValues('email')} disabled={busy || !isFirebaseConfigured} />
         </div>
-        <Button type="submit" size="lg" className="w-full" disabled={busy || !isFirebaseConfigured}>{isSubmitting ? 'Signing in…' : 'Sign in'}</Button>
+        <Button type="submit" size="lg" className="w-full" disabled={busy || !isFirebaseConfigured}>{isSubmitting ? 'Signing in…' : copy.signIn}</Button>
       </form>
       {isFirebaseEmulatorMode && (
         <div className="space-y-2 border-t border-[var(--border)] pt-4">
@@ -168,6 +173,7 @@ export function LoginPage() {
           </div>
         </div>
       )}
+      <IdentityVerificationNotice />
       <p className="text-sm text-[var(--text-muted)]">New here? <Link to="/register" className="font-semibold text-[var(--primary)] underline">Create an account</Link></p>
     </AuthShell>
   );
@@ -176,14 +182,16 @@ export function LoginPage() {
 export function RegisterPage() {
   const navigate = useNavigate();
   const [params] = useSearchParams();
-  const { registerWithEmail, completeGoogleProfile, firebaseUser, loading } = useAuth();
+  const { registerWithEmail, completeGoogleProfile, firebaseUser, loading, locale } = useAuth();
+  const copy = WORKSPACE_COPY[locale];
+  const authText = AUTH_COPY[locale];
   const { googleBusy, googleError, handleGoogle } = useGoogleSignIn();
   const [error, setError] = useState('');
   const google = params.get('provider') === 'google';
   const googleReady = Boolean(firebaseUser?.emailVerified && firebaseUser.providerData.some(({ providerId }) => providerId === 'google.com'));
   const { register, handleSubmit, setError: setFieldError, formState: { errors, isSubmitting } } = useForm<z.infer<typeof registerSchema>>({
     resolver: zodResolver(registerSchema),
-    defaultValues: { email: '', password: '', preferredLanguage: 'en', privacyPreset: 'friends_first' },
+    defaultValues: { email: '', password: '', preferredLanguage: locale, privacyPreset: 'friends_first' },
   });
 
   const onSubmit = async ({ email, password, ...profile }: z.infer<typeof registerSchema>) => {
@@ -214,7 +222,7 @@ export function RegisterPage() {
   };
 
   return (
-    <AuthShell title={google ? 'Finish your profile' : 'Create your account'} description="Set up a Nirbhaya profile and choose a sharing preset for your journeys.">
+    <AuthShell title={google ? authText.finish : locale === 'en' ? 'Create your account' : copy.register} description={authText.registerIntro}>
       <AuthAvailability />
       {(error || googleError) && <StatusNotice tone="emergency">{error || googleError}</StatusNotice>}
       {google && !googleReady ? (
@@ -225,28 +233,28 @@ export function RegisterPage() {
         <>
           {!google && isGoogleSignInEnabled && isBackendConfigured && (
             <Button variant="outline" size="lg" className="w-full" disabled={googleBusy || isSubmitting} onClick={() => { setError(''); void handleGoogle(); }}>
-              <GoogleMark /> {googleBusy ? 'Connecting…' : 'Continue with Google'}
+              <GoogleMark /> {googleBusy ? authText.connecting : copy.google}
             </Button>
           )}
           {google && <p className="text-sm text-[var(--text-muted)]">{firebaseUser?.email}</p>}
           <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
             <div className="grid gap-3 sm:grid-cols-2">
-              <FloatingInput id="reg-name" label="Full name" autoComplete="name" error={errors.fullName?.message} {...register('fullName')} />
-              <FloatingInput id="reg-username" label="Username" autoComplete="username" error={errors.username?.message} {...register('username')} />
+              <FloatingInput id="reg-name" label={authText.name} autoComplete="name" error={errors.fullName?.message} {...register('fullName')} />
+              <FloatingInput id="reg-username" label={authText.username} autoComplete="username" error={errors.username?.message} {...register('username')} />
             </div>
             {!google && (
               <>
-                <FloatingInput id="reg-email" label="Email" type="email" autoComplete="email" error={errors.email?.message} {...register('email')} />
-                <FloatingInput id="reg-pass" label="Password" type="password" autoComplete="new-password" error={errors.password?.message} {...register('password')} />
+                <FloatingInput id="reg-email" label={authText.email} type="email" autoComplete="email" error={errors.email?.message} {...register('email')} />
+                <FloatingInput id="reg-pass" label={authText.password} type="password" autoComplete="new-password" error={errors.password?.message} {...register('password')} />
               </>
             )}
             <div className="grid gap-3 sm:grid-cols-2">
-              <label className="text-xs font-semibold">Language
+              <label className="text-xs font-semibold">{copy.language}
                 <Select {...register('preferredLanguage')} className="mt-1.5">
                   <option value="en">English</option><option value="mr">मराठी</option><option value="hi">हिन्दी</option>
                 </Select>
               </label>
-              <label className="text-xs font-semibold">Privacy preset
+              <label className="text-xs font-semibold">{authText.preset}
                 <Select {...register('privacyPreset')} className="mt-1.5">
                   <option value="friends_first">Friends First</option>
                   <option value="private_outing">Private Outing</option>
@@ -255,11 +263,12 @@ export function RegisterPage() {
               </label>
             </div>
             <Button type="submit" size="lg" className="w-full" disabled={googleBusy || isSubmitting || !isFirebaseConfigured || !isBackendConfigured}>
-              {isSubmitting ? 'Creating profile…' : 'Save and continue'}
+              {isSubmitting ? 'Creating profile…' : authText.continue}
             </Button>
           </form>
         </>
       )}
+      <IdentityVerificationNotice />
       {!google && <p className="text-sm text-[var(--text-muted)]">Already a member? <Link to="/login" className="font-semibold text-[var(--primary)] underline">Sign in</Link></p>}
     </AuthShell>
   );

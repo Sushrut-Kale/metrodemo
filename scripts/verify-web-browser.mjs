@@ -8,6 +8,99 @@ const BACKEND = 'http://127.0.0.1:8082';
 const OUT_DIR = 'artifacts/web-screenshots';
 mkdirSync(OUT_DIR, { recursive: true });
 
+async function verifySafetyWorkspace(browser) {
+  const context = await browser.newContext({
+    viewport: { width: 390, height: 844 },
+    geolocation: { latitude: 18.53192, longitude: 73.84921, accuracy: 18 },
+    permissions: ['geolocation'],
+    reducedMotion: 'reduce',
+  });
+  try {
+    const page = await context.newPage();
+    const observations = [];
+    const dispatches = [];
+    await page.route('**/api/v1/threat/nearby?**', async (route) => {
+      const url = new URL(route.request().url());
+      observations.push(url.searchParams.get('longitude'));
+      const latitude = Number(url.searchParams.get('latitude'));
+      const longitude = Number(url.searchParams.get('longitude'));
+      await route.fulfill({ json: { success: true, data: {
+        latitude, longitude, radiusMeters: 5000, hazards: [],
+        amenities: [{ osmId: 'synthetic-map-stop', name: 'Synthetic bus stop', highway: 'bus_stop', lit: 'yes', latitude, longitude }],
+      } } });
+    });
+    page.on('request', (req) => {
+      if (req.method() === 'POST' && new URL(req.url()).pathname === '/api/v1/sos') dispatches.push(req.url());
+    });
+    await page.goto(`${FRONTEND}/login`);
+    await expect(page.locator('.landing-aurora-band')).toHaveCount(25);
+    await page.getByText('Aadhaar verification', { exact: true }).click();
+    await expect(page.getByText(/provider approval/)).toBeVisible();
+    await page.getByRole('button', { name: 'Demo Commuter' }).click();
+    await page.waitForURL('**/dashboard');
+    const dock = page.locator('.safety-dock');
+    const red = dock.getByRole('button', { name: 'Red SOS', exact: true });
+    await red.click();
+    const redSheet = page.getByRole('dialog', { name: 'Red SOS' });
+    await redSheet.getByText('Friends and family', { exact: true }).click();
+    await expect(redSheet.getByRole('link', { name: /Call Sana Kulkarni/ })).toHaveAttribute('href', /^tel:\+\d+$/);
+    await redSheet.getByText('Parents or primary family', { exact: true }).click();
+    await expect(redSheet.getByRole('link', { name: /Call Sunita Deshmukh/ })).toHaveAttribute('href', /^tel:\+\d+$/);
+    await expect(redSheet.getByRole('link', { name: 'Call 181' })).toHaveAttribute('href', 'tel:181');
+    await expect(redSheet.getByRole('link', { name: /National emergency/ })).toHaveAttribute('href', 'tel:112');
+    await page.screenshot({ path: `${OUT_DIR}/13-safety-drawer.png` });
+    await page.keyboard.press('Escape');
+    await expect(red).toBeFocused();
+    await dock.getByRole('button', { name: 'Yellow Ping', exact: true }).click();
+    const yellow = page.getByRole('dialog', { name: 'Yellow Ping' });
+    await yellow.getByRole('textbox', { name: 'Message' }).fill('Synthetic check-in');
+    await yellow.getByText('Friends and family', { exact: true }).click();
+    await expect(yellow.getByRole('link', { name: /Message Sana Kulkarni/ })).toHaveAttribute('href', /^sms:\+\d+\?body=Synthetic%20check-in$/);
+    await yellow.getByText('Mahila helpline', { exact: true }).click();
+    await expect(yellow.getByText('181 is a voice helpline.')).toBeVisible();
+    await yellow.getByRole('button', { name: 'Close' }).click();
+    assert.deepEqual(dispatches, [], 'Selecting recipients must not dispatch app alerts');
+
+    await page.goto(`${FRONTEND}/dashboard/explore`);
+    await expect(page.getByRole('button', { name: 'Enable location' })).toBeVisible();
+    assert.deepEqual(observations, [], 'Location is opt-in');
+    await page.getByRole('button', { name: 'Enable location' }).click();
+    await expect(page.getByText('Current area', { exact: true })).toBeVisible();
+    await expect(page.getByText('Mapped transit', { exact: true })).toBeVisible();
+    await expect(page.getByText('Synthetic bus stop', { exact: true })).toBeVisible();
+    await page.getByRole('button', { name: 'Bus stops', exact: true }).click();
+    await context.setGeolocation({ latitude: 18.50823, longitude: 73.79248, accuracy: 22 });
+    await expect.poll(() => observations).toContain('73.792');
+    await page.screenshot({ path: `${OUT_DIR}/14-nearby-mobile.png` });
+    await page.getByRole('button', { name: 'Stop location' }).click();
+    await expect(page.getByRole('button', { name: 'Enable location' })).toBeVisible();
+
+    await page.goto(`${FRONTEND}/demo/`);
+    await expect(page.getByRole('heading', { name: 'Nearest listed places' })).toBeVisible();
+    await expect(dock.getByRole('button', { name: 'Red SOS', exact: true })).toHaveCount(0);
+    await expect(dock.getByText('Simulated safety controls')).toBeVisible();
+
+    await page.setViewportSize({ width: 1280, height: 880 });
+    await page.goto(`${FRONTEND}/`);
+    await page.getByRole('combobox', { name: 'Language', exact: true }).selectOption('mr');
+    await expect(page.getByRole('link', { name: 'नागरी प्रात्यक्षिक पहा' })).toBeVisible();
+    await expect(page.getByRole('button', { name: 'रेड SOS', exact: true })).toBeVisible();
+    await expect(page.locator('html')).toHaveAttribute('lang', 'mr');
+    await page.getByRole('combobox', { name: 'भाषा', exact: true }).selectOption('hi');
+    await page.reload();
+    await expect(page.locator('html')).toHaveAttribute('lang', 'hi');
+    await expect(page.getByRole('link', { name: 'नागरिक डेमो देखें' })).toBeVisible();
+    await page.getByRole('combobox', { name: 'भाषा', exact: true }).selectOption('en');
+    await page.getByRole('navigation', { name: 'Main navigation' }).getByRole('link', { name: 'Community', exact: true }).click();
+    await expect(page.getByRole('textbox', { name: 'Search threads' })).toBeVisible();
+    await page.getByRole('textbox', { name: 'Search threads' }).fill('streetlights');
+    await expect(page.getByRole('link', { name: 'Direct chat' })).toBeVisible();
+    console.log('✓ Safety drawer, opt-in geolocation, sandbox isolation, locale persistence and community entry verified');
+  } finally {
+    await context.close();
+  }
+}
+
 async function run() {
   const browser = await chromium.launch();
   const context = await browser.newContext({ viewport: { width: 1280, height: 880 } });
@@ -303,6 +396,8 @@ async function run() {
     await oauthContext.close();
     console.log('✓ Google sign-in and Firestore profile creation against the Auth Emulator');
   }
+
+  await verifySafetyWorkspace(browser);
 
   assert.deepEqual(pageErrors, [], `Unexpected page errors: ${pageErrors.join('; ')}`);
   assert.deepEqual(consoleErrors, [], `Unexpected console errors: ${consoleErrors.join('; ')}`);

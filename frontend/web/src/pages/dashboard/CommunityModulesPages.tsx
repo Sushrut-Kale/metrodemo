@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { Link } from 'react-router-dom';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { ArrowBigDown, ArrowBigUp, Calendar, Compass, MessageSquare, Plus, Users } from 'lucide-react';
 import { CreateCommunity } from '@/components/community/CreateCommunity';
@@ -9,12 +10,15 @@ import { DashboardLayout } from '@/layouts/DashboardLayout';
 import { Badge, Button, Card, Input, Select, StatusNotice, Textarea } from '@/components/ui/Primitives';
 import { formatTimestamp } from '@/lib/utils';
 import { nirbhayaApi } from '@/services/api';
+import { WORKSPACE_COPY } from '@/lib/i18n';
 import { useAuth } from '@/stores/authStore';
 
 export function CommunityPage() {
-  const { firebaseUser } = useAuth();
+  const { firebaseUser, locale } = useAuth();
+  const labels = WORKSPACE_COPY[locale];
   const qc = useQueryClient();
   const [selectedComm, setSelectedComm] = useState<string>('');
+  const [search, setSearch] = useState('');
   const [sortBy, setSortBy] = useState<'newest' | 'top'>('newest');
   const [title, setTitle] = useState('');
   const [content, setContent] = useState('');
@@ -39,6 +43,8 @@ export function CommunityPage() {
     enabled: Boolean(activePostId),
   });
 
+  const searchTerm = search.trim().toLocaleLowerCase();
+  const visiblePosts = posts.filter((post) => `${post.title} ${post.content} ${post.tags?.join(' ') ?? ''}`.toLocaleLowerCase().includes(searchTerm));
   const targetCommunityId = selectedComm || communities[0]?.id || '';
 
   const handleCreatePost = async (e: React.FormEvent) => {
@@ -92,14 +98,14 @@ export function CommunityPage() {
     <DashboardLayout>
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
-          <Badge tone="magenta">Community Forum</Badge>
+          <Badge tone="magenta">{labels.community}</Badge>
           <h1 className="mt-1 font-display text-3xl font-extrabold">Neighbourhood &amp; Metro Threads</h1>
           <p className="text-sm text-[var(--text-muted)]">
-            Share route tips, transit schedule updates, and peer observations anonymously or by handle.
+            Browse Pune neighbourhoods, discuss commutes, and reply in threads.
           </p>
         </div>
-        <div className="flex gap-2">
-          <Select aria-label="Filter community" value={selectedComm} onChange={(e) => setSelectedComm(e.target.value)}>
+        <div className="flex flex-wrap gap-2">
+          <Select aria-label="Filter community" className="w-auto" value={selectedComm} onChange={(e) => setSelectedComm(e.target.value)}>
             <option value="">All communities</option>
             {communities.map((c) => (
               <option key={c.id} value={c.id}>
@@ -107,7 +113,7 @@ export function CommunityPage() {
               </option>
             ))}
           </Select>
-          <Select aria-label="Sort posts" value={sortBy} onChange={(e) => setSortBy(e.target.value as 'newest' | 'top')}>
+          <Select aria-label="Sort posts" className="w-auto" value={sortBy} onChange={(e) => setSortBy(e.target.value as 'newest' | 'top')}>
             <option value="newest">Newest</option>
             <option value="top">Top voted</option>
           </Select>
@@ -122,8 +128,21 @@ export function CommunityPage() {
 
       {feedback && <StatusNotice tone="sage">{feedback}</StatusNotice>}
 
-      <div className="grid gap-6 lg:grid-cols-12">
-        <Card className="lg:col-span-5 h-fit space-y-4">
+      <div className="grid items-start gap-5 lg:grid-cols-[minmax(220px,300px)_minmax(0,1fr)]">
+        <Card className="space-y-4">
+          <nav aria-label="Community workspace" className="flex flex-wrap gap-2">
+            <Link to="/dashboard/messages" className="community-pill"><MessageSquare size={14} /> Direct chat</Link>
+            <Link to="/dashboard/events" className="community-pill"><Calendar size={14} /> Events</Link>
+          </nav>
+          <div>
+            <h2 className="mb-2 text-sm font-semibold">Pune neighbourhoods</h2>
+            <ul className="max-h-52 space-y-1 overflow-y-auto">
+              {communities.map((community) => <li key={community.id}>
+                <button type="button" aria-pressed={selectedComm === community.id} className="community-branch"
+                  onClick={() => { setSelectedComm(community.id); setActivePostId(null); }}>{community.name}</button>
+              </li>)}
+            </ul>
+          </div>
           <h2 className="font-display text-lg font-bold">Start a discussion</h2>
           <form onSubmit={handleCreatePost} className="space-y-3">
             <Input
@@ -151,16 +170,20 @@ export function CommunityPage() {
           </form>
         </Card>
 
-        <div className="lg:col-span-7 space-y-4">
+        <div className="min-w-0 space-y-4">
+          <Input value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Search threads" aria-label="Search threads" />
           {isLoading ? (
             <Card><p className="text-sm text-[var(--text-muted)]">Loading community posts…</p></Card>
-          ) : posts.length === 0 ? (
+          ) : visiblePosts.length === 0 ? (
             <Card><p className="text-sm text-[var(--text-muted)]">No posts found in this circle yet.</p></Card>
           ) : (
-            posts.map((post) => (
-              <Card key={post.id} className="space-y-3">
+            visiblePosts.map((post) => (
+              <article key={post.id} className="community-thread">
                 <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-[var(--text-muted)]">
-                  <span>{post.isAnonymous ? post.anonymousAlias || 'Verified Member' : post.authorName || 'Member'}</span>
+                  <details className="community-author">
+                    <summary>{post.isAnonymous ? post.anonymousAlias || 'Anonymous member' : post.authorName || 'Member'}</summary>
+                    <p className="community-author-card">{post.isAnonymous ? 'This author shared under an alias.' : 'Name shown on this public post.'}</p>
+                  </details>
                   <span>{formatTimestamp(post.createdAt)}</span>
                 </div>
                 <h3 className="font-display text-lg font-bold">{post.title}</h3>
@@ -188,7 +211,8 @@ export function CommunityPage() {
                   <Button
                     variant="ghost"
                     size="sm"
-                    onClick={() => setActivePostId(activePostId === post.id ? null : post.id)}
+                    aria-expanded={activePostId === post.id}
+                    onClick={() => { setCommentText(''); setActivePostId(activePostId === post.id ? null : post.id); }}
                   >
                     <MessageSquare className="h-3.5 w-3.5" />
                     <span>{post.commentCount} Comments</span>
@@ -216,7 +240,7 @@ export function CommunityPage() {
                     </form>
                   </div>
                 )}
-              </Card>
+              </article>
             ))
           )}
         </div>
@@ -320,9 +344,20 @@ export function CommutePodsPage() {
   );
 }
 
+function localEventDay(value: unknown) {
+  const timestamp = value && typeof value === 'object' ? value as { seconds?: number; _seconds?: number } : null;
+  let date: Date;
+  if (timestamp) date = new Date((timestamp.seconds ?? timestamp._seconds ?? Number.NaN) * 1000);
+  else if (typeof value === 'string' || typeof value === 'number') date = new Date(value);
+  else return '';
+  if (!Number.isFinite(date.getTime())) return '';
+  return new Date(date.getTime() - date.getTimezoneOffset() * 60_000).toISOString().slice(0, 10);
+}
+
 export function EventsPage() {
   const { firebaseUser } = useAuth();
   const qc = useQueryClient();
+  const [eventDay, setEventDay] = useState('');
   const [startsAt, setStartsAt] = useState('');
   const [endsAt, setEndsAt] = useState('');
   const [saving, setSaving] = useState(false);
@@ -335,6 +370,8 @@ export function EventsPage() {
     queryKey: ['events'],
     queryFn: () => nirbhayaApi.listEvents(),
   });
+
+  const calendarEvents = eventDay ? events.filter(({ startTime }) => localEventDay(startTime) === eventDay) : events;
 
   const refreshEvents = () => qc.invalidateQueries({ queryKey: ['events'] });
 
@@ -424,7 +461,11 @@ export function EventsPage() {
           {isPending && <p role="status">Loading events…</p>}
           {isError && <StatusNotice tone="amber">Events are unavailable. Try syncing the calendar again.</StatusNotice>}
           {!isPending && !isError && !events.length && <p className="text-[var(--text-muted)]">No events are scheduled.</p>}
-          {events.map((ev) => (
+          <label className="block text-sm font-semibold">Filter events by date
+            <Input className="mt-1 w-auto" type="date" value={eventDay} onChange={(event) => setEventDay(event.target.value)} />
+          </label>
+          {eventDay && calendarEvents.length === 0 && <p className="text-sm text-[var(--text-muted)]">No events on this date.</p>}
+          {calendarEvents.map((ev) => (
             <Card key={ev.id} className="space-y-3">
               <div className="flex flex-wrap items-start justify-between gap-2">
                 <h3 className="font-display text-lg font-semibold">{ev.title}</h3>
