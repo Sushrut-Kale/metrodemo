@@ -204,3 +204,12 @@ export const registerForPushNotifications = async () => {
 | `RATE_LIMIT_EXCEEDED` | 429 | Rate limit exceeded | Back off for 60 seconds |
 | `EVIDENCE_FORBIDDEN` | 403 | Attempted to access another user's private evidence | Access denied |
 | `APP_CHECK_INVALID` | 403 | App Check token failed validation | Verify device integrity |
+
+
+## Web safety and nearby workspace
+
+The React safety dock opens a dialer or a draft addressed to a selected verified trusted contact. Red SOS offers the Maharashtra Women Helpline (181) and national emergency response (112). The listed 181 action is a voice call. In the civic sandbox, the safety dock links to synthetic journey controls. The Firebase-backed Emergency page retains a separate explicit action for the app’s own alert service.
+
+The nearby workspace requires a user action before watching position. It updates the app’s evidence search with coordinates rounded to three decimal places and clears tracking when stopped or when the signed-in account changes. The browser renders OpenStreetMap tiles for the approximate view. Directions open Google Maps for the chosen place. The sandbox ranks sample Pune stops and assistance points on the device. Directory entries are limited to the available data.
+
+Google account continuation uses the configured Firebase provider. The Aadhaar notice is optional and approval-gated under the existing provider policy. The web form accepts no Aadhaar identifiers.

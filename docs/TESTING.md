@@ -6,6 +6,8 @@ Use Chromium installed by Playwright. `npm run test:e2e` exercises the normal HT
 
 Start the React site and seeded emulators with `npm run dev`. In a separate terminal, run `npm run test:web` to check the React site on desktop and mobile. It covers the landing carousels, emulator sign-in, community creation, event scheduling, synthetic alert acknowledgement, and independent civic closure. Screenshots are written to `artifacts/web-screenshots/`. Run `NIRBHAYA_TEST_GOOGLE_EMULATOR=1 npm run test:web` to include the Firebase Auth Emulator's Google popup and verify that the new account can create its profile. The popup loads its UI assets over HTTPS.
 
+The React browser checks inspect the phone dialer and SMS draft links without invoking them. They verify that changing recipients makes no alert request, that location starts after a user action, and that a synthetic position update refreshes the radar and nearby listing. They also cover the simulator’s phone-action isolation, saved language changes, and the public community entry point.
+
 To regenerate machine-readable evidence from new runs:
 
 ```sh

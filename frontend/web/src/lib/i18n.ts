@@ -174,3 +174,24 @@ export const AUTH_COPY = {
     registerIntro: 'निर्भया प्रोफ़ाइल बनाएँ और तय करें कि यात्रा की जानकारी कैसे साझा होगी।',
   },
 } satisfies Record<SupportedLocale, Record<string, string>>;
+
+export const NEARBY_COPY = {
+  en: {
+    sample: 'Pune sample directory', area: 'Current area', map: 'Nearby places map', category: 'Place categories',
+    all: 'All nearby places', rail: 'Metro & rail', bus: 'Bus stops', support: 'Police & emergency services',
+    directory: 'Nearest listed places', metro: 'Pune Metro route map', walk: 'Walk', road: 'Road', transit: 'Transit',
+    empty: 'No matching places in the available directory for this area.',
+  },
+  mr: {
+    sample: 'पुणे नमुना निर्देशिका', area: 'सध्याचा परिसर', map: 'जवळच्या ठिकाणांचा नकाशा', category: 'ठिकाणांचे प्रकार',
+    all: 'सर्व जवळची ठिकाणे', rail: 'मेट्रो आणि रेल्वे', bus: 'बस थांबे', support: 'पोलीस आणि आपत्कालीन सेवा',
+    directory: 'यादीतील सर्वात जवळची ठिकाणे', metro: 'पुणे मेट्रो मार्ग नकाशा', walk: 'पायी', road: 'रस्त्याने', transit: 'सार्वजनिक वाहतूक',
+    empty: 'या परिसरासाठी उपलब्ध निर्देशिकेत कोणतेही जुळणारे ठिकाण सापडले नाही.',
+  },
+  hi: {
+    sample: 'पुणे नमूना निर्देशिका', area: 'मौजूदा इलाका', map: 'आसपास की जगहों का नक्शा', category: 'जगहों की श्रेणियाँ',
+    all: 'आसपास की सभी जगहें', rail: 'मेट्रो और रेल', bus: 'बस स्टॉप', support: 'पुलिस और आपात सेवाएँ',
+    directory: 'सूची में सबसे पास की जगहें', metro: 'पुणे मेट्रो मार्ग का नक्शा', walk: 'पैदल', road: 'सड़क', transit: 'सार्वजनिक परिवहन',
+    empty: 'इस इलाके के लिए उपलब्ध सूची में कोई जगह नहीं मिली।',
+  },
+} satisfies Record<SupportedLocale, Record<string, string>>;
