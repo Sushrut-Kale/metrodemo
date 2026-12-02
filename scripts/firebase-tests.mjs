@@ -4,7 +4,7 @@ import { mkdirSync, writeFileSync } from 'node:fs';
 mkdirSync('artifacts', { recursive: true });
 const result = spawnSync(process.execPath, [
   'node_modules/firebase-tools/lib/bin/firebase.js', 'emulators:exec',
-  '--only', 'firestore,storage', '--project', 'demo-nirbhaya',
+  '--config', 'firebase.test.json', '--only', 'firestore,storage', '--project', 'demo-nirbhaya',
   'node --test --test-reporter=tap tests/firebase-policy.test.mjs',
 ], { encoding: 'utf8', maxBuffer: 16 * 1024 * 1024, env: { ...process.env, CI: 'true' } });
 const output = (result.stdout ?? '') + (result.stderr ?? '');

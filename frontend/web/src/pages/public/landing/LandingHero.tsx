@@ -65,7 +65,7 @@ export function LandingHero({ locale }: { locale: SupportedLocale }) {
         </div>
 
         <Carousel label="Pune preview" slides={previews} renderSlide={(preview) => (
-          <div className="landing-visual">
+          <div className="landing-visual" data-preview={preview.id}>
             <figure className="landing-street-frame" hidden={preview.id !== 'street'}>
               <img src="/pune-walk.webp" alt="" width={960} height={1200} fetchPriority="high" />
               <figcaption className="landing-route-caption">
@@ -73,7 +73,7 @@ export function LandingHero({ locale }: { locale: SupportedLocale }) {
                 <span><strong>Pune, Maharashtra</strong><small>Illustrative street scene</small></span>
               </figcaption>
             </figure>
-            {preview.id === 'network' && <Hero3DMobilityScene heightClass="h-full min-h-[360px]" />}
+            {preview.id === 'network' && <Hero3DMobilityScene heightClass="h-[250px] sm:h-[290px] xl:h-[350px]" />}
           </div>
         )} />
       </div>
