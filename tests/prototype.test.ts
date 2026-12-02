@@ -147,9 +147,26 @@ describe('Prototype sandbox API', () => {
     await request(app).get('/api/ready').expect(503, { status: 'unavailable' });
     const llms = await request(app).get('/llms.txt').expect('Content-Type', /text\/plain/).expect(200);
     expect(llms.text).toContain('https://sandbox.example.org/evaluation');
+    expect(llms.text).toContain('https://sandbox.example.org/evidence-summary.md');
+    const full = await request(app).get('/llms-full.txt').expect('Content-Type', /text\/plain/).expect(200);
+    expect(full.text).toContain('Try one report from start to finish');
+    const robots = await request(app).get('/robots.txt').expect(200);
+    expect(robots.text).toContain('Disallow: /api/');
+    expect(robots.text).toContain('Sitemap: https://sandbox.example.org/sitemap.xml');
+    await request(app).get('/robot.md').expect('Content-Type', /text\/plain/).expect(200);
+    await request(app).get('/evidence-summary.md').expect('Content-Type', /text\/plain/).expect(200);
+    await request(app).get('/evidence/judging.md').expect('Content-Type', /text\/plain/).expect(200);
     const sitemap = await request(app).get('/sitemap.xml').expect(200);
     expect(sitemap.text).toContain('https://sandbox.example.org/evaluation');
     expect(sitemap.text).not.toContain('/api/');
+
+    const unset = express();
+    unset.use(createPrototypeRouter({ provider: null, publicBaseUrl: '' }));
+    const localIndex = await request(unset).get('/llms.txt').expect(200);
+    expect(localIndex.text).toContain('[Evaluation](/evaluation)');
+    const localRobots = await request(unset).get('/robots.txt').expect(200);
+    expect(localRobots.text).not.toContain('Sitemap:');
+    await request(unset).get('/sitemap.xml').expect(404);
   });
 });
 

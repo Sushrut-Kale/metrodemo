@@ -12,7 +12,7 @@
   "stack": ["TypeScript", "Express", "HTML", "CSS", "JavaScript", "Firestore optional"],
   "aiProviders": ["Gemini Developer API (optional)", "ElevenLabs (planned)"],
   "geminiUseCases": ["Multimodal civic report drafting", "Structured output in English, Marathi and Hindi"],
-  "repositoryUrl": null,
+  "repositoryUrl": "https://github.com/Sushrut-Kale/metrodemo",
   "liveUrl": null,
   "documentationRoute": "/evaluation",
   "demoRoute": "/prototype",

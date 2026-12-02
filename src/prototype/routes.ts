@@ -13,6 +13,7 @@ import {
 
 const ROOT = path.resolve(__dirname, '..', '..');
 const PUBLIC = path.join(ROOT, 'public');
+const DISCOVERY = path.join(ROOT, 'frontend', 'web', 'public');
 const COOKIE = 'nirbhaya_sandbox';
 const idSchema = z.string().uuid();
 const allowedFiles = new Map<string, string>([
@@ -22,6 +23,7 @@ const allowedFiles = new Map<string, string>([
   ['openapi.json', 'docs/prototype.openapi.json'],
   ['architecture.md', 'docs/ARCHITECTURE.md'],
   ['demo.md', 'docs/DEMO.md'],
+  ['judging.md', 'docs/JUDGING_ALIGNMENT.md'],
   ['evaluation.md', 'docs/AI_EVALUATION.md'],
   ['limitations.md', 'docs/LIMITATIONS.md'],
   ['security.md', 'SECURITY.md'],
@@ -81,7 +83,10 @@ export function createPrototypeRouter(options: RouterOptions = {}) {
     res.set('X-Robots-Tag', 'noindex');
     sendPage(res, 'index.html');
   });
-  router.get('/evaluation', (_req, res) => sendPage(res, 'evaluation.html'));
+  router.get('/evaluation', (_req, res) => {
+    res.links({ describedby: '/llms.txt', alternate: '/evidence-summary.md' });
+    sendPage(res, 'evaluation.html');
+  });
   router.get('/prototype-assets/:file', (req, res, next) => {
     const name = req.params.file;
     const branding: Record<string, string> = { 'emblem.svg': 'nirbhaya.svg', 'icons.svg': 'icons.svg', 'pune-walk.webp': 'pune-walk.webp' };
@@ -114,29 +119,48 @@ export function createPrototypeRouter(options: RouterOptions = {}) {
   }));
 
   const links = [
-    ['Evaluation', '/evaluation', 'Architecture, feature register, verification and known limits.'],
-    ['Architecture', '/evidence/architecture.md', 'Components, policies and data flow.'],
-    ['Demo', '/evidence/demo.md', 'Reproducible sandbox walkthrough.'],
+    ['Evaluation brief', '/evidence-summary.md', 'A reproducible civic workflow and its limits.'],
+    ['Evaluation', '/evaluation', 'Feature register and recorded verification.'],
+    ['Demo', '/evidence/demo.md', 'Sample inputs, sandbox roles, and the expected result.'],
+    ['Judging alignment', '/evidence/judging.md', 'Evidence mapped to the published event rubric.'],
+    ['Architecture', '/evidence/architecture.md', 'Components, policies, and data flow.'],
     ['OpenAPI', '/evidence/openapi.json', 'Sandbox API contract.'],
-    ['Feature registry', '/evidence/features.json', 'Implementation, tests and limitations.'],
-    ['Security', '/evidence/security.md', 'Data boundaries and disclosure process.'],
+    ['Feature registry', '/evidence/features.json', 'Implementation, tests, and limitations.'],
+    ['Recorded results', '/evidence/evaluation.json', 'Run provenance and provider status.'],
+    ['Full text documentation', '/llms-full.txt', 'Selected project docs and the evaluation brief.'],
   ];
+
   router.get('/llms.txt', (_req, res) => {
-    const index = base ? '\n## Project documentation\n\n'
-      + links.map(([name, url, summary]) => `- [${name}](${base}${url}): ${summary}`).join('\n') : '';
-    res.type('text/plain').send(`# Nirbhaya\n\n> A Pune mobility prototype for reporting infrastructure issues and following them through verified resolution.\n${index}\n`);
+    const index = links.map(([name, url, summary]) => `- [${name}](${base ?? ''}${url}): ${summary}`).join('\n');
+    res.type('text/plain').send([
+      '# Nirbhaya',
+      '> A Pune civic mobility prototype for reporting infrastructure barriers and following them through independent review, corrective action, and verified closure.',
+      'The sandbox uses synthetic roles and reports. Gemini can draft editable observations in English, Marathi, and Hindi when configured. Reviewers verify the corrective action before route observations reflect the result.',
+      '## Project documentation',
+      index,
+    ].join('\n\n') + '\n');
   });
   router.get('/llms-full.txt', (_req, res) => {
-    const docs = ['README.md', 'docs/ARCHITECTURE.md', 'docs/AI_EVALUATION.md', 'docs/LIMITATIONS.md', 'docs/DEMO.md'];
-    res.type('text/plain').send(docs.map(doc => readFileSync(path.join(ROOT, doc), 'utf8').trim()).join('\n\n'));
+    const docs = [
+      path.join(DISCOVERY, 'evidence-summary.md'),
+      ...['README.md', 'docs/ARCHITECTURE.md', 'docs/AI_EVALUATION.md', 'docs/LIMITATIONS.md', 'docs/DEMO.md']
+        .map((doc) => path.join(ROOT, doc)),
+    ];
+    res.type('text/plain').send(docs.map((doc) => readFileSync(doc, 'utf8').trim()).join('\n\n---\n\n') + '\n');
+  });
+  router.get(['/evidence-summary.md', '/robot.md'], (req, res) => {
+    const name = req.path === '/robot.md' ? 'robot.md' : 'evidence-summary.md';
+    res.type('text/plain').sendFile(path.join(DISCOVERY, name));
   });
   router.get('/robots.txt', (_req, res) => {
-    res.type('text/plain').send(`User-agent: *\nDisallow: /api/\nDisallow: /prototype\nDisallow: /dashboard\nAllow: /prototype-assets/\nDisallow: /pilot-dashboard.html\n${base ? `Sitemap: ${base}/sitemap.xml\n` : ''}`);
+    res.type('text/plain').send(`User-agent: *\nDisallow: /api/\nDisallow: /prototype\nDisallow: /dashboard\nDisallow: /institution/\nDisallow: /legacy\nDisallow: /pilot-dashboard.html\nAllow: /prototype-assets/\n${base ? `Sitemap: ${base}/sitemap.xml\n` : ''}`);
   });
   router.get('/sitemap.xml', (_req, res) => {
-    const urls = base ? ['/evaluation', '/evidence/architecture.md', '/evidence/demo.md', '/evidence/limitations.md']
-      .map(route => `<url><loc>${base}${route}</loc></url>`).join('') : '';
-    res.type('application/xml').send(`<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">${urls}</urlset>\n`);
+    if (!base) return res.status(404).type('text/plain').send('The canonical HTTPS origin is not configured.\n');
+    const urls = ['/evaluation', '/evidence-summary.md', '/evidence/architecture.md', '/evidence/demo.md',
+      '/evidence/judging.md', '/evidence/limitations.md']
+      .map(route => `  <url><loc>${base}${route}</loc></url>`).join('\n');
+    return res.type('application/xml').send(`<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls}\n</urlset>\n`);
   });
 
   const api = express.Router();

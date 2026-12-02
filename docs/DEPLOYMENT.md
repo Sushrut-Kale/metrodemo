@@ -14,6 +14,6 @@ Set `PUBLIC_BASE_URL` to the returned, verified HTTPS origin, and smoke test all
 
 Optional durable storage uses a dedicated Firestore sandbox project configured with `PROTOTYPE_FIRESTORE_PROJECT`. Grant datastore access to the runtime account in that project. Apply the Firestore Security Rules to the sandbox project through the approved deployment path. Configure a TTL policy on `prototypeWorkspaces.deleteAfter`. This is a synthetic workspace store. It has no external notification workers. To exercise it in the local emulator, set `FIRESTORE_EMULATOR_HOST=127.0.0.1:8080`, `PROTOTYPE_FIRESTORE_PROJECT=demo-nirbhaya` and `PORT=8081`.
 
-Run `npm run smoke:deployment` with the verified `PUBLIC_BASE_URL`. Check `/api/health`, `/api/ready`, `/prototype`, `/evaluation`, `/llms.txt`, `/robots.txt` and `/sitemap.xml` from a signed-out session. Verify manual entry, role transitions and the actual provider mode. Update the project manifest with verified URLs only.
+Run `npm run smoke:deployment` with the verified `PUBLIC_BASE_URL`. Check `/api/health`, `/api/ready`, `/prototype`, `/evaluation`, `/llms.txt`, `/robots.txt`, `/llms-full.txt`, `/robot.md`, `/evidence-summary.md`, and `/sitemap.xml` from a signed-out session. Verify manual entry, role transitions and the actual provider mode. Update the project manifest with verified URLs only.
 
 [Cloud Run container contract](https://docs.cloud.google.com/run/docs/container-contract)

@@ -139,6 +139,20 @@ async function run() {
     }
   });
 
+  for (const [route, contentType, expected] of [
+    ['/llms.txt', /text\/plain/, '[Evidence brief](/evidence-summary.md)'],
+    ['/llms-full.txt', /text\/plain/, '# Nirbhaya evaluation brief'],
+    ['/robots.txt', /text\/plain/, 'Disallow: /api/'],
+    ['/robot.md', /text\/(plain|markdown)/, '# Nirbhaya crawler guide'],
+    ['/evidence-summary.md', /text\/(plain|markdown)/, 'Try one report from start to finish'],
+  ]) {
+    const response = await page.request.get(FRONTEND + route);
+    assert.equal(response.status(), 200, route);
+    assert.match(response.headers()['content-type'], contentType, route);
+    assert.ok((await response.text()).includes(expected), route);
+  }
+  console.log('✓ Public discovery files are readable directly without the SPA');
+
   // 1. Verify root on BOTH 5173 and 8082 does NOT redirect to /dashboard
   const rootRes8082 = await page.request.get(`${BACKEND}/`, { maxRedirects: 0 });
   assert.equal(rootRes8082.status(), 200, 'Backend root / must return 200 (not 302 redirect to /dashboard)');

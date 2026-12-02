@@ -8,11 +8,12 @@ if (base.protocol !== 'https:' || base.href !== base.origin + '/') {
 const routes = new Map([
   ['/api/health', 'application/json'], ['/api/ready', 'application/json'],
   ['/prototype', 'text/html'], ['/evaluation', 'text/html'],
-  ['/llms.txt', 'text/plain'], ['/robots.txt', 'text/plain'], ['/sitemap.xml', 'application/xml'],
+  ['/llms.txt', 'text/plain'], ['/llms-full.txt', 'text/plain'], ['/robots.txt', 'text/plain'],
+  ['/sitemap.xml', 'application/xml'], ['/robot.md', 'text/plain'], ['/evidence-summary.md', 'text/plain'],
   ['/evidence/openapi.json', 'application/json'], ['/evidence/features.json', 'application/json'],
   ['/evidence/evaluation.json', 'application/json'], ['/evidence/architecture.md', 'text/plain'],
   ['/evidence/demo.md', 'text/plain'], ['/evidence/security.md', 'text/plain'],
-  ['/evidence/limitations.md', 'text/plain'],
+  ['/evidence/limitations.md', 'text/plain'], ['/evidence/judging.md', 'text/plain'],
 ]);
 for (const [route,mime] of routes) {
   const response = await fetch(new URL(route,base), { redirect:'error', signal:AbortSignal.timeout(12_000) });
