@@ -4,6 +4,8 @@
 
 **[Demo walkthrough](docs/DEMO.md)** · **[Architecture](docs/ARCHITECTURE.md)** · **[Feature register](docs/FEATURE_REGISTER.md)** · **[Test evidence](EVALUATION.json)**
 
+The deployment serves an [evaluation brief](frontend/web/public/evidence-summary.md) and an [LLM-readable project index](frontend/web/public/llms.txt) for reviewers and discovery tools.
+
 ## The workflow
 
 A commuter uploads a sample image and describes a barrier in English, Marathi or Hindi. When configured, Gemini drafts a structured observation for review. The commuter can also enter it manually. A reviewer approves the observation, another commuter confirms it, and a synthetic ward officer records an action. A separate reviewer verifies the closure and the route observation changes. Lighting and step-free preferences affect the observations shown. Missing or expired evidence is marked unknown.

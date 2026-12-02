@@ -24,7 +24,7 @@ This guide covers deploying **only the NIRBHAYA web frontend** (`frontend/web`) 
 React Router (`BrowserRouter` in `frontend/web/src/App.tsx`) uses client-side history routing (`/dashboard/explore`, `/dashboard/emergency`, `/institution/cases`, `/demo`, `/evaluation`, etc.).
 
 `frontend/web/vercel.json` configures:
-- **SPA Rewrite:** All non-file routes (`/(.*)`) rewrite cleanly to `/index.html` so direct URL navigation and browser refreshes on nested routes never return `404`.
+- **SPA Rewrite:** Application routes fall back to `/index.html`. The sitemap path returns a missing resource when the canonical origin has not been configured.
 - **Asset Caching:** Immutable 1-year `Cache-Control` on `/assets/(.*)`.
 - **Security Headers:** `X-Content-Type-Options: nosniff`, `X-Frame-Options: DENY`, and `Referrer-Policy: strict-origin-when-cross-origin`.
 
@@ -47,6 +47,7 @@ Configure these in **Vercel Project → Settings → Environment Variables**.
 ### Optional Variables
 | Variable | Purpose | Default / Example |
 | --- | --- | --- |
+| `VITE_PUBLIC_SITE_URL` | Canonical HTTPS origin of the React site. Generates absolute sitemap URLs at build time. | `https://your-site.example` |
 | `VITE_SANDBOX_URL` | URL of the standalone civic sandbox. The React `/demo` page links to this URL when the sandbox API is on a separate origin. | `https://sandbox.example.com/dashboard` |
 | `VITE_FIREBASE_ENABLE_GOOGLE_AUTH` | Shows Google sign-in after enabling the Google provider in Firebase Authentication and authorizing the frontend domain. | `false` |
 | `VITE_FIREBASE_USE_EMULATORS` | Must be `false` (or omitted) on Vercel. Only set `true` during local emulator development. | `false` |
@@ -119,3 +120,9 @@ npx vercel --prod     # Promotes/deploys to Production
 | API requests return `503 Backend API is not configured` | `VITE_API_BASE_URL` missing or pointing to `localhost`/`127.0.0.1` | Set `VITE_API_BASE_URL` to your public HTTPS backend URL in Vercel Environment Variables and redeploy. |
 | Browser blocks API calls with CORS error | Vercel domain missing from backend `ALLOWED_ORIGINS` | Add `https://<your-app>.vercel.app` to backend `ALLOWED_ORIGINS` (comma-separated, no trailing slash). |
 | Firebase Auth fails with `auth/unauthorized-domain` or `127.0.0.1:9099` | Vercel domain not authorized in Firebase Console, or `VITE_FIREBASE_USE_EMULATORS` / keys misconfigured | Add your Vercel domain in Firebase Auth → Authorized domains, set `VITE_FIREBASE_USE_EMULATORS=false`, and verify public `VITE_FIREBASE_*` keys. |
+
+## Crawler and evaluation files
+
+The React build serves `/llms.txt`, `/llms-full.txt`, `/robots.txt`, `/robot.md`, and `/evidence-summary.md` without requiring the API. Set `VITE_PUBLIC_SITE_URL` on the public frontend deployment to emit `/sitemap.xml` with that site's public URLs. Leave it unset for local builds or previews without a canonical origin. The separate sandbox uses its own `PUBLIC_BASE_URL`.
+
+The project index links to the demo, feature register, rubric alignment, and recorded results. The evaluation brief distinguishes the synthetic workflow, reproducible checks, and pending deployment evidence. Discovery metadata helps readers find the material.

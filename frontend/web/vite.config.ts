@@ -1,6 +1,7 @@
 import path from 'node:path';
 import { execFileSync } from 'node:child_process';
-import { defineConfig } from 'vite';
+import { defineConfig, loadEnv } from 'vite';
+import { discoverability } from './discoverability';
 import react from '@vitejs/plugin-react';
 import tailwindcss from '@tailwindcss/vite';
 
@@ -14,8 +15,8 @@ function getCommitSha(): string {
   }
 }
 
-export default defineConfig({
-  plugins: [react(), tailwindcss()],
+export default defineConfig(({ mode }) => ({
+  plugins: [react(), tailwindcss(), discoverability(loadEnv(mode, process.cwd()).VITE_PUBLIC_SITE_URL)],
   resolve: {
     alias: {
       '@': path.resolve(__dirname, 'src'),
@@ -82,4 +83,4 @@ export default defineConfig({
       },
     },
   },
-});
+}));

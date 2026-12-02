@@ -602,7 +602,10 @@
       "source": [
         "src/prototype/routes.ts",
         "public/prototype/evaluation.html",
-        "public/prototype/evaluation.js"
+        "public/prototype/evaluation.js",
+        "frontend/web/discoverability.ts",
+        "frontend/web/public/llms.txt",
+        "frontend/web/public/evidence-summary.md"
       ],
       "tests": [
         "tests/prototype.test.ts",
