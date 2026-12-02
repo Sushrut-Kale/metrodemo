@@ -13,7 +13,10 @@ import type {
   NearbyResponse,
   PostComment,
   PrivateEvidenceItem,
+  PrototypeDraft,
+  PrototypeSubmission,
   PrototypeWorkspaceState,
+  SupportedLocale,
   RouteEvaluationResult,
   SafetySession,
   SystemStatus,
@@ -84,7 +87,8 @@ async function requestJson<T>(
   const { auth = false, unwrapEnvelope = true, headers, ...init } = options;
 
   const buildHeaders = async (forceRefresh = false): Promise<HeadersInit> => {
-    const token = auth ? await getToken(forceRefresh) : await getToken(false);
+    const sandbox = path.startsWith('/api/prototype/') || path.startsWith('/evidence/');
+    const token = sandbox ? null : await getToken(forceRefresh);
     return {
       ...(init.body ? { 'Content-Type': 'application/json' } : {}),
       ...(token ? { Authorization: `Bearer ${token}` } : {}),
@@ -486,7 +490,7 @@ export const nirbhayaApi = {
       unwrapEnvelope: false,
       body: JSON.stringify({}),
     }),
-  prototypeSubmitReport: (dto: Record<string, unknown>) =>
+  prototypeSubmitReport: (dto: PrototypeSubmission) =>
     requestJson<PrototypeWorkspaceState>('/api/prototype/reports', {
       method: 'POST',
       unwrapEnvelope: false,
@@ -515,8 +519,22 @@ export const nirbhayaApi = {
       unwrapEnvelope: false,
       body: JSON.stringify({ action, requestId }),
     }),
-  prototypeDraft: (dto: { description: string; locale: 'en' | 'mr' | 'hi' }) =>
-    requestJson<{ draft: Record<string, unknown>; model: string }>('/api/prototype/draft', {
+  prototypeExpireReports: () =>
+    requestJson<PrototypeWorkspaceState>('/api/prototype/simulate-report-expiry', {
+      method: 'POST', unwrapEnvelope: false, body: '{}',
+    }),
+  prototypeSavePrivateNote: (text: string) =>
+    requestJson<PrototypeWorkspaceState>('/api/prototype/private-note', {
+      method: 'POST', unwrapEnvelope: false, body: JSON.stringify({ text }),
+    }),
+  prototypeDeletePrivateNote: () =>
+    requestJson<PrototypeWorkspaceState>('/api/prototype/private-note', { method: 'DELETE', unwrapEnvelope: false }),
+  prototypeDraft: (dto: {
+    description: string;
+    locale: SupportedLocale;
+    image?: { mimeType: 'image/jpeg' | 'image/png' | 'image/webp'; data: string };
+  }) =>
+    requestJson<{ draft: PrototypeDraft; model: string }>('/api/prototype/draft', {
       method: 'POST',
       unwrapEnvelope: false,
       body: JSON.stringify(dto),

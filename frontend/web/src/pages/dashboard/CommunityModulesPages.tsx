@@ -1,6 +1,10 @@
 import React, { useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { ArrowBigDown, ArrowBigUp, Calendar, Compass, MessageSquare, Plus, Users } from 'lucide-react';
+import { CreateCommunity } from '@/components/community/CreateCommunity';
+import { ScheduleDate, ViewOnMap } from '@/components/community/EventControls';
+import { VoiceChatDisclosure } from '@/components/community/VoiceChatDisclosure';
+import { FloatingInput, InlineAction } from '@/components/ui/InteractionControls';
 import { DashboardLayout } from '@/layouts/DashboardLayout';
 import { Badge, Button, Card, Input, Select, StatusNotice, Textarea } from '@/components/ui/Primitives';
 import { formatTimestamp } from '@/lib/utils';
@@ -107,7 +111,14 @@ export function CommunityPage() {
             <option value="newest">Newest</option>
             <option value="top">Top voted</option>
           </Select>
-        </div>
+          <CreateCommunity disabled={!firebaseUser} onCreate={async (details) => {
+          const created = await nirbhayaApi.createCommunity(details);
+          await qc.invalidateQueries({ queryKey: ['communities'] });
+          // Private communities are omitted by the public directory endpoint.
+          if (!created.isPrivate) setSelectedComm(created.id);
+          return created;
+        }} />
+      </div>
       </div>
 
       {feedback && <StatusNotice tone="sage">{feedback}</StatusNotice>}
@@ -313,84 +324,120 @@ export function CommutePodsPage() {
 export function EventsPage() {
   const { firebaseUser } = useAuth();
   const qc = useQueryClient();
-  const [title, setTitle] = useState('');
-  const [locationName, setLocationName] = useState('Deccan Metro Station Gate 2');
-  const [description, setDescription] = useState('');
-  const [feedback, setFeedback] = useState<string | null>(null);
+  const [startsAt, setStartsAt] = useState('');
+  const [endsAt, setEndsAt] = useState('');
+  const [saving, setSaving] = useState(false);
+  const [confirmingId, setConfirmingId] = useState<string | null>(null);
+  const [registeredIds, setRegisteredIds] = useState<string[]>([]);
+  const [feedback, setFeedback] = useState<{ text: string; error?: boolean } | null>(null);
 
-  const { data: events = [] } = useQuery({
+  const { data: events = [], refetch, isPending, isError } = useQuery({
     queryKey: ['events'],
     queryFn: () => nirbhayaApi.listEvents(),
   });
 
-  const handleCreate = async (e: React.FormEvent) => {
-    e.preventDefault();
-    const start = new Date(Date.now() + 86_400_000).toISOString();
-    const end = new Date(Date.now() + 90_000_000).toISOString();
+  const refreshEvents = () => qc.invalidateQueries({ queryKey: ['events'] });
+
+  async function handleCreate(event: React.FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    const form = event.currentTarget;
+    const data = new FormData(form);
+    const start = new Date(startsAt);
+    const end = new Date(endsAt);
+    if (!Number.isFinite(start.getTime()) || !Number.isFinite(end.getTime()) || end <= start) {
+      setFeedback({ text: 'Choose an end time after the start time.', error: true });
+      return;
+    }
+    setSaving(true);
+    setFeedback(null);
     try {
       await nirbhayaApi.createEvent({
-        title,
-        description,
-        locationName,
-        latitude: 18.5159,
-        longitude: 73.8388,
-        startTime: start,
-        endTime: end,
+        title: String(data.get('title')).trim(),
+        description: String(data.get('description')).trim(),
+        locationName: String(data.get('location')).trim(),
+        latitude: Number(data.get('latitude')),
+        longitude: Number(data.get('longitude')),
+        startTime: start.toISOString(),
+        endTime: end.toISOString(),
         capacity: 30,
       });
-      setTitle('');
-      setDescription('');
-      setFeedback('Event scheduled.');
-      qc.invalidateQueries({ queryKey: ['events'] });
+      form.reset();
+      setStartsAt('');
+      setEndsAt('');
+      setFeedback({ text: 'Event scheduled.' });
+      await refreshEvents();
+      void qc.invalidateQueries({ queryKey: ['events-preview'] });
     } catch (err) {
-      setFeedback(err instanceof Error ? err.message : 'Unable to create event.');
+      setFeedback({ text: err instanceof Error ? err.message : 'Unable to create event.', error: true });
+    } finally {
+      setSaving(false);
     }
-  };
+  }
+
+  async function registerForEvent(id: string, title: string) {
+    setConfirmingId(id);
+    setFeedback(null);
+    try {
+      await nirbhayaApi.registerForEvent(id);
+      setRegisteredIds((previous) => [...previous, id]);
+      setFeedback({ text: `Registered for ${title}.` });
+      await refreshEvents();
+      void qc.invalidateQueries({ queryKey: ['events-preview'] });
+    } catch (err) {
+      setFeedback({ text: err instanceof Error ? err.message : 'Unable to register for event.', error: true });
+    } finally {
+      setConfirmingId(null);
+    }
+  }
 
   return (
     <DashboardLayout>
-      <div>
-        <Badge tone="magenta">Meetups &amp; Safety Audits</Badge>
-        <h1 className="mt-1 font-display text-3xl font-extrabold">Community Events</h1>
-      </div>
-      {feedback && <StatusNotice tone="sage">{feedback}</StatusNotice>}
+      <h1 className="font-display text-3xl font-semibold tracking-tight">Community events</h1>
+      <InlineAction label="Event calendar" icon={<Calendar size={18} aria-hidden="true" />} actionText="Sync events" onAction={async () => {
+        const { data } = await refetch({ throwOnError: true });
+        return `Calendar refreshed. ${data?.length ?? 0} events available.`;
+      }} />
+      {feedback && <StatusNotice tone={feedback.error ? 'emergency' : 'sage'}>{feedback.text}</StatusNotice>}
       <div className="grid gap-6 lg:grid-cols-12">
-        <Card className="lg:col-span-4 h-fit">
-          <h2 className="font-display text-lg font-bold">Organise Meetup</h2>
-          <form onSubmit={handleCreate} className="mt-3 space-y-3">
-            <Input value={title} onChange={(e) => setTitle(e.target.value)} placeholder="Streetlight Walk Audit" required minLength={5} />
-            <Input value={locationName} onChange={(e) => setLocationName(e.target.value)} placeholder="Location" required />
-            <Textarea rows={3} value={description} onChange={(e) => setDescription(e.target.value)} placeholder="Walk objectives & meeting spot…" required minLength={10} />
-            <Button type="submit" disabled={!firebaseUser} className="w-full">
-              <Calendar className="h-4 w-4" /> Create Event
+        <Card className="h-fit lg:col-span-5">
+          <h2 className="font-display text-lg font-semibold">Organise a meetup</h2>
+          <form onSubmit={(event) => void handleCreate(event)} className="mt-4 space-y-3">
+            <FloatingInput id="event-title" name="title" label="Event title" required minLength={5} maxLength={100} />
+            <FloatingInput id="event-location" name="location" label="Meeting location" required minLength={3} maxLength={100} />
+            <label className="block text-sm font-medium">What will happen?
+              <Textarea name="description" className="mt-1" rows={3} required minLength={10} maxLength={1000} />
+            </label>
+            <div className="grid grid-cols-2 gap-2">
+              <FloatingInput id="event-latitude" name="latitude" label="Latitude" type="number" min={-90} max={90} step="any" required />
+              <FloatingInput id="event-longitude" name="longitude" label="Longitude" type="number" min={-180} max={180} step="any" required />
+            </div>
+            <ScheduleDate startsAt={startsAt} endsAt={endsAt}
+              onStartChange={setStartsAt} onEndChange={setEndsAt} />
+            <Button type="submit" disabled={!firebaseUser || saving} className="w-full">
+              {saving ? 'Scheduling…' : 'Create event'}
             </Button>
           </form>
         </Card>
-        <div className="lg:col-span-8 space-y-4">
+        <div className="space-y-4 lg:col-span-7">
+          {isPending && <p role="status">Loading events…</p>}
+          {isError && <StatusNotice tone="amber">Events are unavailable. Try syncing the calendar again.</StatusNotice>}
+          {!isPending && !isError && !events.length && <p className="text-[var(--text-muted)]">No events are scheduled.</p>}
           {events.map((ev) => (
-            <Card key={ev.id} className="flex flex-wrap items-center justify-between gap-4">
-              <div>
+            <Card key={ev.id} className="space-y-3">
+              <div className="flex flex-wrap items-start justify-between gap-2">
+                <h3 className="font-display text-lg font-semibold">{ev.title}</h3>
                 <Badge tone="sage">{ev.registeredCount}/{ev.capacity} registered</Badge>
-                <h3 className="mt-2 font-display text-lg font-bold">{ev.title}</h3>
-                <p className="text-xs text-[var(--text-muted)]">{ev.locationName} · {formatTimestamp(ev.startTime)}</p>
-                <p className="mt-1 text-sm text-[var(--text-secondary)]">{ev.description}</p>
               </div>
-              <Button
-                size="sm"
-                variant="plum"
-                disabled={!firebaseUser}
-                onClick={async () => {
-                  try {
-                    await nirbhayaApi.registerForEvent(ev.id);
-                    qc.invalidateQueries({ queryKey: ['events'] });
-                    setFeedback(`Registered for ${ev.title}.`);
-                  } catch (err) {
-                    setFeedback(err instanceof Error ? err.message : 'Unable to register for event.');
-                  }
-                }}
-              >
-                RSVP
-              </Button>
+              <p className="text-sm text-[var(--text-muted)]">{ev.locationName} · {formatTimestamp(ev.startTime)}</p>
+              <p className="text-sm text-[var(--text-secondary)]">{ev.description}</p>
+              <div className="flex flex-wrap items-center justify-between gap-3">
+                <ViewOnMap locationName={ev.locationName} />
+                <Button size="sm" variant="secondary"
+                  disabled={!firebaseUser || confirmingId !== null || ev.status !== 'scheduled' || ev.registeredCount >= ev.capacity || registeredIds.includes(ev.id)}
+                  onClick={() => void registerForEvent(ev.id, ev.title)}>
+                  {registeredIds.includes(ev.id) ? 'Registered' : confirmingId === ev.id ? 'Registering…' : 'RSVP'}
+                </Button>
+              </div>
             </Card>
           ))}
         </div>
@@ -416,7 +463,7 @@ export function MessagesPage() {
   const activeId = selectedConv || conversations[0]?.id || null;
 
   const { data: messages = [] } = useQuery({
-    queryKey: ['messages', activeId],
+    queryKey: ['messages', firebaseUser?.uid, activeId],
     queryFn: () => nirbhayaApi.listMessages(activeId!),
     enabled: Boolean(firebaseUser && activeId),
   });
@@ -444,7 +491,7 @@ export function MessagesPage() {
     try {
       await nirbhayaApi.sendMessage({ conversationId: activeId, text: text.trim() });
       setText('');
-      qc.invalidateQueries({ queryKey: ['messages', activeId] });
+      qc.invalidateQueries({ queryKey: ['messages', firebaseUser?.uid, activeId] });
       qc.invalidateQueries({ queryKey: ['conversations'] });
     } catch (err) {
       setFeedback(err instanceof Error ? err.message : 'Unable to send message.');
@@ -458,6 +505,7 @@ export function MessagesPage() {
         <h1 className="mt-1 font-display text-3xl font-extrabold">Messages</h1>
       </div>
       {feedback && <StatusNotice tone="amber">{feedback}</StatusNotice>}
+      <VoiceChatDisclosure />
       <div className="grid gap-6 lg:grid-cols-12">
         <Card className="lg:col-span-4 space-y-4">
           <form onSubmit={handleStartChat} className="flex gap-2">

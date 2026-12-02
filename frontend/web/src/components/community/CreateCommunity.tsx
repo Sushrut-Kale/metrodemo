@@ -52,7 +52,7 @@ export function CreateCommunity({ disabled, onCreate }: {
             <Dialog.Title className="text-xl font-semibold">Create a community</Dialog.Title>
             <Dialog.Description className="mt-1 text-sm text-[var(--text-muted)]">Set up a space for a neighbourhood, campus, or commute.</Dialog.Description>
             <form className="mt-5 space-y-4" onSubmit={submit}>
-              <FloatingInput id="community-name" label="Community name" name="name" required minLength={3} maxLength={100} />
+              <FloatingInput id="community-name" label="Community name" name="name" required minLength={3} maxLength={60} />
               <label className="block text-sm font-medium">
                 Description
                 <Textarea className="mt-1" name="description" required minLength={10} maxLength={500} rows={3} />
