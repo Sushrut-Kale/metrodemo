@@ -20,11 +20,15 @@ const DARK_MAP_STYLES = [
 
 export function GoogleSafetyMap({
   points,
+  center = PUNE_CENTER,
+  showSampleRoutes = true,
   serverBrowserKey,
   serverRoutesConfigured,
   heightClass = 'h-[420px]',
 }: {
   points: MapPlacePoint[];
+  center?: [number, number];
+  showSampleRoutes?: boolean;
   serverBrowserKey?: string | null;
   serverRoutesConfigured?: boolean;
   heightClass?: string;
@@ -53,13 +57,13 @@ export function GoogleSafetyMap({
 
     let cancelled = false;
     setStatus('initializing');
-    setStatusMsg('Initializing Google Maps JavaScript SDK for Pune…');
+    setStatusMsg('Initializing Google Maps…');
 
     initGoogleMaps(activeKey)
       .then((gmaps) => {
         if (cancelled || !mapRef.current) return;
         const map = new gmaps.Map(mapRef.current, {
-          center: { lat: PUNE_CENTER[0], lng: PUNE_CENTER[1] },
+          center: { lat: center[0], lng: center[1] },
           zoom: 13,
           mapTypeControl: false,
           streetViewControl: false,
@@ -93,7 +97,8 @@ export function GoogleSafetyMap({
           });
         }
 
-        PUNE_SAMPLE_ROUTES.forEach((route, idx) => {
+        const routes = showSampleRoutes ? PUNE_SAMPLE_ROUTES : [];
+        routes.forEach((route, idx) => {
           new gmaps.Polyline({
             path: route.coordinates.map(([lat, lng]) => ({ lat, lng })),
             geodesic: true,
@@ -105,7 +110,7 @@ export function GoogleSafetyMap({
         });
 
         setStatus('ready');
-        setStatusMsg('Google Maps JS SDK initialized cleanly on Pune coordinates.');
+        setStatusMsg('Google Maps loaded for the selected area.');
       })
       .catch((err: unknown) => {
         if (cancelled) return;
@@ -116,7 +121,7 @@ export function GoogleSafetyMap({
     return () => {
       cancelled = true;
     };
-  }, [activeKey, darkMode, points]);
+  }, [activeKey, center, darkMode, points, showSampleRoutes]);
 
   return (
     <div className="space-y-3">

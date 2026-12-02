@@ -223,7 +223,7 @@ export function LandingPage() {
       </section>
 
       {/* 4. Interactive Geographic Preview (OSM + Google Maps + 3D Orbit) + Route Radar */}
-      <section className="border-y border-[var(--border)] bg-[var(--surface-soft)] px-4 py-16 md:px-8 md:py-20">
+      <section id="nearby" className="scroll-mt-24 border-y border-[var(--border)] bg-[var(--surface-soft)] px-4 py-16 md:px-8 md:py-20">
         <div className="mx-auto max-w-7xl space-y-8">
           <div className="flex flex-wrap items-end justify-between gap-4">
             <div>
@@ -237,7 +237,7 @@ export function LandingPage() {
           </div>
 
           <DeferredViewport placeholder={<WidgetLoadingFallback label="Nearby workspace loads as you scroll…" heightClass="h-[380px]" />}>
-            <NearbyWorkspace id="nearby" />
+            <NearbyWorkspace />
           </DeferredViewport>
         </div>
       </section>

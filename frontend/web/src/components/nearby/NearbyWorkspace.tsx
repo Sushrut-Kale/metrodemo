@@ -8,16 +8,16 @@ import { NearbyEvidenceRadar, RouteComparisonRadar } from '@/components/charts/L
 import { LocationControl } from './LocationControl';
 import { directionsLink, distanceInMeters, mappedPlaces, samplePlaces, type MapCoordinates } from './nearbyData';
 import { PUNE_CENTER, type MapPlacePoint } from '@/lib/routeGeometry';
-import { WORKSPACE_COPY } from '@/lib/i18n';
+import { NEARBY_COPY, WORKSPACE_COPY } from '@/lib/i18n';
 import { nirbhayaApi, isBackendConfigured } from '@/services/api';
 import { useAuth } from '@/stores/authStore';
 import { useDeviceLocation } from '@/stores/locationStore';
 
 const categories = [
-  { id: 'all', label: 'All nearby places', icon: MapPin },
-  { id: 'metro', label: 'Metro & rail', icon: TrainFront },
-  { id: 'bus', label: 'Bus stops', icon: Bus },
-  { id: 'help', label: 'Police & emergency services', icon: ShieldPlus },
+  { id: 'all', label: 'all', icon: MapPin },
+  { id: 'metro', label: 'rail', icon: TrainFront },
+  { id: 'bus', label: 'bus', icon: Bus },
+  { id: 'help', label: 'support', icon: ShieldPlus },
 ] as const;
 const emptyPoints: MapPlacePoint[] = [];
 const searchRadius = 5000;
@@ -29,6 +29,7 @@ export function NearbyWorkspace({ sample = false, mapHeight = 'h-[380px]', id }:
 }) {
   const { position } = useDeviceLocation();
   const { locale } = useAuth();
+  const labels = NEARBY_COPY[locale];
   const [category, setCategory] = useState('all');
   const latitude = position ? Number(position.coords.latitude.toFixed(3)) : null;
   const longitude = position ? Number(position.coords.longitude.toFixed(3)) : null;
@@ -67,11 +68,11 @@ export function NearbyWorkspace({ sample = false, mapHeight = 'h-[380px]', id }:
       <Card className="space-y-3">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <h2 className="text-lg font-semibold">{WORKSPACE_COPY[locale].nearby}</h2>
-          <Badge tone={sample || !center ? 'lavender' : 'sage'}>{sample || !center ? 'Pune sample directory' : 'Current area'}</Badge>
+          <Badge tone={sample || !center ? 'lavender' : 'sage'}>{sample || !center ? labels.sample : labels.area}</Badge>
         </div>
         <LocationControl />
         <p className="text-xs text-[var(--text-muted)]">
-          Distances are straight-line estimates within 5 km. Open directions for street routes. Map tiles load from OpenStreetMap.
+          Distances are straight-line estimates within 5 km. Directions open Google Maps. Map tiles load from OpenStreetMap.
           {sample ? ' The sandbox ranks sample stops on this device.' : ' The nearby evidence API receives rounded coordinates.'}
         </p>
       </Card>
@@ -85,16 +86,16 @@ export function NearbyWorkspace({ sample = false, mapHeight = 'h-[380px]', id }:
       </div>
 
       <Card className="grid items-start gap-4 md:grid-cols-[minmax(160px,220px)_minmax(0,1fr)]">
-        <BranchedMenu label="Place categories" items={categories} value={category} onSelect={setCategory} />
+        <BranchedMenu label={labels.category} items={categories.map((item) => ({ ...item, label: labels[item.label] }))} value={category} onSelect={setCategory} />
         <div className="space-y-3">
           <div className="flex flex-wrap justify-between gap-2">
-            <h3 className="font-semibold">Nearest listed places</h3>
+            <h3 className="font-semibold">{labels.directory}</h3>
             <a href="https://www.punemetrorail.org/route-map" target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1.5 text-xs font-semibold underline">
-              Pune Metro route map <ExternalLink size={13} aria-hidden="true" />
+              {labels.metro} <ExternalLink size={13} aria-hidden="true" />
             </a>
           </div>
           {displayed.length === 0 && <StatusNotice tone="neutral">
-            No matching places in the available directory for this area.
+            {labels.empty}
             {!sample && <a className="ml-2 font-semibold underline" href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(
               category === 'metro' ? 'metro and railway stations near me'
                 : category === 'bus' ? 'bus stops near me' : 'emergency services near me'
@@ -106,9 +107,11 @@ export function NearbyWorkspace({ sample = false, mapHeight = 'h-[380px]', id }:
                 <p className="text-sm font-semibold">{place.name}</p>
                 <p className="mt-1 text-xs text-[var(--text-muted)]">{(meters / 1000).toFixed(1)} km · {place.detail}</p>
                 <div className="mt-2 flex flex-wrap gap-3 text-xs font-semibold underline underline-offset-4">
-                  {(['walking', 'driving', 'transit'] as const).map((mode) => (
-                    <a key={mode} href={directionsLink(place, mode, sample || !center ? PUNE_CENTER : undefined)} target="_blank" rel="noopener noreferrer"
-                      aria-label={`${mode} directions to ${place.name}`}>{mode === 'walking' ? 'Walk' : mode === 'driving' ? 'Road' : 'Transit'}</a>
+                  {([
+                    ['walking', labels.walk], ['driving', labels.road], ['transit', labels.transit],
+                  ] as const).map(([mode, label]) => (
+                    <a key={mode} href={directionsLink(place, mode, center ? undefined : PUNE_CENTER)} target="_blank" rel="noopener noreferrer"
+                      aria-label={`${label} · ${place.name}`}>{label}</a>
                   ))}
                 </div>
               </li>

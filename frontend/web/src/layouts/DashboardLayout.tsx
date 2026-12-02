@@ -334,7 +334,7 @@ export function DashboardLayout({ children }: { children: React.ReactNode }) {
       {/* Smartphone Bottom Navigation */}
       <nav
         aria-label="Mobile bottom navigation"
-        className="fixed bottom-0 inset-x-0 z-40 flex items-center justify-around border-t border-[var(--border)] site-glass-bar px-2 py-2 backdrop-blur-md md:hidden"
+        className="workspace-bottom-nav fixed bottom-0 inset-x-0 z-40 flex items-center justify-around border-t border-[var(--border)] site-glass-bar px-2 py-2 backdrop-blur-md md:hidden"
       >
         {[
           { to: '/dashboard', label: 'Home', hint: 'Workspace overview', icon: Home },

@@ -16,6 +16,24 @@ async function verifySafetyWorkspace(browser) {
     reducedMotion: 'reduce',
   });
   try {
+    await context.addInitScript(() => {
+      const geolocation = navigator.geolocation;
+      const track = geolocation.watchPosition.bind(geolocation);
+      const clear = geolocation.clearWatch.bind(geolocation);
+      const watchers = new Map();
+      geolocation.watchPosition = (success, error, options) => {
+        const id = track(success, error, options);
+        watchers.set(id, success);
+        return id;
+      };
+      geolocation.clearWatch = (id) => {
+        watchers.delete(id);
+        clear(id);
+      };
+      window.emitTestLocation = (coords) => {
+        for (const watch of watchers.values()) watch({ coords, timestamp: Date.now() });
+      };
+    });
     const page = await context.newPage();
     const observations = [];
     const dispatches = [];
@@ -66,10 +84,10 @@ async function verifySafetyWorkspace(browser) {
     assert.deepEqual(observations, [], 'Location is opt-in');
     await page.getByRole('button', { name: 'Enable location' }).click();
     await expect(page.getByText('Current area', { exact: true })).toBeVisible();
-    await expect(page.getByText('Mapped transit', { exact: true })).toBeVisible();
+    await expect(page.getByRole('term').filter({ hasText: 'Mapped transit' })).toBeVisible();
     await expect(page.getByText('Synthetic bus stop', { exact: true })).toBeVisible();
     await page.getByRole('button', { name: 'Bus stops', exact: true }).click();
-    await context.setGeolocation({ latitude: 18.50823, longitude: 73.79248, accuracy: 22 });
+    await page.evaluate(() => window.emitTestLocation({ latitude: 18.50823, longitude: 73.79248, accuracy: 22 }));
     await expect.poll(() => observations).toContain('73.792');
     await page.screenshot({ path: `${OUT_DIR}/14-nearby-mobile.png` });
     await page.getByRole('button', { name: 'Stop location' }).click();

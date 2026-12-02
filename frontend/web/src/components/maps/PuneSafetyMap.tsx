@@ -306,6 +306,8 @@ export function PuneSafetyMap({
           <Suspense fallback={<WidgetLoadingFallback label="Loading Google Maps…" heightClass={heightClass} />}>
             <GoogleSafetyMap
               points={allPoints}
+              center={viewport}
+              showSampleRoutes={!directoryPoints || sampleDirectory}
               serverBrowserKey={mapsConfig?.googleMapsBrowserKey}
               serverRoutesConfigured={mapsConfig?.serverRoutesApiConfigured}
               heightClass={heightClass}

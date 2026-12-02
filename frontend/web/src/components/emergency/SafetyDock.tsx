@@ -39,7 +39,11 @@ export function SafetyDock() {
         </summary>
         <div className="mt-2 flex flex-wrap items-center gap-3 px-1 text-xs">
           <span>{status === 'active' ? copy.locationOn : copy.locationOff}</span>
-          <Link to={sandbox ? '/demo#sandbox-nearby' : '/dashboard/explore'} className="inline-flex items-center gap-1 underline"><MapPin size={14} /> {copy.nearby}</Link>
+          {sandbox || pathname === '/' ? (
+            <a href={sandbox ? '#sandbox-nearby' : '#nearby'} className="inline-flex items-center gap-1 underline"><MapPin size={14} aria-hidden="true" /> {copy.nearby}</a>
+          ) : (
+            <Link to="/dashboard/explore" className="inline-flex items-center gap-1 underline"><MapPin size={14} aria-hidden="true" /> {copy.nearby}</Link>
+          )}
           {pathname !== '/' && <RainbowMotionButton />}
         </div>
       </details>
