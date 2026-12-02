@@ -569,3 +569,112 @@ export function NearbyEvidenceRadar({ data, loading, unavailable }: {
     </Card>
   );
 }
+
+export function EvaluationEvidenceCharts({
+  features,
+  evaluation,
+}: {
+  features: Array<Record<string, unknown>>;
+  evaluation?: Record<string, unknown>;
+}) {
+  const statusData = useMemo(() => {
+    const counts: Record<string, number> = {};
+    for (const item of features) {
+      const key = String(item.status ?? 'unknown');
+      counts[key] = (counts[key] ?? 0) + 1;
+    }
+    const palette: Record<string, string> = {
+      verified: '#2F7D65',
+      implemented: '#6A2CF5',
+      sandbox: '#F655B5',
+      partial: '#9F7BFF',
+      blocked_configuration: '#D97706',
+      approval_required: '#8B5CF6',
+      planned: '#64748B',
+    };
+    return Object.entries(counts).map(([status, count]) => ({
+      name: status.replaceAll('_', ' '),
+      count,
+      fill: palette[status] ?? '#6A2CF5',
+    }));
+  }, [features]);
+
+  const moduleData = useMemo(() => {
+    const counts: Record<string, number> = {};
+    for (const item of features) {
+      const key = String(item.module ?? 'Other');
+      counts[key] = (counts[key] ?? 0) + 1;
+    }
+    return Object.entries(counts).map(([module, count]) => ({
+      module,
+      count,
+    }));
+  }, [features]);
+
+  const suiteData = useMemo(() => {
+    const results = (evaluation?.results ?? {}) as Record<string, Record<string, unknown> | undefined>;
+    return [
+      { suite: 'Jest API/Unit', passed: Number(results.jest?.passed ?? 0), failed: Number(results.jest?.failed ?? 0) },
+      { suite: 'Playwright E2E', passed: Number(results.browser?.passed ?? 0), failed: Number(results.browser?.failed ?? 0) },
+      { suite: 'Firebase Rules', passed: Number(results.firebasePolicies?.passed ?? 0), failed: Number(results.firebasePolicies?.failed ?? 0) },
+    ];
+  }, [evaluation]);
+
+  return (
+    <div className="grid gap-6 lg:grid-cols-3">
+      <Card className="min-w-0">
+        <h3 className="font-display text-base font-bold">Capabilities by Status</h3>
+        <p className="mt-1 text-xs text-[var(--text-muted)]">Derived live from FEATURES.json ({features.length} entries).</p>
+        <div className="mt-3 h-56 w-full min-w-0">
+          <ResponsiveContainer width="100%" height="100%">
+            <BarChart data={statusData} layout="vertical" margin={{ left: 16, right: 12 }}>
+              <CartesianGrid strokeDasharray="3 3" stroke="var(--border)" />
+              <XAxis type="number" allowDecimals={false} tick={{ fontSize: 11, fill: 'var(--text-muted)' }} />
+              <YAxis type="category" dataKey="name" width={115} tick={{ fontSize: 10, fill: 'var(--text-secondary)' }} />
+              <Tooltip />
+              <Bar dataKey="count" radius={[0, 6, 6, 0]} isAnimationActive={false}>
+                {statusData.map((entry) => (
+                  <Cell key={entry.name} fill={entry.fill} />
+                ))}
+              </Bar>
+            </BarChart>
+          </ResponsiveContainer>
+        </div>
+      </Card>
+
+      <Card className="min-w-0">
+        <h3 className="font-display text-base font-bold">Capabilities by Module</h3>
+        <p className="mt-1 text-xs text-[var(--text-muted)]">Distribution across Civic, AI, Journey, Privacy &amp; Ops.</p>
+        <div className="mt-3 h-56 w-full min-w-0">
+          <ResponsiveContainer width="100%" height="100%">
+            <BarChart data={moduleData}>
+              <CartesianGrid strokeDasharray="3 3" stroke="var(--border)" />
+              <XAxis dataKey="module" tick={{ fontSize: 10, fill: 'var(--text-secondary)' }} />
+              <YAxis allowDecimals={false} tick={{ fontSize: 11, fill: 'var(--text-muted)' }} />
+              <Tooltip />
+              <Bar dataKey="count" fill="#6A2CF5" radius={[6, 6, 0, 0]} isAnimationActive={false} />
+            </BarChart>
+          </ResponsiveContainer>
+        </div>
+      </Card>
+
+      <Card className="min-w-0">
+        <h3 className="font-display text-base font-bold">Recorded Automated Checks</h3>
+        <p className="mt-1 text-xs text-[var(--text-muted)]">Source counts loaded from EVALUATION.json (Gemini live run separated).</p>
+        <div className="mt-3 h-56 w-full min-w-0">
+          <ResponsiveContainer width="100%" height="100%">
+            <BarChart data={suiteData}>
+              <CartesianGrid strokeDasharray="3 3" stroke="var(--border)" />
+              <XAxis dataKey="suite" tick={{ fontSize: 10, fill: 'var(--text-secondary)' }} />
+              <YAxis allowDecimals={false} tick={{ fontSize: 11, fill: 'var(--text-muted)' }} />
+              <Tooltip />
+              <Legend />
+              <Bar dataKey="passed" name="Passed" fill="#2F7D65" radius={[6, 6, 0, 0]} isAnimationActive={false} />
+              <Bar dataKey="failed" name="Failed" fill="#C62846" radius={[6, 6, 0, 0]} isAnimationActive={false} />
+            </BarChart>
+          </ResponsiveContainer>
+        </div>
+      </Card>
+    </div>
+  );
+}

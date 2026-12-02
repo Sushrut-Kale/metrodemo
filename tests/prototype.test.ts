@@ -156,6 +156,10 @@ describe('Prototype sandbox API', () => {
     expect(robots.text).toContain('Sitemap: https://sandbox.example.org/sitemap.xml');
     const robot = await request(app).get('/robot.md').expect('Content-Type', /text\/plain/).expect(200);
     expect(robot.text).toBe(readFileSync('ROBOT.md', 'utf8'));
+    const manifestRes = await request(app).get('/project-manifest.json').expect('Content-Type', /application\/json/).expect(200);
+    expect(manifestRes.body.name).toBe('Nirbhaya');
+    const rootOpenApi = await request(app).get('/openapi.json').expect('Content-Type', /application\/json/).expect(200);
+    expect(rootOpenApi.body.openapi).toBe('3.1.0');
     await request(app).get('/evidence-summary.md').expect('Content-Type', /text\/plain/).expect(200);
     await request(app).get('/evidence/judging.md').expect('Content-Type', /text\/plain/).expect(200);
     const sitemap = await request(app).get('/sitemap.xml').expect(200);

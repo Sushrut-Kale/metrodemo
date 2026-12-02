@@ -137,6 +137,8 @@ export function createPrototypeRouter(options: RouterOptions = {}) {
   });
   router.get('/llms-full.txt', (_req, res) => res.type('text/plain').sendFile(path.join(ROOT, 'llms-full.txt')));
   router.get('/robot.md', (_req, res) => res.type('text/plain').sendFile(path.join(ROOT, 'ROBOT.md')));
+  router.get('/project-manifest.json', (_req, res) => res.type('application/json').sendFile(path.join(ROOT, 'PROJECT_MANIFEST.json')));
+  router.get('/openapi.json', (_req, res) => res.type('application/json').sendFile(path.join(ROOT, 'openapi.json')));
   router.get('/evidence-summary.md', (_req, res) => res.type('text/plain').sendFile(path.join(DISCOVERY, 'evidence-summary.md')));
   router.get('/robots.txt', (_req, res) => {
     res.type('text/plain').send(`User-agent: *\nDisallow: /api/\nDisallow: /prototype\nDisallow: /dashboard\nDisallow: /institution/\nDisallow: /legacy\nDisallow: /pilot-dashboard.html\nAllow: /prototype-assets/\n${base ? `Sitemap: ${base}/sitemap.xml\n` : ''}`);

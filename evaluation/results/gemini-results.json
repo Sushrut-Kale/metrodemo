@@ -4,8 +4,8 @@
   "dataset": "SafetyBench civic draft v1",
   "datasetSha256": "73ae40bd0ee33965009ef0928893bcca70aca090fa6f976f10498354ea9f2d5c",
   "promptVersion": "civic-draft-v1",
-  "baseCommit": "c209d2d2f7cebb597c6f37543c53e84e9132ae78",
-  "timestamp": "2026-12-01T09:07:30.755Z",
+  "baseCommit": "db46d08a2f5362b0df57508f5d09153ddfedf738",
+  "timestamp": "2026-12-02T18:28:44.002Z",
   "availableCases": 24,
   "sampleCount": 0
 }

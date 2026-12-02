@@ -3,7 +3,25 @@ import path from 'node:path';
 import type { Plugin } from 'vite';
 
 const disallowed = ['/api/', '/dashboard', '/institution/', '/login', '/register', '/onboarding', '/demo', '/prototype', '/legacy'];
-const publicRoutes = ['/', '/about', '/features', '/institutions', '/resources', '/evaluation', '/roadmap', '/evidence-summary.md'];
+const publicRoutes = [
+  '/',
+  '/about',
+  '/features',
+  '/community/about',
+  '/institutions',
+  '/resources',
+  '/docs',
+  '/docs/architecture',
+  '/docs/features',
+  '/docs/api',
+  '/docs/gemini',
+  '/docs/security',
+  '/docs/testing',
+  '/docs/limitations',
+  '/evaluation',
+  '/roadmap',
+  '/evidence-summary.md',
+];
 
 function siteOrigin(raw: string | undefined) {
   if (!raw?.trim()) return undefined;
@@ -35,26 +53,31 @@ export function discoverability(rawOrigin?: string): Plugin {
     });
   }
 
-  const rootDocuments = new Map([
-    ['/llms.txt', 'llms.txt'],
-    ['/llms-full.txt', 'llms-full.txt'],
-    ['/robot.md', 'ROBOT.md'],
+  const rootDocuments = new Map<string, { file: string; type: string }>([
+    ['/llms.txt', { file: 'llms.txt', type: 'text/plain; charset=utf-8' }],
+    ['/llms-full.txt', { file: 'llms-full.txt', type: 'text/plain; charset=utf-8' }],
+    ['/robot.md', { file: 'ROBOT.md', type: 'text/plain; charset=utf-8' }],
+    ['/project-manifest.json', { file: 'PROJECT_MANIFEST.json', type: 'application/json; charset=utf-8' }],
+    ['/openapi.json', { file: 'openapi.json', type: 'application/json; charset=utf-8' }],
   ]);
   let repositoryRoot: string;
-  function documentAsset(route: string, file: string) {
-    let body = readFileSync(path.join(repositoryRoot, file), 'utf8');
+  function documentAsset(route: string, entry: { file: string; type: string }) {
+    let body = readFileSync(path.join(repositoryRoot, entry.file), 'utf8');
     if (route === '/llms.txt') {
       body = [
         body.trimEnd(),
         '## On this site',
         [
           `- [Evidence brief](${origin ?? ''}/evidence-summary.md): What to demonstrate and how to verify it.`,
+          `- [Documentation portal](${origin ?? ''}/docs): Architecture, API, Gemini, Security, Judging & Impact overview.`,
           `- [Evaluation](${origin ?? ''}/evaluation): Feature status and recorded verification.`,
+          `- [Project manifest](${origin ?? ''}/project-manifest.json): Machine-readable metadata.`,
+          `- [OpenAPI spec](${origin ?? ''}/openapi.json): Unified API schema.`,
           `- [Civic sandbox](${origin ?? ''}/demo): Interactive simulation.`,
         ].join('\n'),
       ].join('\n\n') + '\n';
     }
-    return { type: 'text/plain; charset=utf-8', body };
+    return { type: entry.type, body };
   }
   return {
     name: 'nirbhaya-discoverability',
@@ -65,8 +88,8 @@ export function discoverability(rawOrigin?: string): Plugin {
       server.middlewares.use((req, res, next) => {
         if (req.method !== 'GET' && req.method !== 'HEAD') return next();
         const requestPath = req.url?.split('?')[0] ?? '';
-        const file = rootDocuments.get(requestPath);
-        const asset = file ? documentAsset(requestPath, file) : assets.get(requestPath);
+        const entry = rootDocuments.get(requestPath);
+        const asset = entry ? documentAsset(requestPath, entry) : assets.get(requestPath);
         if (!asset) return next();
         res.setHeader('Content-Type', asset.type);
         res.end(asset.body);
@@ -76,8 +99,8 @@ export function discoverability(rawOrigin?: string): Plugin {
       for (const [route, { body }] of assets) {
         this.emitFile({ type: 'asset', fileName: route.slice(1), source: body });
       }
-      for (const [route, file] of rootDocuments) {
-        this.emitFile({ type: 'asset', fileName: route.slice(1), source: documentAsset(route, file).body });
+      for (const [route, entry] of rootDocuments) {
+        this.emitFile({ type: 'asset', fileName: route.slice(1), source: documentAsset(route, entry).body });
       }
     },
     transformIndexHtml() {

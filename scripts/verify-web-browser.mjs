@@ -145,13 +145,15 @@ async function run() {
     ['/robots.txt', /text\/plain/, 'Disallow: /api/'],
     ['/robot.md', /text\/(plain|markdown)/, '# Nirbhaya crawler guide'],
     ['/evidence-summary.md', /text\/(plain|markdown)/, 'Try one report from start to finish'],
+    ['/project-manifest.json', /application\/json/, '"problemStatement"'],
+    ['/openapi.json', /application\/json/, '"3.1.0"'],
   ]) {
     const response = await page.request.get(FRONTEND + route);
     assert.equal(response.status(), 200, route);
     assert.match(response.headers()['content-type'], contentType, route);
     assert.ok((await response.text()).includes(expected), route);
   }
-  console.log('✓ Public discovery files are readable directly without the SPA');
+  console.log('✓ Public discovery and manifest files are readable directly without the SPA');
 
   // 1. Verify root on BOTH 5173 and 8082 does NOT redirect to /dashboard
   const rootRes8082 = await page.request.get(`${BACKEND}/`, { maxRedirects: 0 });
@@ -335,10 +337,16 @@ async function run() {
   await expect(page.getByText('This account has no visible reports.')).toBeVisible();
   console.log('✓ Simulated consent and acknowledgement, civic closure and expiry, and private notes verified');
 
-  await page.goto(`${FRONTEND}/evaluation`);
+  await page.goto(`${FRONTEND}/evaluation`, { waitUntil: 'networkidle' });
   await page.getByRole('button', { name: 'Run check' }).click();
   await expect(page.getByText('API verified · Database verified')).toBeVisible();
   await expect(page.getByRole('heading', { name: /Canonical Feature Register \(24 capabilities\)/ })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Capabilities by Status' })).toBeVisible();
+
+  await page.goto(`${FRONTEND}/docs`, { waitUntil: 'networkidle' });
+  await expect(page.getByRole('heading', { name: 'Nirbhaya Technical & Evaluation Documentation' })).toBeVisible();
+  await page.goto(`${FRONTEND}/docs/architecture`, { waitUntil: 'networkidle' });
+  await expect(page.getByRole('heading', { name: 'Architecture & Data Flows', level: 1 })).toBeVisible();
 
   // 9. Civic reports & Institutional Console + Dark mode
   await page.goto(`${FRONTEND}/dashboard/reports`, { waitUntil: 'networkidle' });

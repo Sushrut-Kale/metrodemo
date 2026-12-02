@@ -56,6 +56,7 @@ const InstitutionImpactPage = lazyPage(() => import('@/pages/institution/Institu
 const DemoSandboxPage = lazyPage(() => import('@/pages/extra/sandbox/DemoSandboxPage'), 'DemoSandboxPage');
 const EvaluationPortalPage = lazyPage(() => import('@/pages/extra/ExtraPages'), 'EvaluationPortalPage');
 const RoadmapPage = lazyPage(() => import('@/pages/extra/ExtraPages'), 'RoadmapPage');
+const DocsPortalPage = lazyPage(() => import('@/pages/extra/DocsPortalPage'), 'DocsPortalPage');
 
 const queryClient = new QueryClient({
   defaultOptions: {
@@ -119,6 +120,8 @@ export function App() {
                 <Route path="/demo" element={<DemoSandboxPage />} />
                 <Route path="/evaluation" element={<EvaluationPortalPage />} />
                 <Route path="/roadmap" element={<RoadmapPage />} />
+                <Route path="/docs" element={<DocsPortalPage />} />
+                <Route path="/docs/:topic" element={<DocsPortalPage />} />
 
                 <Route path="*" element={<Navigate to="/" replace />} />
               </Routes>

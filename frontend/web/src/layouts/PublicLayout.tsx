@@ -156,9 +156,10 @@ export function PublicLayout({ children }: { children: React.ReactNode }) {
               <ul className="mt-3 space-y-2 text-xs text-[var(--text-secondary)]">
                 <li><Link to="/demo">Interactive sandbox (/demo)</Link></li>
                 <li><Link to="/evaluation">Evaluation &amp; SafetyBench</Link></li>
-                <li><a href="/evidence-summary.md">Evaluation brief</a></li>
+                <li><Link to="/docs">Documentation portal (/docs)</Link></li>
                 <li><Link to="/roadmap">Product roadmap</Link></li>
-                <li><Link to="/resources">Ethics &amp; privacy invariants</Link></li>
+                <li><a href="/evidence-summary.md">Evaluation brief</a></li>
+                <li><a href="/llms.txt">AI index (llms.txt)</a></li>
               </ul>
             </div>
             <div>

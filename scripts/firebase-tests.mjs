@@ -1,12 +1,15 @@
 import { spawnSync } from 'node:child_process';
-import { mkdirSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, writeFileSync } from 'node:fs';
+
+const JAVA_BIN = '/opt/homebrew/opt/openjdk/bin';
+const PATH_WITH_JAVA = existsSync(JAVA_BIN) ? `${JAVA_BIN}:${process.env.PATH ?? ''}` : process.env.PATH ?? '';
 
 mkdirSync('artifacts', { recursive: true });
 const result = spawnSync(process.execPath, [
   'node_modules/firebase-tools/lib/bin/firebase.js', 'emulators:exec',
   '--config', 'firebase.test.json', '--only', 'firestore,storage', '--project', 'demo-nirbhaya',
   'node --test --test-reporter=tap tests/firebase-policy.test.mjs',
-], { encoding: 'utf8', maxBuffer: 16 * 1024 * 1024, env: { ...process.env, CI: 'true' } });
+], { encoding: 'utf8', maxBuffer: 16 * 1024 * 1024, env: { ...process.env, PATH: PATH_WITH_JAVA, CI: 'true' } });
 const output = (result.stdout ?? '') + (result.stderr ?? '');
 writeFileSync('artifacts/firebase-policy.log', output);
 const count = name => {

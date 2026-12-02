@@ -106,8 +106,47 @@ const api = {
   },
   components:{ schemas,securitySchemes:{ sandbox:{ type:'apiKey', in:'cookie', name:'nirbhaya_sandbox' } } },
 };
+
+const v1Doc = JSON.parse(readFileSync('docs/openapi.json', 'utf8'));
+const v1Paths = Object.fromEntries(
+  Object.entries(v1Doc.paths ?? {}).map(([routePath, item]) => [`/api/v1${routePath}`, item])
+);
+const rootCombined = {
+  openapi: '3.1.0',
+  info: {
+    title: 'Nirbhaya Complete Platform & Sandbox OpenAPI Specification',
+    version: '1.0.0',
+    description: 'Unified API reference combining the isolated civic sandbox (/api/prototype/*), system health/maps config (/api/system/*), and Firebase-backed prior-work product API (/api/v1/*).',
+  },
+  servers: [
+    { url: 'http://127.0.0.1:8082', description: 'Local Combined Express Development Server' },
+    { url: 'http://localhost:8080', description: 'Standalone Prototype Container' },
+  ],
+  paths: {
+    '/health': { get: { operationId: 'legacyHealth', summary: 'Express process health probe', responses: { 200: { description: 'Healthy process' } } } },
+    '/api/system/status': { get: { operationId: 'systemStatus', summary: 'Inspect API, Firestore emulator/cloud connectivity and provider configuration booleans', responses: { 200: { description: 'Runtime diagnostic status' } } } },
+    '/api/system/maps-config': { get: { operationId: 'systemMapsConfig', summary: 'Retrieve non-secret client Google Maps browser initialization metadata and OpenStreetMap fallback policy', responses: { 200: { description: 'Maps configuration metadata' } } } },
+    ...api.paths,
+    ...v1Paths,
+  },
+  components: {
+    schemas: { ...schemas, ...(v1Doc.components?.schemas ?? {}) },
+    securitySchemes: {
+      ...api.components.securitySchemes,
+      ...(v1Doc.components?.securitySchemes ?? {}),
+    },
+  },
+};
+
 const result = JSON.stringify(api, null, 2) + '\n';
+const combinedResult = JSON.stringify(rootCombined, null, 2) + '\n';
 const output = 'docs/prototype.openapi.json';
+const rootOutput = 'openapi.json';
 if (process.argv.includes('--check')) {
-  if (readFileSync(output, 'utf8') !== result) throw new Error('Regenerate the prototype API contract.');
-} else writeFileSync(output, result);
+  if (readFileSync(output, 'utf8') !== result || readFileSync(rootOutput, 'utf8') !== combinedResult) {
+    throw new Error('Regenerate the API contracts with npm run generate:api.');
+  }
+} else {
+  writeFileSync(output, result);
+  writeFileSync(rootOutput, combinedResult);
+}

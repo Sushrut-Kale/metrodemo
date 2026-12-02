@@ -101,11 +101,22 @@ export function WardStackedBarChart() {
 const NearbyEvidenceRadarLazy = React.lazy(() =>
   import('./NirbhayaCharts').then((module) => ({ default: module.NearbyEvidenceRadar }))
 );
+const EvaluationEvidenceChartsLazy = React.lazy(() =>
+  import('./NirbhayaCharts').then((module) => ({ default: module.EvaluationEvidenceCharts }))
+);
 
 export function NearbyEvidenceRadar(props: React.ComponentProps<typeof NearbyEvidenceRadarLazy>) {
   return <ChunkErrorBoundary label="Nearby evidence radar">
     <Suspense fallback={<WidgetLoadingFallback label="Loading nearby evidence…" />}>
       <NearbyEvidenceRadarLazy {...props} />
+    </Suspense>
+  </ChunkErrorBoundary>;
+}
+
+export function EvaluationEvidenceCharts(props: React.ComponentProps<typeof EvaluationEvidenceChartsLazy>) {
+  return <ChunkErrorBoundary label="Evaluation evidence charts">
+    <Suspense fallback={<WidgetLoadingFallback label="Loading evaluation charts…" />}>
+      <EvaluationEvidenceChartsLazy {...props} />
     </Suspense>
   </ChunkErrorBoundary>;
 }

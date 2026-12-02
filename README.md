@@ -1,91 +1,158 @@
-# <img src="public/assets/nirbhaya.svg" width="32" alt=""> Nirbhaya
+# <img src="public/assets/nirbhaya.svg" width="36" alt="Nirbhaya lotus emblem"> Nirbhaya
 
-**Freedom in Every Step.** Nirbhaya is a Pune Metro mobility prototype for reporting infrastructure barriers and seeing what happened next. It serves women and gender-diverse commuters, riders who need step-free access, and civic teams that need a reviewable record of corrective action.
+**Freedom in Every Step. · Women Backing Women.**
 
-**[Demo walkthrough](docs/DEMO.md)** · **[Architecture](ARCHITECTURE.md)** · **[Features matrix](FEATURES_MATRIX.md)** · **[Test evidence](EVALUATION.json)**
+Nirbhaya is a privacy-conscious women's solidarity, informed urban mobility, emergency coordination, and civic accountability ecosystem built around Pune urban corridors and the Pune Metro network (**Build with Gemini — Pune Metro Edition · Problem Statement: SafeRoute — Safer Journeys, Stronger Communities**).
 
-Start with the [evaluation brief](frontend/web/public/evidence-summary.md), [project index](llms.txt) or [full text guide](llms-full.txt).
+**Repository:** <https://github.com/Sushrut-Kale/metrodemo>  
+**Live Public Deployment:** `null` (verified locally on localhost & Firebase Emulators; Vercel / Cloud Run / Firebase deployment targets configured and awaiting authorized origin)  
+**Interactive Local Sandboxes:** `http://localhost:5173/demo` (React SPA) · `http://localhost:8080/prototype` (Standalone container) · `http://localhost:5173/evaluation` (Evaluation dashboard)
 
-## The workflow
+---
 
-A commuter uploads a sample image and describes a barrier in English, Marathi or Hindi. When configured, Gemini drafts a structured observation for review. The commuter can also enter it manually. A reviewer approves the observation, another commuter confirms it, and a synthetic ward officer records an action. A separate reviewer verifies the closure and the route observation changes. Lighting and step-free preferences affect the observations shown. Missing or expired evidence is marked unknown.
+## Navigation & Evaluation Index
 
-The synthetic sandbox includes a private note, report deletion, manual check-ins, consent controls, and simulated Yellow Ping and Red SOS. All accounts and dispatch events are fictional. Voice assistance is planned. The legacy transcription endpoint returns a scripted result labelled as simulated. [Known limitations](docs/LIMITATIONS.md)
+All core architectural, compliance, AI, feature-traceability, and verification files live directly at the repository root:
 
-## Quick start
+| Category | Primary Document | Purpose |
+| --- | --- | --- |
+| **Competition Alignment** | [JUDGING_ALIGNMENT.md](JUDGING_ALIGNMENT.md) | Traces competition rubric and SafeRoute requirements to verified code and demos |
+| **Feature Register** | [FEATURES_MATRIX.md](FEATURES_MATRIX.md) · [FEATURES.json](FEATURES.json) | Complete status register (24 canonical IDs across verified, sandbox, partial, planned, gated) |
+| **AI & Gemini Context** | [GEMINI.md](GEMINI.md) · [MODEL_CARD.md](MODEL_CARD.md) · [DATA_CARD.md](DATA_CARD.md) | Multimodal drafting adapter, prompt guardrails, fallback rules, and SafetyBench dataset card |
+| **Architecture & APIs** | [ARCHITECTURE.md](ARCHITECTURE.md) · [API_AND_ROUTES.md](API_AND_ROUTES.md) · [openapi.json](openapi.json) | Dual-surface system design, 11 Mermaid data-flow diagrams, and full route contracts |
+| **Security & Limits** | [SECURITY_PRIVACY.md](SECURITY_PRIVACY.md) · [LIMITATIONS.md](LIMITATIONS.md) · [SECURITY.md](SECURITY.md) | Consent boundaries, Firestore/Storage Rules, 12-threat model, and honest engineering bounds |
+| **QA & Evidence** | [TESTING_AND_QA.md](TESTING_AND_QA.md) · [EVALUATION.json](EVALUATION.json) | Reproducible Jest, Playwright, Axe, Lighthouse, and Firebase Emulator test results |
+| **Implementation & Plan** | [implementation.md](implementation.md) · [plan.md](plan.md) · [DEMO.md](DEMO.md) | Module algorithms, P0–P2 roadmap, and repeatable end-to-end walkthroughs |
+| **Strategy & Impact** | [INNOVATION.md](INNOVATION.md) · [IMPACT.md](IMPACT.md) · [BUSINESS_MODEL.md](BUSINESS_MODEL.md) | Competitor matrix, mathematical KPIs, and privacy-preserving B2C/B2B/B2G sustainability |
+| **AI & Web Discovery** | [ROBOT.md](ROBOT.md) · [llms.txt](llms.txt) · [llms-full.txt](llms-full.txt) · [robots.txt](robots.txt) · [sitemap.xml](sitemap.xml) | Machine-readable indexes, crawler policy, and [PROJECT_MANIFEST.json](PROJECT_MANIFEST.json) |
+| **Governance & Reuse** | [AGENTS.md](AGENTS.md) · [LICENSE](LICENSE) · [CONTRIBUTING.md](CONTRIBUTING.md) · [CHANGELOG.md](CHANGELOG.md) · [CITATION.cff](CITATION.cff) · [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md) | Contributor policies, Git discipline, third-party licenses, and repository status |
 
-Use Node.js 24.12 or later and npm for development and the Firebase test tools. The isolated sandbox can run locally without external credentials.
+---
 
+## Executive Summary
+
+Conventional women's safety apps activate **only after a crisis begins**—often triggering indiscriminate blasts to family contacts without verifying consent, ignoring everyday civic hazards, or monetizing sensitive location trails. Nirbhaya replaces reactive panic-only patterns with an integrated ecosystem across four connected layers:
+
+1. **Community & Web of Trust:** Women-centric peer forums, commute pods, safety walk events, peer vouching, and karma incentives that make everyday coordination natural rather than fear-driven.
+2. **Privacy-First Trusted Circles & Continuity:** Deterministic server-enforced consent presets (`Friends First`, `Private Outing`, `Red SOS Escalation`), friends-first escalation before optional parent escalation, simulated heartbeat/expected-offline continuity, and explicit foreground-only browser tracking disclosures.
+3. **Preference-Aware Mobility & Multimodal Civic Reporting:** English, Marathi, and Hindi observation intake (`src/prototype/gemini.ts` when Gemini is configured, with seamless manual fallback), route risk & accessibility filtering, and a 3-way map experience (**OpenStreetMap / Leaflet**, **Google Maps SDK**, and **Three.js 3D Orbit**).
+4. **Closed-Loop Institutional Accountability:** Strict actor separation from report submission → moderator screening → neighbour corroboration → ward officer remediation evidence → **independent** reviewer closure or reopening. Missing or expired evidence explicitly displays as **Unknown** (`never "Safe"`).
+
+---
+
+## Problem Statement
+
+Urban commuters—especially women, gender-diverse riders, and commuters needing step-free transit access—face systemic gaps across existing tools:
+
+| Barrier | Why Existing Tools Fall Short |
+| --- | --- |
+| **Reactive Emergency Apps** | Most apps only offer a post-crisis panic button, failing to help prevent risky corridor choices or coordinate everyday check-ins. |
+| **Fragmented Public-Space Data** | Streetlight outages, broken footpaths, and inaccessible ramps sit scattered across informal chats without verification or expiry. |
+| **Invasive Location Tracking** | Continuous family tracking erodes adult autonomy, creating pressure to mute or uninstall safety tools during social outings. |
+| **Lack of Verified Community Support** | Public social forums expose users to impersonation and harassment; standalone SOS tools lack peer trust graphs. |
+| **Unreachable-Phone Ambiguity** | When a handset dies or enters a metro tunnel/dead zone, family apps either miss distress or spam false alarms without distinguishing expected offline windows. |
+| **Language & Literacy Barriers** | Civic portals default to formal English forms, excluding commuters most fluent in Marathi or Hindi voice/short text notes. |
+| **Inaccessible Public Infrastructure** | Mainstream routing engines optimize shortest driving/walking time while ignoring step-free access, lighting, or active repair closure. |
+| **Weak Institutional Accountability** | Municipal tickets close unilaterally ("self-marked resolved") without independent verification or corridor status updates. |
+| **Unsafe Incident Documentation** | Screenshots and audio clips stored in standard gallery folders leak metadata or can be lost; private records lack strict owner isolation. |
+
+---
+
+## Solution Overview & Implementation Honesty
+
+Nirbhaya cleanly separates **verified interactive workflows**, **local Firebase Emulator / prior-work backend APIs**, **sandbox simulations**, and **approval-gated integrations**:
+
+| Domain | Capabilities & Honest Status | Primary Code Surface |
+| --- | --- | --- |
+| **Standalone Civic Accountability Sandbox** | **Verified (Jest + Playwright + Axe)**: Multimodal report drafting (optional Gemini + manual mode) in EN/MR/HI, 5-role independent closure workflow, observation expiry, route preference filtering, explicit unknowns, private synthetic note. | [src/prototype/](src/prototype/), [frontend/dashboard/](frontend/dashboard/), [SandboxReact](frontend/web/src/pages/extra/sandbox/DemoSandboxPage.tsx) |
+| **Full Product React 19 SPA** | **Verified Locally (Browser E2E)**: Public landing (`/`), interactive Three.js 3D hero scene, CSS 3D tilt cards, Auth/Onboarding, Consumer Dashboard (`/dashboard/*`), Community/Pods/Events/Trust/Vouching, Explore Map (Leaflet + Google Maps SDK + 3D Orbit), Institutional Console (`/institution/*`), Dark Mode, EN/MR/HI localization. | [frontend/web/src/](frontend/web/src/) |
+| **Multimodal Gemini Civic Drafting** | **Blocked Configuration / Mock-Verified**: Server-side `createGeminiProvider` sends stripped JPEG (`sharp`, 1280px max) + locale + description for strict JSON output (`category`, `summary`, `observation`, `unknowns`). Runs live only when `GEMINI_API_KEY` + `PROTOTYPE_GEMINI_MODEL` are configured. | [src/prototype/gemini.ts](src/prototype/gemini.ts), [scripts/safetybench.mjs](scripts/safetybench.mjs) |
+| **Trusted Circles, Yellow Ping & Red SOS** | **Sandbox & Emulator Backend Implemented**: Consent-gated alert routing (`shareWithFriend`, `shareRedWithParent`), idempotent SOS triggers (`EmergencyService`), missed check-in escalation, expected offline grace window, and client `tel:` / `sms:` handoffs. Live SMS/carrier/police gateways remain unconfigured. | [src/prototype/workspace.ts](src/prototype/workspace.ts), [src/modules/emergency/](src/modules/emergency/) |
+| **Threat & Route Comparison Engine** | **Implemented (Deterministic Weighted Fusion)**: Haversine distance, 3-decimal privacy quantization (~110m), Geohash encoding, point-to-segment polyline proximity, weighted Models A/B/C/Env with 15% cap on historical crime rate and `< 0.3` coverage `UNKNOWN` gating. Route scores are explicitly advisory. | [src/services/routeRisk.service.ts](src/services/routeRisk.service.ts), [src/services/threatFusion.service.ts](src/services/threatFusion.service.ts), [src/utils/geospatial.ts](src/utils/geospatial.ts) |
+| **Data Erasure & Privacy Hardening** | **Implemented & Rule-Tested**: 48-hour queued deletion pipeline (`DataErasureService`), `firestore.rules` (excluding `isModerator()` from safety sessions/contacts), and `storage.rules` owner-only private evidence bucket verified on emulators (`tests/firebase-policy.test.mjs`). | [src/services/dataErasure.service.ts](src/services/dataErasure.service.ts), [firestore.rules](firestore.rules), [storage.rules](storage.rules) |
+| **Multilingual Voice, Aadhaar, 112/Police & Carrier Gateways** | **Planned / Scripted / Approval Required**: `/api/v1/ai/transcribe` returns a clearly labelled `simulated_speech_engine` output; ElevenLabs key is optional/unverified; Aadhaar eKYC shows explicit provider-approval notice; no live 112 police dispatch is claimed or executed. | [src/services/ai.service.ts](src/services/ai.service.ts), [IdentityVerificationNotice.tsx](frontend/web/src/pages/public/IdentityVerificationNotice.tsx) |
+
+---
+
+## Technical Stack (Verified from Manifests & Lockfiles)
+
+- **Frontend (Product SPA — `frontend/web`):** React `19.1.0`, TypeScript `5.8.3`, Vite `6.3.5`, Tailwind CSS `4.1.7`, React Router `7.6.0`, TanStack Query `5.76.1`, Three.js `0.187.0` + CSS 3D tilt, Recharts `3.1.2`, Leaflet `1.9.4` + React Leaflet `5.0.0`, Google Maps JS SDK dynamic loader (`src/lib/gmaps.ts`), Motion `12.12.1`, GSAP `3.15.1`, Radix UI, Lucide icons, Zod `4.6.7`.
+- **Frontend (Isolated Prototype Dashboard — `frontend/dashboard` & `public/prototype`):** Modular vanilla ES modules bundled via `esbuild` (`public/prototype/workspace.js`) + accessible semantic HTML/CSS.
+- **Backend (`src/`):** Node.js `>=22.19.0` (tested on Node `24+`), Express `4.21.2`, TypeScript `5.7.2`, Helmet `8.0.0` (strict CSP), `express-rate-limit` `7.5.0`, `sharp` `0.35.6`, `zod` `4.6.7`, `@google/generative-ai` `0.24.0`.
+- **Data & Auth Layer:** Firebase Admin SDK `14.5.1`, Firebase Client SDK `11.6.1`, Cloud Firestore (`firestore.rules`, `firestore.indexes.json`), Cloud Storage (`storage.rules`), plus process-memory or dedicated-project transactional `FirestoreWorkspaceStore` for the isolated sandbox.
+- **Verification Tooling:** Jest `29.7.0` + `ts-jest` + `supertest`, Playwright `1.65.1` + `@axe-core/playwright` `4.14.1`, `@firebase/rules-unit-testing` `6.0.0` + Firebase Emulators (`Java 21+`), Ajv `8.20.0`, `@apidevtools/swagger-parser` `13.1.0`, Lighthouse `13.6.0`.
+
+---
+
+## Key Engineering Differentiators (Backed by Code)
+
+1. **Deterministic Safety Engine Decoupled from LLM Reasoning:** Gemini ([src/prototype/gemini.ts](src/prototype/gemini.ts)) operates strictly as an untrusted-input civic report drafter with zero tool calling or dispatch authority. Alert triggers, contact visibility, check-in deadlines, and report state transitions run through deterministic Zod-validated state machines ([src/prototype/workspace.ts](src/prototype/workspace.ts), [src/modules/emergency/emergency.service.ts](src/modules/emergency/emergency.service.ts)).
+2. **Epistemic Humility ("Unknown" Over False "Safe"):** Both route evaluation ([src/services/threatFusion.service.ts](src/services/threatFusion.service.ts)) and sandbox route comparisons ([frontend/dashboard/routes.mjs](frontend/dashboard/routes.mjs)) enforce data-coverage and expiry gating (`dataCoverage < 0.3` returns `UNKNOWN`, `threatScore: -1`), preventing sparse data from misrepresenting danger as safety.
+3. **Closed-Loop Five-Role Civic Verification:** Submissions cannot self-resolve; they traverse independent roles (`resident` → `reviewer` → `neighbour` → `officer` → independent `reviewer` closure or reopen) enforced server-side with `requestId` idempotency.
+4. **Defense-in-Depth Image & Coordinate Privacy:** Uploaded civic images are decoded, stripped of EXIF metadata (including embedded GPS), and re-encoded as `<=1280px` JPEG via `sharp` before reaching Gemini. Threat queries quantize coordinates to 3 decimals (~110m grid via `quantizeCoordinates`).
+5. **Dual-Engine Interactive Map + 3D Continuity UX:** Users switch seamlessly between **OpenStreetMap/Leaflet**, **Google Maps SDK** (runtime loader with auth-failure & CSP compliance), and an interactive **Three.js 3D Orbit** visualization (`Hero3DMobilityScene.tsx`), with manual/local fallbacks when API keys are unconfigured.
+
+---
+
+## Quick Start
+
+### Prerequisites
+- **Node.js `22.19+` / `24.12+` & npm**
+- **Java `21+`** (required for local Firebase Auth, Firestore & Storage Emulators in `npm run dev` and `npm run test:security`)
+
+### Option 1: Isolated Public Civic Sandbox (Zero External Credentials Needed)
 ```sh
 npm ci
 npm run build
 npm run start:prototype
 ```
+Open **`http://localhost:8080/prototype`** (sandbox workspace) and **`http://localhost:8080/evaluation`** (public evidence portal).
 
-Open <http://localhost:8080/dashboard> and <http://localhost:8080/evaluation>. Select New report, load the sample and submit it in manual mode. To run the React site, legacy API, and local Firebase emulators together, use Java 21+ and run:
-
+### Option 2: Complete Full-Stack Experience (React 19 Web App + Express API + Seeded Firebase Emulators)
 ```sh
+npm ci
 npm --prefix frontend/web ci
+npm run build:all
 npm run dev
 ```
+- **React Consumer & Institutional Website:** `http://localhost:5173/` (landing, auth, dashboards, `/demo`, `/evaluation`, `/docs`)
+- **Express Backend + Built SPA:** `http://127.0.0.1:8082/`
+- **Seeded Demo Accounts on `/login`:** Click **Demo Commuter** (`Aarohi Deshmukh`) or **Demo Civic Steward** (`Kiran Joshi`), or navigate directly to `/demo`.
 
-Open <http://localhost:5173/>. The React site includes the synthetic workspace at `/demo`. Use the **Demo Commuter** and **Demo Civic Officer** buttons on `/login` for the separate Firebase-backed product. The legacy API and PWA can also start with `npm start`.
+### Environment Configuration
+Copy [`.env.example`](.env.example) to `.env` for backend overrides (`PORT`, `GEMINI_API_KEY`, `PROTOTYPE_GEMINI_MODEL`, `GOOGLE_MAPS_API_KEY`, `GOOGLE_MAPS_BROWSER_KEY`, `PROTOTYPE_FIRESTORE_PROJECT`, `PUBLIC_BASE_URL`) and [`frontend/web/.env.example`](frontend/web/.env.example) to `frontend/web/.env.local` for Vite (`VITE_API_BASE_URL`, `VITE_FIREBASE_*`, `VITE_GOOGLE_MAPS_API_KEY`, `VITE_PUBLIC_SITE_URL`). Never place server secrets inside `VITE_*` variables.
 
-| Configuration | Purpose |
-| --- | --- |
-| `PORT` | HTTP listener. Defaults to 8080. |
-| `GEMINI_API_KEY` and `PROTOTYPE_GEMINI_MODEL` | Enable server-side civic draft generation. Use a model ID available to your Gemini account. |
-| `PROTOTYPE_FIRESTORE_PROJECT` | Optional dedicated sandbox Firestore project using Application Default Credentials. Defaults to process memory. |
-| `PUBLIC_BASE_URL` | Verified HTTPS origin for sitemap and documentation index URLs. |
-| `NODE_ENV` | Use production mode for HTTPS deployment. It sets the sandbox cookie’s Secure attribute. |
-
-Copy [.env.example](.env.example) to `.env` for local configuration. The isolated prototype creates empty workspaces on first request. Sample data are loaded on demand. For Firestore Emulator setup and production TTL, see [Deployment](docs/DEPLOYMENT.md). The full prior-work Firestore schema uses indexes and Security Rules in the repository.
-
-## Verify
-
+### Verification Commands
 ```sh
+npm run lint
 npm run typecheck
+npm run typecheck:web
+npm run verify:docs
 npm test
+npm run test:integration
 npx playwright install chromium
 npm run test:e2e
 npm run test:accessibility
-npm run test:security
-npm run test:performance
-npm run eval:ai
-npm run verify:docs
+npm run test:security          # Uses Java 21+ & Firebase Emulators on ports 8180/9299
+npm run test:performance       # Lighthouse local Chromium lab audit
+npm run eval:ai                # Live Gemini SafetyBench (reports blocked if API key absent)
+npm run test:web               # Full React SPA Playwright verification (requires running npm run dev)
 ```
 
-The Firebase policy suite requires Java 21+ and runs a synthetic Firestore and Storage project. The model run reports blocked when credentials are absent. Test reports and browser screenshots are generated locally or published as CI artifacts. [Testing and evidence](docs/TESTING.md)
+---
 
-## Deployment paths
+## Deployment Targets
 
-This repository supports three distinct deployment targets without modifying backend architecture:
+Nirbhaya supports three independent deployment paths without altering core architecture:
 
-1. **Frontend only on Vercel (`frontend/web`):** Deploy the React 19 + Vite SPA (`frontend/web/dist`) using Root Directory `frontend/web` and [frontend/web/vercel.json](frontend/web/vercel.json). Requires `VITE_API_BASE_URL` and public `VITE_FIREBASE_*` config for live backend/auth features. See [Vercel deployment guide](docs/VERCEL_DEPLOYMENT_GUIDE.md).
-2. **Public sandbox container on Cloud Run (`src/prototype/server.js`):** Build and deploy the isolated prototype container using [Dockerfile](Dockerfile). See [Cloud Run deployment](docs/DEPLOYMENT.md).
-3. **Full Firebase backend + legacy PWA (`src/index.ts`, `firestore.rules`, `storage.rules`, `public/`):** Deploy Cloud Functions Gen 2 (`asia-south1`), Security Rules, and Firebase Hosting via [firebase.json](firebase.json). See [Staging deployment guide](docs/STAGING_DEPLOYMENT_GUIDE.md).
+1. **Frontend SPA on Vercel (`frontend/web`):** Deploy `frontend/web/dist` with [frontend/web/vercel.json](frontend/web/vercel.json) and `VITE_API_BASE_URL` + public Firebase config. See [docs/VERCEL_DEPLOYMENT_GUIDE.md](docs/VERCEL_DEPLOYMENT_GUIDE.md).
+2. **Standalone Sandbox Container on Cloud Run (`dist/prototype/server.js`):** Build with [Dockerfile](Dockerfile) (`npm run build` + `src/prototype/server.ts`). See [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md).
+3. **Full Firebase Cloud Functions Gen 2 (`asia-south1`) + Security Rules:** Configured via [firebase.json](firebase.json), [firestore.rules](firestore.rules), and [storage.rules](storage.rules). See [docs/STAGING_DEPLOYMENT_GUIDE.md](docs/STAGING_DEPLOYMENT_GUIDE.md).
 
-## Engineering
+---
 
-The project-local [design and animation skills](.agents/README.md) support the React site. The React 19 + Vite SPA (`frontend/web`) and legacy static assets (`public/`) talk to the TypeScript/Express API (`src/app.ts`, `src/index.ts`). The public prototype container (`src/prototype/server.js`) serves the isolated sandbox and evidence routes. Installed-device PWA and native mobile behavior are tracked as limitations. [Architecture](docs/ARCHITECTURE.md) · [Security](SECURITY.md) · [Vercel](docs/VERCEL_DEPLOYMENT_GUIDE.md) · [Cloud Run](docs/DEPLOYMENT.md)
+## Prior Work, Team & License Disclosure
 
-| Document | Contents |
-| --- | --- |
-| [API and routes](API_AND_ROUTES.md) | Browser entry points and the sandbox and Firebase API surfaces |
-| [Security and privacy](SECURITY_PRIVACY.md) | Consent, access control, provider boundaries and data handling |
-| [Testing and QA](TESTING_AND_QA.md) | Reproduction commands, evidence scope and reports |
-| [Implementation notes](implementation.md) and [delivery plan](plan.md) | Source entry points, demo steps and pending pilot work |
-| [Crawler guide](ROBOT.md) | Public discovery files and site configuration |
-| [Gemini integration](docs/GEMINI_INTEGRATION.md) | Image and text input, runtime schema, provider fallback |
-| [AI evaluation](docs/AI_EVALUATION.md) | SafetyBench methodology, metrics and artifacts |
-| [Model card](docs/MODEL_CARD.md) and [data card](docs/DATA_CARD.md) | Intended use, sample provenance and limits |
-| [OpenAPI contract](docs/prototype.openapi.json) | Public sandbox API, synthetic role and response contracts |
-| [Judging alignment](docs/JUDGING_ALIGNMENT.md) | Official rubric and mapped demonstration evidence |
-| [Pitch and description](docs/PITCH_OUTLINE.md) | Demo sequence and draft submission description |
-| [Release history](CHANGELOG.md) and [notices](THIRD_PARTY_NOTICES.md) | Changes, third-party resources and rights |
-
-## Prior work and contributors
-
-This implementation was requested on **1 December 2026 IST**. It extends pre-event Nirbhaya work and is recorded as prior work for the Pune Metro event. Git history records source contributions. A separately eligible build and any reuse of these files must follow organizer directions. The project manifest records the repository URL and deployment status. [Prior-work record](docs/PRIOR_WORK.md) · [License status](LICENSE) · [Project manifest](PROJECT_MANIFEST.json)
-
-Nirbhaya project maintainers supplied the concept and existing repository. Codex implemented the evaluation prototype and accompanying checks. [Contribution guide](CONTRIBUTING.md)
+- **Prior-Work Status:** Nirbhaya builds upon pre-event backend/PWA work originally recorded in Git commit `032e4323ee124f00a81c41e6f77ff9e694262d68` and extended on December 1–2, 2026 IST with the isolated sandbox, SafetyBench framework, React 19 SPA, Three.js 3D hero, Google Maps SDK switcher, and evidence automation. Any competition entry must adhere to organizer prior-work disclosure rules ([docs/PRIOR_WORK.md](docs/PRIOR_WORK.md)).
+- **License:** Currently **`UNLICENSED`** (proprietary/all rights reserved pending maintainer open-source license selection; see [LICENSE](LICENSE) and [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md)).
+- **Attribution:** Conceptual architecture and prior repository authored by Nirbhaya project maintainers; prototype workflows, React SPA redevelopment, verification automation, and evidence documentation co-developed with AI engineering assistance (see Git history and [CONTRIBUTING.md](CONTRIBUTING.md)).
