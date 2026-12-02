@@ -68,6 +68,7 @@
   background: var(--surface);
   border: 1px solid var(--border);
 }
+.landing-visual[data-preview="network"] { height: auto; }
 .landing-street-frame {
   height: 100%;
   position: relative;

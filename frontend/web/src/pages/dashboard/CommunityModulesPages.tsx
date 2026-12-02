@@ -111,14 +111,13 @@ export function CommunityPage() {
             <option value="newest">Newest</option>
             <option value="top">Top voted</option>
           </Select>
-          <CreateCommunity disabled={!firebaseUser} onCreate={async (details) => {
+        </div>
+        <CreateCommunity disabled={!firebaseUser} onCreate={async (details) => {
           const created = await nirbhayaApi.createCommunity(details);
           await qc.invalidateQueries({ queryKey: ['communities'] });
-          // Private communities are omitted by the public directory endpoint.
-          if (!created.isPrivate) setSelectedComm(created.id);
+          setSelectedComm(created.id);
           return created;
         }} />
-      </div>
       </div>
 
       {feedback && <StatusNotice tone="sage">{feedback}</StatusNotice>}
@@ -328,7 +327,8 @@ export function EventsPage() {
   const [endsAt, setEndsAt] = useState('');
   const [saving, setSaving] = useState(false);
   const [confirmingId, setConfirmingId] = useState<string | null>(null);
-  const [registeredIds, setRegisteredIds] = useState<string[]>([]);
+  const [registered, setRegistered] = useState<{ uid: string; ids: string[] }>();
+  const registeredIds = registered?.uid === firebaseUser?.uid ? registered?.ids ?? [] : [];
   const [feedback, setFeedback] = useState<{ text: string; error?: boolean } | null>(null);
 
   const { data: events = [], refetch, isPending, isError } = useQuery({
@@ -375,11 +375,13 @@ export function EventsPage() {
   }
 
   async function registerForEvent(id: string, title: string) {
+    if (!firebaseUser) return;
+    const uid = firebaseUser.uid;
     setConfirmingId(id);
     setFeedback(null);
     try {
       await nirbhayaApi.registerForEvent(id);
-      setRegisteredIds((previous) => [...previous, id]);
+      setRegistered((previous) => ({ uid, ids: [...(previous?.uid === uid ? previous.ids : []), id] }));
       setFeedback({ text: `Registered for ${title}.` });
       await refreshEvents();
       void qc.invalidateQueries({ queryKey: ['events-preview'] });

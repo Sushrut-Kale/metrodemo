@@ -17,7 +17,7 @@ const buttonVariants = cva(
           'border border-[var(--border-strong)] bg-[var(--surface)] text-[var(--text)] hover:bg-[var(--surface-soft)]',
         ghost: 'bg-transparent text-[var(--text)] hover:bg-[var(--surface-elevated)]',
         sage: 'bg-[var(--sage)] text-white dark:text-[#0F0920] hover:opacity-92',
-        emergency: 'bg-[var(--emergency)] text-white hover:opacity-92 shadow-xs',
+        emergency: 'bg-[var(--emergency)] text-white dark:text-[#1A0C42] hover:opacity-92 shadow-xs',
         amber: 'bg-[var(--amber)] text-white dark:text-[#0F0920] hover:opacity-92',
       },
       size: {

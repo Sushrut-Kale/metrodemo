@@ -26,7 +26,7 @@ export function CreateCommunity({ disabled, onCreate }: {
     setBusy(true);
     setError('');
     try {
-      const community = await onCreate({ name, description, isPrivate: data.has('private') });
+      const community = await onCreate({ name, description, isPrivate: false });
       setConfirmation(`${community.name} was created.`);
       setOpen(false);
     } catch (err) {
@@ -50,14 +50,13 @@ export function CreateCommunity({ disabled, onCreate }: {
           <Dialog.Overlay className="dialog-overlay" />
           <Dialog.Content className="interaction-dialog">
             <Dialog.Title className="text-xl font-semibold">Create a community</Dialog.Title>
-            <Dialog.Description className="mt-1 text-sm text-[var(--text-muted)]">Set up a space for a neighbourhood, campus, or commute.</Dialog.Description>
+            <Dialog.Description className="mt-1 text-sm text-[var(--text-muted)]">Set up a public space for a neighbourhood, campus, or commute.</Dialog.Description>
             <form className="mt-5 space-y-4" onSubmit={submit}>
               <FloatingInput id="community-name" label="Community name" name="name" required minLength={3} maxLength={60} />
               <label className="block text-sm font-medium">
                 Description
                 <Textarea className="mt-1" name="description" required minLength={10} maxLength={500} rows={3} />
               </label>
-              <label className="flex items-center gap-2 text-sm"><input type="checkbox" name="private" /> Private community</label>
               {error && <p role="alert" className="text-sm text-[var(--emergency)]">{error}</p>}
               <div className="flex justify-end gap-2">
                 <Dialog.Close asChild><Button variant="outline" disabled={busy}>Cancel</Button></Dialog.Close>

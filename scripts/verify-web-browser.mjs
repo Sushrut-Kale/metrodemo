@@ -1,4 +1,4 @@
-import { chromium } from '@playwright/test';
+import { chromium, expect } from '@playwright/test';
 import { mkdirSync } from 'node:fs';
 import assert from 'node:assert/strict';
 
@@ -19,7 +19,9 @@ async function run() {
     if (msg.type() === 'error') {
       const txt = msg.text();
       // Ignore network errors from optional external OSRM/Nominatim/OSM tile requests if offline/rate-limited
-      if (!txt.includes('tile.openstreetmap.org') && !txt.includes('nominatim') && !txt.includes('osrm')) {
+      const source = msg.location().url;
+      if (!/tile\.openstreetmap\.org|nominatim\.openstreetmap\.org|router\.project-osrm\.org/.test(source)
+        && ![`${FRONTEND}/api/v1/users/me`, `${FRONTEND}/api/v1/safety/active`].includes(source)) {
         consoleErrors.push(txt);
       }
     }
@@ -47,9 +49,12 @@ async function run() {
   const h1Text = await page.getByRole('heading', { level: 1 }).textContent();
   assert.match(h1Text ?? '', /freedom to move/i);
   assert.match(h1Text ?? '', /power to belong/i);
-  await page.getByRole('button', { name: 'Circles', exact: true }).click();
-  await page.waitForTimeout(350);
   await page.screenshot({ path: `${OUT_DIR}/00-landing-hero.png`, fullPage: false });
+  await page.getByRole('button', { name: 'Next pune preview slide' }).click();
+  await page.getByRole('button', { name: 'Circles', exact: true }).click();
+  await expect(page.getByRole('button', { name: 'Circles', exact: true })).toHaveAttribute('aria-pressed', 'true');
+  await page.getByRole('button', { name: 'Next platform features slide' }).click();
+  await expect(page.getByRole('heading', { name: 'Trusted circles you tune per outing' })).toBeVisible();
   await page.getByRole('button', { name: 'Private Outing', exact: true }).click();
   await page.getByText('Paused until manual Yellow Ping').waitFor({ state: 'visible' });
   await page.locator('.recharts-wrapper').first().waitFor({ state: 'visible' });
@@ -59,6 +64,13 @@ async function run() {
 
   // 3. Real Firebase Auth Emulator sign-in via /login
   await page.goto(`${FRONTEND}/login`, { waitUntil: 'networkidle' });
+  await expect(page.getByRole('button', { name: 'Continue with Google' })).toBeVisible();
+  await page.getByRole('button', { name: 'Forgot password?' }).click();
+  const reset = page.getByRole('dialog', { name: 'Reset your password' });
+  await expect(reset.getByRole('textbox', { name: 'Email' })).toBeFocused();
+  await reset.getByRole('button', { name: 'Cancel' }).click();
+  await expect(page.getByRole('button', { name: 'Forgot password?' })).toBeFocused();
+  await page.screenshot({ path: `${OUT_DIR}/08-login-desktop.png`, fullPage: false });
   await page.getByRole('button', { name: 'Demo Commuter' }).click();
   await page.waitForURL('**/dashboard', { timeout: 15_000 });
   await page.getByText(/Welcome back, Aarohi Deshmukh/i).waitFor({ state: 'visible', timeout: 15_000 });
@@ -107,12 +119,70 @@ async function run() {
   await page.getByText('Hostel Friends').waitFor({ state: 'visible' });
   console.log('✓ Trusted contacts & circles verified');
 
-  // 8. Yellow Ping & Red SOS in /demo sandbox
+  // Community creation, schedule and refresh against the actual Firebase Emulator.
+  await page.getByRole('button', { name: 'Create community' }).click();
+  const creator = page.getByRole('dialog', { name: 'Create a community' });
+  const title = `Browser test community ${Date.now()}`;
+  await creator.getByLabel('Community name').fill(title);
+  await creator.getByLabel('Description').fill('Synthetic community for the local browser verification suite.');
+  await creator.getByRole('button', { name: 'Create', exact: true }).click();
+  await expect(page.getByText(`${title} was created.`)).toBeVisible();
+  await page.goto(`${FRONTEND}/dashboard/events`);
+  await page.getByRole('button', { name: 'Sync events' }).click();
+  await expect(page.getByText(/Calendar refreshed/)).toBeVisible();
+  const eventTitle = `Browser verification walk ${Date.now()}`;
+  const eventStart = new Date(Date.now() + 86_400_000);
+  const eventEnd = new Date(eventStart.getTime() + 3_600_000);
+  const localInput = (date) => new Date(date.getTime() - date.getTimezoneOffset() * 60_000).toISOString().slice(0, 16);
+  await page.getByLabel('Event title').fill(eventTitle);
+  await page.getByLabel('Meeting location').fill('Shivajinagar Metro Pune');
+  await page.getByLabel('What will happen?').fill('A synthetic walking meetup for verifying the event form.');
+  await page.getByLabel('Latitude').fill('18.53');
+  await page.getByLabel('Longitude').fill('73.85');
+  await page.getByLabel('Starts').fill(localInput(eventStart));
+  await page.getByLabel('Ends').fill(localInput(eventEnd));
+  await page.getByRole('button', { name: 'Create event' }).click();
+  const eventHeading = page.getByRole('heading', { name: eventTitle });
+  await expect(eventHeading).toBeVisible();
+  await expect(eventHeading.locator('../..').getByRole('link', { name: /View Shivajinagar Metro Pune on OpenStreetMap/ })).toHaveAttribute('href', /openstreetmap\.org/);
+  await page.goto(`${FRONTEND}/dashboard/messages`);
+  await page.getByText('Voice room preview').click();
+  await expect(page.getByText('Simulated room. Audio and microphone access are off.')).toBeVisible();
+  console.log('✓ Community creation, event scheduling, map link, calendar sync and voice preview verified');
+
+  // 8. Consent, role-scoped acknowledgement and a full civic report in /demo sandbox
   await page.goto(`${FRONTEND}/demo`, { waitUntil: 'networkidle' });
+  await expect(page.getByRole('checkbox', { name: /trusted friend/ })).not.toBeChecked();
+  await expect(page.getByRole('checkbox', { name: /my parent/ })).not.toBeChecked();
+  await page.getByRole('checkbox', { name: /trusted friend/ }).check();
   await page.getByRole('button', { name: 'Start Journey' }).click();
   await page.getByText(/Simulated sandbox journey started/i).waitFor({ state: 'visible' });
   await page.getByRole('button', { name: 'Yellow Ping' }).click();
   await page.getByText(/Simulated Yellow Ping recorded/i).waitFor({ state: 'visible' });
+  await page.getByLabel('Synthetic account').selectOption('friend');
+  await page.getByRole('button', { name: 'Acknowledge latest alert' }).click();
+  await page.getByRole('dialog').getByRole('button', { name: 'Confirm receipt' }).click();
+  await expect(page.getByText(/Simulated alert acknowledged/)).toBeVisible();
+  await page.getByLabel('Synthetic account').selectOption('resident');
+  await page.getByText('Practice evidence sign-off').click();
+  await page.getByLabel('Or type a fictional name').fill('Sample Signer');
+  await page.getByRole('button', { name: 'Finish signing' }).click();
+  await expect(page.getByRole('link', { name: 'Download practice signature' })).toHaveAttribute('href', /^data:image\/png;base64,/);
+  await page.getByRole('button', { name: 'Load sample' }).click();
+  await page.getByRole('button', { name: 'Submit to sandbox queue' }).click();
+  await expect(page.getByText('Report submitted for review.')).toBeVisible();
+  await page.getByLabel('Synthetic account').selectOption('reviewer');
+  await page.getByRole('button', { name: 'Approve observation' }).click();
+  await page.getByLabel('Synthetic account').selectOption('neighbour');
+  await page.getByRole('button', { name: 'Confirm observation' }).click();
+  await page.getByLabel('Synthetic account').selectOption('officer');
+  await page.getByRole('button', { name: 'Assign case' }).click();
+  await page.getByLabel(/Record corrective action evidence/).fill('Sample municipal repair evidence.');
+  await page.getByRole('button', { name: 'Record corrective action', exact: true }).click();
+  await page.getByLabel('Synthetic account').selectOption('reviewer');
+  await page.getByLabel(/Verify closure evidence/).fill('Independent sample inspection completed.');
+  await page.getByRole('button', { name: 'Verify closure', exact: true }).click();
+  await expect(page.getByLabel('Route preference').locator('../..').getByText('Closure verified')).toBeVisible();
   await page.screenshot({ path: `${OUT_DIR}/04-demo-sandbox.png`, fullPage: false });
   console.log('✓ Dedicated /demo sandbox & simulated Yellow Ping verified');
 
@@ -147,6 +217,10 @@ async function run() {
   assert.ok(landingScroll <= 390, `Mobile landing horizontal overflow: ${landingScroll} > 390`);
   await page.screenshot({ path: `${OUT_DIR}/06-landing-mobile.png`, fullPage: false });
 
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.getByRole('switch', { name: 'Dark mode' }).click();
+  await expect(page.getByRole('switch', { name: 'Dark mode' })).toHaveAttribute('aria-checked', 'true');
+  await page.getByRole('switch', { name: 'Dark mode' }).click();
   await page.goto(`${FRONTEND}/dashboard`, { waitUntil: 'networkidle' });
   const dashScroll = await page.evaluate(() => document.body.scrollWidth);
   assert.ok(dashScroll <= 390, `Mobile dashboard horizontal overflow: ${dashScroll} > 390`);
