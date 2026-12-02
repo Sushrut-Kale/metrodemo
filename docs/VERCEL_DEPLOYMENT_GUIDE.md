@@ -47,6 +47,8 @@ Configure these in **Vercel Project → Settings → Environment Variables**.
 ### Optional Variables
 | Variable | Purpose | Default / Example |
 | --- | --- | --- |
+| `VITE_SANDBOX_URL` | URL of the standalone civic sandbox. The React `/demo` page links to this URL when the sandbox API is on a separate origin. | `https://sandbox.example.com/dashboard` |
+| `VITE_FIREBASE_ENABLE_GOOGLE_AUTH` | Shows Google sign-in after enabling the Google provider in Firebase Authentication and authorizing the frontend domain. | `false` |
 | `VITE_FIREBASE_USE_EMULATORS` | Must be `false` (or omitted) on Vercel. Only set `true` during local emulator development. | `false` |
 | `VITE_FIREBASE_STORAGE_BUCKET` | Optional Firebase Web SDK storage bucket identifier. | `your-project-id.appspot.com` |
 | `VITE_FIREBASE_MESSAGING_SENDER_ID` | Optional Firebase Web SDK sender ID. | `1234567890` |

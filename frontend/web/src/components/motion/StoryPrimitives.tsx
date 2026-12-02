@@ -22,8 +22,8 @@ export function SplitHeadline({
       {words.map((word, index) => (
         <React.Fragment key={`${word}-${index}`}>
           <motion.span
-            initial={reduced ? false : { opacity: 0, y: 18, filter: 'blur(4px)' }}
-            animate={reduced ? undefined : { opacity: 1, y: 0, filter: 'blur(0px)' }}
+            initial={reduced ? false : { opacity: 0.8, y: 8 }}
+            animate={reduced ? undefined : { opacity: 1, y: 0 }}
             transition={{ duration: 0.45, delay: delay + index * 0.055, ease: [0.22, 1, 0.36, 1] }}
             className="inline-block"
           >

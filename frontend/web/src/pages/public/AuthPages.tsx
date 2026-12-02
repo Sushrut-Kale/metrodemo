@@ -203,6 +203,10 @@ export function RegisterPage() {
       navigate('/onboarding');
     } catch (err) {
       const code = (err as { code?: string })?.code;
+      if (code === 'USERNAME_TAKEN') {
+        setFieldError('username', { message: 'Username is already taken' }, { shouldFocus: true });
+        return;
+      }
       setError(code === 'auth/email-already-in-use'
         ? 'This email is already registered. Sign in or request a password reset.'
         : err instanceof Error ? err.message : 'Account creation failed.');

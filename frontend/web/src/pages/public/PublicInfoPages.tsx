@@ -1,8 +1,7 @@
 import React, { useEffect, useState } from 'react';
-import { Link } from 'react-router-dom';
 import { Building2, CheckCircle2, Lock, Phone, Shield, Sparkles, Users } from 'lucide-react';
 import { PublicLayout } from '@/layouts/PublicLayout';
-import { Badge, Button, Card, StatusNotice } from '@/components/ui/Primitives';
+import { Badge, LinkButton, Card, StatusNotice } from '@/components/ui/Primitives';
 import { PuneSafetyMap } from '@/components/maps/LazyPuneSafetyMap';
 import { RouteComparisonRadar } from '@/components/charts/LazyNirbhayaCharts';
 import { nirbhayaApi } from '@/services/api';
@@ -103,9 +102,7 @@ export function CommunityShowcasePage() {
             <Badge tone="magenta">Public Community Preview</Badge>
             <h1 className="mt-2 font-display text-4xl font-extrabold">Pune Commuter Circles &amp; Threads</h1>
           </div>
-          <Link to="/dashboard/community">
-            <Button variant="primary">Open Full Community Feed</Button>
-          </Link>
+          <LinkButton to="/dashboard/community" variant="primary">Open Full Community Feed</LinkButton>
         </div>
 
         {error && <StatusNotice tone="amber">{error}</StatusNotice>}
@@ -171,11 +168,7 @@ export function InstitutionsPage() {
             </p>
           </Card>
         </div>
-        <Link to="/institution/dashboard">
-          <Button variant="plum" size="lg">
-            Launch Institutional Portal
-          </Button>
-        </Link>
+        <LinkButton to="/institution/dashboard" variant="plum" size="lg">Launch Institutional Portal</LinkButton>
       </div>
     </PublicLayout>
   );

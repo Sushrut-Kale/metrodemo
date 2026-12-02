@@ -1,6 +1,7 @@
 import { chromium, expect } from '@playwright/test';
 import { mkdirSync } from 'node:fs';
 import assert from 'node:assert/strict';
+import AxeBuilder from '@axe-core/playwright';
 
 const FRONTEND = 'http://localhost:5173';
 const BACKEND = 'http://127.0.0.1:8082';
@@ -21,7 +22,7 @@ async function run() {
       // Ignore network errors from optional external OSRM/Nominatim/OSM tile requests if offline/rate-limited
       const source = msg.location().url;
       if (!/tile\.openstreetmap\.org|nominatim\.openstreetmap\.org|router\.project-osrm\.org/.test(source)
-        && ![`${FRONTEND}/api/v1/users/me`, `${FRONTEND}/api/v1/safety/active`].includes(source)) {
+        && !(txt.includes('404') && [`${FRONTEND}/api/v1/users/me`, `${FRONTEND}/api/v1/safety/active`].includes(source))) {
         consoleErrors.push(txt);
       }
     }
@@ -36,6 +37,8 @@ async function run() {
   const sysJson = await sysRes.json();
   assert.equal(sysJson.api, 'verified');
   assert.equal(sysJson.database, 'verified');
+  assert.equal(sysJson.authMode, 'firebase-auth-emulator');
+  assert.equal(sysJson.databaseMode, 'firestore-emulator');
   console.log('✓ API & Database connectivity verified:', sysJson);
 
   // 2. Landing page (Desktop 1280px) + 3D & Interactive Elements + Maps Config
@@ -70,6 +73,11 @@ async function run() {
   await expect(reset.getByRole('textbox', { name: 'Email' })).toBeFocused();
   await reset.getByRole('button', { name: 'Cancel' }).click();
   await expect(page.getByRole('button', { name: 'Forgot password?' })).toBeFocused();
+  await page.getByRole('button', { name: 'Forgot password?' }).click();
+  await reset.getByRole('textbox', { name: 'Email' }).fill('aarohi@nirbhaya.local');
+  await reset.getByRole('button', { name: 'Send reset link' }).click();
+  await expect(reset.getByText('If an account exists for that email, you will receive a reset link.')).toBeVisible();
+  await reset.getByRole('button', { name: 'Done' }).click();
   await page.screenshot({ path: `${OUT_DIR}/08-login-desktop.png`, fullPage: false });
   await page.getByRole('button', { name: 'Demo Commuter' }).click();
   await page.waitForURL('**/dashboard', { timeout: 15_000 });
@@ -120,6 +128,7 @@ async function run() {
   console.log('✓ Trusted contacts & circles verified');
 
   // Community creation, schedule and refresh against the actual Firebase Emulator.
+  await page.goto(`${FRONTEND}/dashboard/community`);
   await page.getByRole('button', { name: 'Create community' }).click();
   const creator = page.getByRole('dialog', { name: 'Create a community' });
   const title = `Browser test community ${Date.now()}`;
@@ -184,7 +193,27 @@ async function run() {
   await page.getByRole('button', { name: 'Verify closure', exact: true }).click();
   await expect(page.getByLabel('Route preference').locator('../..').getByText('Closure verified')).toBeVisible();
   await page.screenshot({ path: `${OUT_DIR}/04-demo-sandbox.png`, fullPage: false });
-  console.log('✓ Dedicated /demo sandbox & simulated Yellow Ping verified');
+  await page.getByLabel('Synthetic account').selectOption('resident');
+  await page.getByLabel('Private practice note').fill('Fictional note used solely for browser verification.');
+  await page.getByRole('button', { name: 'Save note' }).click();
+  await expect(page.getByText('Private note saved.')).toBeVisible();
+  await page.getByLabel('Synthetic account').selectOption('neighbour');
+  await expect(page.getByLabel('Private practice note')).toHaveCount(0);
+  await page.getByLabel('Synthetic account').selectOption('resident');
+  await expect(page.getByLabel('Private practice note')).toHaveValue('Fictional note used solely for browser verification.');
+  await page.getByRole('button', { name: 'Delete note' }).click();
+  await expect(page.getByText('Private note deleted.')).toBeVisible();
+  await page.getByRole('button', { name: 'Simulate report expiry' }).click();
+  await expect(page.getByText('Unknown · No current verified observation')).toHaveCount(3);
+  page.once('dialog', (dialog) => dialog.accept());
+  await page.getByRole('button', { name: 'Delete report' }).click();
+  await expect(page.getByText('This account has no visible reports.')).toBeVisible();
+  console.log('✓ Simulated consent and acknowledgement, civic closure and expiry, and private notes verified');
+
+  await page.goto(`${FRONTEND}/evaluation`);
+  await page.getByRole('button', { name: 'Run check' }).click();
+  await expect(page.getByText('API verified · Database verified')).toBeVisible();
+  await expect(page.getByRole('heading', { name: /Canonical Feature Register \(24 capabilities\)/ })).toBeVisible();
 
   // 9. Civic reports & Institutional Console + Dark mode
   await page.goto(`${FRONTEND}/dashboard/reports`, { waitUntil: 'networkidle' });
@@ -227,6 +256,53 @@ async function run() {
   await page.getByRole('navigation', { name: 'Mobile bottom navigation' }).waitFor({ state: 'visible' });
   await page.screenshot({ path: `${OUT_DIR}/07-dashboard-mobile.png`, fullPage: false });
   console.log('✓ Mobile 390px responsiveness & bottom nav verified');
+
+  for (const path of ['/', '/login', '/register', '/demo']) {
+    await page.goto(FRONTEND + path);
+    await page.getByRole('heading', { level: 1 }).waitFor();
+    if (path === '/demo') await page.getByRole('heading', { name: 'Simulated journey' }).waitFor();
+    const { violations } = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa']).analyze();
+    assert.deepEqual(violations.map(({ id, nodes }) => ({ id, targets: nodes.map(({ target }) => target) })), [], `Accessibility checks failed on ${path}`);
+  }
+  console.log('✓ Automated WCAG A/AA checks on home, auth and sandbox routes');
+
+  const signupContext = await browser.newContext();
+  const signupPage = await signupContext.newPage();
+  await signupPage.goto(`${FRONTEND}/register`);
+  const signupId = Date.now();
+  await signupPage.getByLabel('Full name').fill('Synthetic email signup');
+  await signupPage.getByLabel('Username').fill('aarohi_pune');
+  await signupPage.getByLabel('Email', { exact: true }).fill(`registration-${signupId}@example.test`);
+  await signupPage.getByLabel('Password', { exact: true }).fill('SyntheticSignup!26');
+  await signupPage.getByRole('button', { name: 'Save and continue' }).click();
+  await expect(signupPage.getByText('Username is already taken')).toBeVisible();
+  await signupPage.getByLabel('Username').fill(`signup_${signupId}`);
+  await signupPage.getByRole('button', { name: 'Save and continue' }).click();
+  await signupPage.waitForURL('**/onboarding');
+  await signupContext.close();
+  console.log('✓ Email registration recovered from a username conflict and created a profile');
+
+  if (process.env.NIRBHAYA_TEST_GOOGLE_EMULATOR === '1') {
+    const oauthContext = await browser.newContext({ ignoreHTTPSErrors: true });
+    const oauthPage = await oauthContext.newPage();
+    await oauthPage.goto(`${FRONTEND}/login`);
+    const opened = oauthPage.waitForEvent('popup');
+    await oauthPage.getByRole('button', { name: 'Continue with Google' }).click();
+    const popup = await opened;
+    await popup.getByText('Sign-in with Google.com', { exact: true }).waitFor();
+    await popup.getByRole('button', { name: 'Add new account' }).click();
+    const identity = `google_${Date.now()}`;
+    await popup.locator('#email-input').fill(`${identity}@example.test`);
+    await popup.locator('#display-name-input').fill('Synthetic Google Sign-in');
+    await popup.getByRole('button', { name: 'Sign in with Google.com', exact: true }).click();
+    await oauthPage.waitForURL('**/register?provider=google');
+    await oauthPage.getByLabel('Full name').fill('Synthetic Google Sign-in');
+    await oauthPage.getByLabel('Username').fill(identity);
+    await oauthPage.getByRole('button', { name: 'Save and continue' }).click();
+    await oauthPage.waitForURL('**/onboarding');
+    await oauthContext.close();
+    console.log('✓ Google sign-in and Firestore profile creation against the Auth Emulator');
+  }
 
   assert.deepEqual(pageErrors, [], `Unexpected page errors: ${pageErrors.join('; ')}`);
   assert.deepEqual(consoleErrors, [], `Unexpected console errors: ${consoleErrors.join('; ')}`);

@@ -1,4 +1,4 @@
-import React, { createContext, useCallback, useContext, useEffect, useState } from 'react';
+import React, { createContext, useCallback, useContext, useEffect, useRef, useState } from 'react';
 import {
   browserLocalPersistence,
   browserSessionPersistence,
@@ -50,6 +50,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [profile, setProfile] = useState<UserProfile | null>(null);
   const [loading, setLoading] = useState(true);
   const [sessionNotice, setSessionNotice] = useState<string | null>(null);
+  const pendingEmailRegistration = useRef<string | null>(null);
+  const profileRequest = useRef(0);
   const [locale, setLocaleState] = useState<SupportedLocale>(() => {
     const saved = localStorage.getItem('nirbhaya_locale');
     return saved === 'mr' || saved === 'hi' ? saved : 'en';
@@ -67,19 +69,20 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   }, [locale]);
 
   const loadProfile = useCallback(async (user: User | null) => {
+    const request = ++profileRequest.current;
     if (!user || !isBackendConfigured) {
       setProfile(null);
       return;
     }
     try {
       const me = await nirbhayaApi.getMe();
-      if (firebaseAuth.currentUser?.uid !== user.uid) return;
+      if (profileRequest.current !== request || firebaseAuth.currentUser?.uid !== user.uid) return;
       setProfile(me);
       if (me.preferredLanguage === 'en' || me.preferredLanguage === 'mr' || me.preferredLanguage === 'hi') {
         setLocaleState(me.preferredLanguage);
       }
     } catch {
-      if (firebaseAuth.currentUser?.uid === user.uid) setProfile(null);
+      if (profileRequest.current === request && firebaseAuth.currentUser?.uid === user.uid) setProfile(null);
     }
   }, []);
 
@@ -90,8 +93,9 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     });
     const unsub = onAuthStateChanged(firebaseAuth, async (user) => {
       setFirebaseUser(user);
+      setProfile((current) => current?.userId === user?.uid ? current : null);
       await loadProfile(user);
-      setLoading(false);
+      if (firebaseAuth.currentUser?.uid === user?.uid) setLoading(false);
     });
     return () => unsub();
   }, [loadProfile]);
@@ -111,9 +115,11 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const signInWithGoogle: AuthContextValue['signInWithGoogle'] = async () => {
     if (!isGoogleSignInEnabled || !isBackendConfigured) throw new Error('Google sign-in is unavailable.');
     setSessionNotice(null);
-    await signInWithPopup(firebaseAuth, new GoogleAuthProvider());
+    const { user } = await signInWithPopup(firebaseAuth, new GoogleAuthProvider());
     try {
       const me = await nirbhayaApi.getMe();
+      if (firebaseAuth.currentUser?.uid !== user.uid) throw new Error('The sign-in session changed.');
+      ++profileRequest.current;
       setProfile(me);
       return 'existing';
     } catch (error) {
@@ -138,7 +144,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     try {
       created = await nirbhayaApi.createProfile({ ...params, email: user.email });
     } catch (error) {
-      if (!(error instanceof ApiClientError && error.status === 409)) throw error;
+      if (!(error instanceof ApiClientError && error.code === 'PROFILE_EXISTS')) throw error;
       // A retry after a successful profile write can use the existing profile.
       try {
         created = await nirbhayaApi.getMe();
@@ -146,6 +152,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         throw error;
       }
     }
+    if (firebaseAuth.currentUser?.uid !== user.uid) throw new Error('The sign-in session changed.');
+    ++profileRequest.current;
     setProfile(created);
     setLocaleState(created.preferredLanguage);
   };
@@ -162,23 +170,30 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       );
     }
     setSessionNotice(null);
-    const cred = await createUserWithEmailAndPassword(firebaseAuth, params.email, params.password);
+    const { email, password, ...fields } = params;
+    const current = firebaseAuth.currentUser;
+    const retrying = current && current.uid === pendingEmailRegistration.current
+      && current.email?.toLowerCase() === email.toLowerCase();
+    const { user } = retrying
+      ? await signInWithEmailAndPassword(firebaseAuth, email, password)
+      : await createUserWithEmailAndPassword(firebaseAuth, email, password);
+    pendingEmailRegistration.current = user.uid;
+    let created: UserProfile;
     try {
-      const created = await nirbhayaApi.createProfile({
-        fullName: params.fullName,
-        username: params.username,
-        email: params.email,
-        preferredLanguage: params.preferredLanguage,
-        privacyPreset: params.privacyPreset || 'friends_first',
-      });
-      setProfile(created);
-    } catch (err) {
-      if (err instanceof ApiClientError && err.status === 409) {
-        await loadProfile(cred.user);
-        return;
+      created = await nirbhayaApi.createProfile({ ...fields, email: user.email ?? email });
+    } catch (error) {
+      if (!(error instanceof ApiClientError && error.code === 'PROFILE_EXISTS')) throw error;
+      try {
+        created = await nirbhayaApi.getMe();
+      } catch {
+        throw error;
       }
-      throw err;
     }
+    if (firebaseAuth.currentUser?.uid !== user.uid) throw new Error('The sign-in session changed.');
+    pendingEmailRegistration.current = null;
+    ++profileRequest.current;
+    setProfile(created);
+    setLocaleState(created.preferredLanguage);
   };
 
   const signInDemoAccount = async (kind: keyof typeof DEMO_USERS) => {
@@ -193,6 +208,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
   const logout = async () => {
     await signOut(firebaseAuth);
+    pendingEmailRegistration.current = null;
     setProfile(null);
   };
 

@@ -433,7 +433,7 @@ export function EventsPage() {
               <p className="text-sm text-[var(--text-muted)]">{ev.locationName} · {formatTimestamp(ev.startTime)}</p>
               <p className="text-sm text-[var(--text-secondary)]">{ev.description}</p>
               <div className="flex flex-wrap items-center justify-between gap-3">
-                <ViewOnMap locationName={ev.locationName} />
+                <ViewOnMap locationName={ev.locationName} coordinates={ev.coordinates} />
                 <Button size="sm" variant="secondary"
                   disabled={!firebaseUser || confirmingId !== null || ev.status !== 'scheduled' || ev.registeredCount >= ev.capacity || registeredIds.includes(ev.id)}
                   onClick={() => void registerForEvent(ev.id, ev.title)}>

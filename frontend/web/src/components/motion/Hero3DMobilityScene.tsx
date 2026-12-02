@@ -35,7 +35,7 @@ export function Hero3DMobilityScene({
   const modeRef = useRef<SceneMode>('ecosystem');
   const pausedRef = useRef(false);
   const [mode, setMode] = useState<SceneMode>('ecosystem');
-  const [paused, setPaused] = useState(false);
+  const [paused, setPaused] = useState(() => window.matchMedia('(prefers-reduced-motion: reduce)').matches);
   const [webglReady, setWebglReady] = useState(true);
 
   useEffect(() => {
@@ -50,8 +50,9 @@ export function Hero3DMobilityScene({
     const container = hostRef.current;
     if (!container) return;
 
-    const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    if (reducedMotion) pausedRef.current = true;
+    const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
+    const matchMotion = () => { if (reducedMotion.matches) setPaused(true); };
+    reducedMotion.addEventListener('change', matchMotion);
 
     let renderer: THREE.WebGLRenderer | null = null;
     let rafId = 0;
@@ -59,6 +60,7 @@ export function Hero3DMobilityScene({
     try {
       renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, powerPreference: 'high-performance' });
     } catch {
+      reducedMotion.removeEventListener('change', matchMotion);
       setWebglReady(false);
       return;
     }
@@ -211,6 +213,7 @@ export function Hero3DMobilityScene({
     let targetRotX = 0.1;
 
     const onDown = (e: PointerEvent) => {
+      if (e.pointerType === 'touch' || e.button !== 0) return;
       dragging = true;
       prevX = e.clientX;
       prevY = e.clientY;
@@ -222,7 +225,7 @@ export function Hero3DMobilityScene({
         targetRotX = Math.max(-0.7, Math.min(0.7, targetRotX + (e.clientY - prevY) * 0.006));
         prevX = e.clientX;
         prevY = e.clientY;
-      } else {
+      } else if (!reducedMotion.matches && e.pointerType === 'mouse') {
         const rect = container.getBoundingClientRect();
         const nx = (e.clientX - rect.left) / rect.width - 0.5;
         const ny = (e.clientY - rect.top) / rect.height - 0.5;
@@ -237,7 +240,7 @@ export function Hero3DMobilityScene({
 
     const domEl = renderer.domElement;
     domEl.addEventListener('pointerdown', onDown);
-    window.addEventListener('pointermove', onMove);
+    domEl.addEventListener('pointermove', onMove);
     window.addEventListener('pointerup', onUp);
 
     const onResize = () => {
@@ -250,15 +253,23 @@ export function Hero3DMobilityScene({
     };
     window.addEventListener('resize', onResize);
 
-    const clock = new THREE.Clock();
+    let visible = true;
+    const observer = new IntersectionObserver(([entry]) => { visible = entry.isIntersecting; });
+    observer.observe(container);
+
+    const scale = new THREE.Vector3();
+    let lastFrame = 0;
     let elapsed = 0;
-    const renderLoop = () => {
-      const dt = clock.getDelta();
+    const renderLoop = (now: number) => {
+      const dt = Math.min((now - lastFrame) / 1000, 0.05);
+      lastFrame = now;
+      rafId = window.requestAnimationFrame(renderLoop);
+      if (!visible) return;
       if (!pausedRef.current) elapsed += dt;
 
       const curMode = modeRef.current;
       const targetScale = curMode === 'corridors' ? 1.12 : curMode === 'circles' ? 1.04 : 1.0;
-      rootGroup.scale.lerp(new THREE.Vector3(targetScale, targetScale, targetScale), 0.06);
+      rootGroup.scale.lerp(scale.setScalar(targetScale), reducedMotion.matches ? 1 : 0.06);
 
       lotusGroup.position.y = Math.sin(elapsed * 1.4) * 0.08;
       lotusGroup.rotation.y = elapsed * 0.45;
@@ -270,7 +281,7 @@ export function Hero3DMobilityScene({
           (curMode === 'circles' && i < 2) ||
           (curMode === 'corridors' && i === 2);
         const s = emphasized ? 1.0 : 0.88;
-        ring.scale.lerp(new THREE.Vector3(s, s, s), 0.08);
+        ring.scale.lerp(scale.setScalar(s), reducedMotion.matches ? 1 : 0.08);
       });
 
       satellites.forEach((sat) => {
@@ -287,17 +298,29 @@ export function Hero3DMobilityScene({
       rootGroup.rotation.x += (targetRotX - rootGroup.rotation.x) * 0.06;
 
       renderer?.render(scene, camera);
-      rafId = window.requestAnimationFrame(renderLoop);
     };
-    renderLoop();
+    rafId = window.requestAnimationFrame(renderLoop);
 
     return () => {
       window.cancelAnimationFrame(rafId);
       domEl.removeEventListener('pointerdown', onDown);
-      window.removeEventListener('pointermove', onMove);
+      domEl.removeEventListener('pointermove', onMove);
       window.removeEventListener('pointerup', onUp);
       window.removeEventListener('resize', onResize);
+      reducedMotion.removeEventListener('change', matchMotion);
+      observer.disconnect();
+      const geometries = new Set<THREE.BufferGeometry>();
+      const materials = new Set<THREE.Material>();
+      scene.traverse((object) => {
+        if (object instanceof THREE.Mesh || object instanceof THREE.Points) {
+          geometries.add(object.geometry);
+          for (const material of [object.material].flat()) materials.add(material);
+        }
+      });
+      for (const geometry of geometries) geometry.dispose();
+      for (const material of materials) material.dispose();
       renderer?.dispose();
+      domEl.remove();
     };
   }, []);
 
