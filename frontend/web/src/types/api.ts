@@ -269,6 +269,7 @@ export interface NearbyResponse {
     osmId: string;
     amenity?: string;
     highway?: string;
+    railway?: string;
     lit?: string;
     name?: string;
     latitude: number;

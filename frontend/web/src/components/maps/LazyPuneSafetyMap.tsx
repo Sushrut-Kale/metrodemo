@@ -11,6 +11,9 @@ export function PuneSafetyMap(props: {
   extraReports?: MapPlacePoint[];
   extraEvents?: MapPlacePoint[];
   compact?: boolean;
+  nearbyCenter?: [number, number] | null;
+  directoryPoints?: MapPlacePoint[];
+  sampleDirectory?: boolean;
 }) {
   return (
     <ChunkErrorBoundary label="Interactive Safety Map">

@@ -97,3 +97,15 @@ export function WardStackedBarChart() {
     </ChunkErrorBoundary>
   );
 }
+
+const NearbyEvidenceRadarLazy = React.lazy(() =>
+  import('./NirbhayaCharts').then((module) => ({ default: module.NearbyEvidenceRadar }))
+);
+
+export function NearbyEvidenceRadar(props: React.ComponentProps<typeof NearbyEvidenceRadarLazy>) {
+  return <ChunkErrorBoundary label="Nearby evidence radar">
+    <Suspense fallback={<WidgetLoadingFallback label="Loading nearby evidence…" />}>
+      <NearbyEvidenceRadarLazy {...props} />
+    </Suspense>
+  </ChunkErrorBoundary>;
+}

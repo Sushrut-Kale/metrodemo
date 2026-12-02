@@ -24,12 +24,12 @@ export function PublicLayout({ children }: { children: React.ReactNode }) {
   const [mobileMenu, setMobileMenu] = useState(false);
 
   return (
-    <div className="min-h-dvh flex flex-col bg-[var(--bg)] text-[var(--text)]">
+    <div className="min-h-dvh flex flex-col text-[var(--text)]">
       <a href="#main-content" className="skip-link">
         Skip to content
       </a>
 
-      <header className="sticky top-0 z-40 border-b border-[var(--border)] bg-[var(--bg)]/88 backdrop-blur-md">
+      <header className="sticky top-0 z-40 border-b border-[var(--border)] site-glass-bar">
         <div className="mx-auto flex max-w-7xl items-center justify-between gap-4 px-4 py-3.5 md:px-8">
           <Link to="/" className="shrink-0 no-underline" aria-label="Nirbhaya home">
             <NirbhayaWordmark />
