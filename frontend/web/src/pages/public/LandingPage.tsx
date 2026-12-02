@@ -1,4 +1,4 @@
-import React, { useEffect, useRef, useState } from 'react';
+import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { QRCodeSVG } from 'qrcode.react';
 import {
@@ -14,30 +14,34 @@ import {
 } from 'lucide-react';
 import { PublicLayout } from '@/layouts/PublicLayout';
 import {
-  NirbhayaEmblem,
   TrustedCircleIllustration,
 } from '@/components/brand/NirbhayaBrand';
-import { Hero3DMobilityScene } from '@/components/motion/LazyHero3DMobilityScene';
-import { BlurReveal, PlacardCard, SplitHeadline } from '@/components/motion/StoryPrimitives';
+import { BlurReveal, PlacardCard } from '@/components/motion/StoryPrimitives';
 import { CaseLifecycleFunnel, CivicActivityAreaChart, RouteComparisonRadar } from '@/components/charts/LazyNirbhayaCharts';
 import { PuneSafetyMap } from '@/components/maps/LazyPuneSafetyMap';
 import { DeferredViewport, WidgetLoadingFallback } from '@/components/ui/AsyncBoundaries';
 import { Badge, Button, Card, Interactive3DCard } from '@/components/ui/Primitives';
 import { UI_COPY } from '@/lib/i18n';
 import { useAuth } from '@/stores/authStore';
+import { LandingHero } from './landing/LandingHero';
+import { Carousel } from '@/components/ui/Carousel';
 
 const STICKY_FEATURES = [
   {
     id: 'community',
-    eyebrow: '01 · Collective Presence',
-    title: 'Reddit-style neighbourhood community & commute pods',
+    eyebrow: 'Community',
+    title: 'Find neighbours who travel your route',
+    to: '/community',
+    action: 'Explore the community',
     summary:
       'Share transit observations anonymously or under a trusted handle, join campus and metro commute pods, and vote on what helps riders tonight.',
     points: ['Anonymous alias masking in public threads', 'Peer vouching & contribution karma tiers', 'Scheduled Pune Metro walks & events'],
   },
   {
     id: 'circles',
-    eyebrow: '02 · Friends-First Consent',
+    eyebrow: 'Trusted circles',
+    to: '/dashboard/safety-circles',
+    action: 'See safety circles',
     title: 'Trusted circles you tune per outing',
     summary:
       'Switch between Friends First, Private Outing, Party Mode, and Family Emergency Only. Only authorised active participants ever see your shared pulse.',
@@ -45,7 +49,9 @@ const STICKY_FEATURES = [
   },
   {
     id: 'continuity',
-    eyebrow: '03 · Device Continuity',
+    eyebrow: 'Check-ins',
+    to: '/demo',
+    action: 'Try a simulated journey',
     title: 'Heartbeats, expected offline windows & server check-ins',
     summary:
       'Log expected low-battery or metro-tunnel offline windows in advance. If a check-in passes without an expected shutdown, server escalation notifies your circle.',
@@ -53,7 +59,9 @@ const STICKY_FEATURES = [
   },
   {
     id: 'civic',
-    eyebrow: '04 · Verified Closure',
+    eyebrow: 'Civic observations',
+    to: '/demo',
+    action: 'Try a civic report',
     title: 'From streetlamp report to independent audit',
     summary:
       'Describe broken footpaths or unlit stretches in Marathi, Hindi, or English. Independent reviewers verify municipal closure before route conditions update.',
@@ -121,52 +129,9 @@ const PRESET_SIMULATIONS = {
 export function LandingPage() {
   const { locale } = useAuth();
   const copy = UI_COPY[locale];
-  const heroRef = useRef<HTMLDivElement>(null);
-  const parallaxRef = useRef<HTMLDivElement>(null);
-  const [cursor, setCursor] = useState({ x: 50, y: 40 });
-  const [activeTab, setActiveTab] = useState(0);
   const [geminiLocale, setGeminiLocale] = useState<'en' | 'mr' | 'hi'>('mr');
   const [heartbeatStep, setHeartbeatStep] = useState(0);
   const [circlePreset, setCirclePreset] = useState<keyof typeof PRESET_SIMULATIONS>('friends_first');
-
-  useEffect(() => {
-    const timer = window.setInterval(() => {
-      setHeartbeatStep((prev) => (prev + 1) % 3);
-    }, 2400);
-    return () => window.clearInterval(timer);
-  }, []);
-
-  useEffect(() => {
-    if (!heroRef.current || !parallaxRef.current) return;
-    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-
-    let cancelled = false;
-    let revertFn: (() => void) | undefined;
-
-    void Promise.all([import('gsap'), import('gsap/ScrollTrigger')]).then(([gsapMod, stMod]) => {
-      if (cancelled || !heroRef.current || !parallaxRef.current) return;
-      const gsap = gsapMod.default;
-      gsap.registerPlugin(stMod.ScrollTrigger);
-      const ctx = gsap.context(() => {
-        gsap.to(parallaxRef.current, {
-          y: -22,
-          ease: 'none',
-          scrollTrigger: {
-            trigger: heroRef.current,
-            start: 'top top',
-            end: 'bottom top',
-            scrub: true,
-          },
-        });
-      }, heroRef);
-      revertFn = () => ctx.revert();
-    });
-
-    return () => {
-      cancelled = true;
-      revertFn?.();
-    };
-  }, []);
 
   const geminiPreview = {
     en: {
@@ -197,153 +162,40 @@ export function LandingPage() {
 
   return (
     <PublicLayout>
-      {/* 1. Full-Screen Editorial Hero with cursor aura + Interactive 3D WebGL Mobility Beacon */}
-      <section
-        ref={heroRef}
-        onMouseMove={(e) => {
-          const rect = e.currentTarget.getBoundingClientRect();
-          setCursor({
-            x: Math.round(((e.clientX - rect.left) / rect.width) * 100),
-            y: Math.round(((e.clientY - rect.top) / rect.height) * 100),
-          });
-        }}
-        style={{
-          backgroundImage: `radial-gradient(640px circle at ${cursor.x}% ${cursor.y}%, rgba(246, 85, 181, 0.16), rgba(106, 44, 245, 0.08) 40%, transparent 70%)`,
-        }}
-        className="relative overflow-hidden border-b border-[var(--border)] px-4 pt-10 pb-16 md:px-8 md:pt-18 md:pb-24"
-      >
-        <div className="mx-auto grid max-w-7xl items-center gap-10 lg:grid-cols-12">
-          <div className="lg:col-span-6 space-y-6">
-            <div className="inline-flex items-center gap-2 rounded-full border border-[var(--primary)]/35 bg-[var(--surface)] px-4 py-1.5 text-xs font-bold tracking-[0.14em] text-[var(--primary)] shadow-xs">
-              <NirbhayaEmblem size={16} />
-              <span>{copy.brandTagline}</span>
-            </div>
-
-            <h1 className="font-display text-4xl font-extrabold leading-[1.06] tracking-tight text-[var(--text)] sm:text-5xl lg:text-6xl">
-              <SplitHeadline text={copy.heroLine1} />
-              <span className="mt-2 block font-cursive text-5xl font-bold text-[var(--primary)] sm:text-6xl lg:text-[4.35rem]">
-                {copy.heroLine2}
-              </span>
-            </h1>
-
-            <p className="max-w-xl text-base leading-relaxed text-[var(--text-secondary)] md:text-lg">
-              {copy.heroSubtitle}
-            </p>
-
-            <div className="flex flex-wrap items-center gap-3 pt-1">
-              <Link to="/dashboard">
-                <Button variant="plum" size="lg">
-                  <span>{copy.discoverCta}</span>
-                  <ArrowRight className="h-4 w-4" />
-                </Button>
+      <LandingHero locale={locale} />
+      <section id="how-it-works" className="landing-workflows mx-auto max-w-7xl px-4 py-16 md:px-8 md:py-24">
+        <div className="grid gap-8 lg:grid-cols-12 lg:items-start">
+          <div className="lg:col-span-5 lg:sticky lg:top-28">
+            <BlurReveal>
+              <p className="landing-eyebrow"><span /> How it works</p>
+              <h2 className="mt-4 max-w-lg text-3xl font-semibold tracking-tight md:text-5xl">A clearer picture of every journey.</h2>
+              <p className="mt-4 max-w-md text-sm leading-relaxed text-[var(--text-muted)]">
+                Explore how neighbours share observations, review fixes, and choose who sees their check-ins.
+              </p>
+              <Link to="/features" className="mt-5 inline-flex items-center gap-2 text-sm font-semibold text-[var(--primary)]">
+                Explore all features <ArrowRight size={16} aria-hidden="true" />
               </Link>
-              <Link to="/register">
-                <Button variant="primary" size="lg">
-                  {copy.joinCta}
-                </Button>
-              </Link>
-              <Link to="/demo">
-                <Button variant="outline" size="lg">
-                  Try Civic Sandbox
-                </Button>
-              </Link>
-            </div>
-
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 pt-3">
-              <Interactive3DCard className="p-3.5" intensity={10}>
-                <p className="font-display text-sm font-bold text-[var(--primary)]">Friends-First</p>
-                <p className="mt-0.5 text-xs text-[var(--text-muted)]">Consent-scoped circle sharing</p>
-              </Interactive3DCard>
-              <Interactive3DCard className="p-3.5" intensity={10}>
-                <p className="font-display text-sm font-bold text-[var(--secondary)]">EN · MR · HI</p>
-                <p className="mt-0.5 text-xs text-[var(--text-muted)]">Structured Gemini intake</p>
-              </Interactive3DCard>
-              <Interactive3DCard className="p-3.5" intensity={10}>
-                <p className="font-display text-sm font-bold text-[var(--sage)]">112 &amp; 181</p>
-                <p className="mt-0.5 text-xs text-[var(--text-muted)]">Always AI-independent</p>
-              </Interactive3DCard>
-            </div>
+            </BlurReveal>
           </div>
-
-          <div ref={parallaxRef} className="lg:col-span-6">
-            <Hero3DMobilityScene heightClass="h-[360px] sm:h-[420px]" />
-          </div>
-        </div>
-      </section>
-
-      {/* 2. Manifesto Strip */}
-      <div className="border-b border-[var(--border)] bg-[#1A0C42] py-4 text-[#F9F6FF]">
-        <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-4 px-4 text-xs font-bold tracking-[0.22em] md:px-8">
-          <span>FREEDOM</span>
-          <span className="text-[#F655B5]">✳</span>
-          <span>COMMUNITY</span>
-          <span className="text-[#F655B5]">✳</span>
-          <span>MOBILITY</span>
-          <span className="text-[#F655B5]">✳</span>
-          <span>SOLIDARITY</span>
-          <span className="hidden sm:inline text-[#CDB9FC] font-normal tracking-normal">
-            Designed around your independence — never surveillance.
-          </span>
-        </div>
-      </div>
-
-      {/* 3. Sticky Scroll-Based Feature Tabs */}
-      <section className="mx-auto max-w-7xl px-4 py-16 md:px-8 md:py-24">
-        <BlurReveal>
-          <div className="max-w-2xl">
-            <Badge tone="magenta">Core Architecture</Badge>
-            <h2 className="mt-3 font-display text-3xl font-bold tracking-tight md:text-4xl">
-              Every journey backed by peers, verified infrastructure, and explicit consent.
-            </h2>
-          </div>
-        </BlurReveal>
-
-        <div className="mt-10 grid gap-8 lg:grid-cols-12 items-start">
-          <div className="lg:col-span-5 space-y-3 lg:sticky lg:top-24">
-            {STICKY_FEATURES.map((feat, idx) => (
-              <button
-                key={feat.id}
-                type="button"
-                onClick={() => setActiveTab(idx)}
-                className={`w-full rounded-3xl border p-5 text-left transition cursor-pointer ${
-                  activeTab === idx
-                    ? 'border-[var(--primary)] bg-[var(--surface)] shadow-sm'
-                    : 'border-[var(--border)] bg-[var(--surface-soft)] hover:bg-[var(--surface)]'
-                }`}
-              >
-                <p className="text-xs font-bold text-[var(--primary)]">{feat.eyebrow}</p>
-                <h3 className="mt-1 font-display text-lg font-bold">{feat.title}</h3>
-                <p className="mt-1.5 text-sm text-[var(--text-muted)]">{feat.summary}</p>
-              </button>
-            ))}
-          </div>
-
           <div className="lg:col-span-7 space-y-6">
-            <Interactive3DCard className="p-6 md:p-8" intensity={5}>
-              <Badge tone="lavender">{STICKY_FEATURES[activeTab].eyebrow}</Badge>
-              <h3 className="mt-3 font-display text-2xl font-bold">{STICKY_FEATURES[activeTab].title}</h3>
-              <p className="mt-2 text-base text-[var(--text-secondary)]">{STICKY_FEATURES[activeTab].summary}</p>
-              <ul className="mt-5 space-y-3">
-                {STICKY_FEATURES[activeTab].points.map((pt) => (
-                  <li key={pt} className="flex items-start gap-2.5 text-sm">
-                    <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-[var(--sage)]" />
-                    <span>{pt}</span>
-                  </li>
-                ))}
-              </ul>
-              <div className="mt-6 flex flex-wrap gap-3">
-                <Link to="/dashboard">
-                  <Button variant="primary" size="sm">
-                    Open Workspace
-                  </Button>
+            <Carousel label="Platform features" slides={STICKY_FEATURES} renderSlide={(feature) => (
+              <Card tone="elevated" className="landing-feature-card p-6 md:p-8">
+                <Badge tone="lavender">{feature.eyebrow}</Badge>
+                <h3 className="mt-3 text-2xl font-semibold">{feature.title}</h3>
+                <p className="mt-2 text-base text-[var(--text-secondary)]">{feature.summary}</p>
+                <ul className="mt-5 space-y-3">
+                  {feature.points.map((point) => (
+                    <li key={point} className="flex items-start gap-2.5 text-sm">
+                      <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-[var(--sage)]" aria-hidden="true" />
+                      <span>{point}</span>
+                    </li>
+                  ))}
+                </ul>
+                <Link to={feature.to} className="mt-5 inline-flex items-center gap-2 text-sm font-semibold text-[var(--primary)]">
+                  {feature.action} <ArrowRight size={16} aria-hidden="true" />
                 </Link>
-                <Link to="/features">
-                  <Button variant="outline" size="sm">
-                    All Platform Capabilities
-                  </Button>
-                </Link>
-              </div>
-            </Interactive3DCard>
+              </Card>
+            )} />
 
             {/* Community & Friendship Placards */}
             <div className="grid gap-4 sm:grid-cols-2">

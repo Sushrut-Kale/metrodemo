@@ -21,7 +21,7 @@ export function Carousel<T extends { id: string; title: string }>({
   return (
     <section aria-label={label} aria-roledescription="carousel" className={className}>
       <div id={id} aria-roledescription="slide" role="group" aria-label={`${selected + 1} of ${slides.length}`}>
-        <div key={slide.id} className="carousel-slide">{renderSlide(slide)}</div>
+        <div className="carousel-slide">{renderSlide(slide)}</div>
       </div>
       {slides.length > 1 && (
         <div className="mt-3 flex items-center justify-between gap-2">
