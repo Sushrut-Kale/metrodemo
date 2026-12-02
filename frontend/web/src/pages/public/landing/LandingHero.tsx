@@ -5,6 +5,7 @@ import { Hero3DMobilityScene } from '@/components/motion/LazyHero3DMobilityScene
 import { SplitHeadline } from '@/components/motion/StoryPrimitives';
 import { Carousel } from '@/components/ui/Carousel';
 import { ShimmerLink } from '@/components/ui/InteractionControls';
+import { MaskedHeading } from '@/components/motion/MaskedHeading';
 import { RainbowMotionButton } from '@/components/motion/RainbowBackdrop';
 import { UI_COPY, WORKSPACE_COPY } from '@/lib/i18n';
 import type { SupportedLocale } from '@/types/api';
@@ -56,7 +57,7 @@ export function LandingHero({ locale }: { locale: SupportedLocale }) {
           <p className="landing-eyebrow"><span /> {copy.brandTagline}</p>
           <h1 id="landing-heading">
             <SplitHeadline text={copy.heroLine1} />
-            <span className="landing-headline-accent">{copy.heroLine2}</span>
+            <MaskedHeading>{copy.heroLine2}</MaskedHeading>
           </h1>
           <p className="landing-intro">{copy.heroSubtitle}</p>
           <div className="flex flex-wrap items-center gap-3">

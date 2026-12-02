@@ -5,6 +5,7 @@ import { PublicLayout } from '@/layouts/PublicLayout';
 import { Badge, Button, Card, Select, StatusNotice, Textarea } from '@/components/ui/Primitives';
 import { ApiClientError, nirbhayaApi, resolveBackendUrl } from '@/services/api';
 import type { PrototypeWorkspaceState } from '@/types/api';
+import { NearbyWorkspace } from '@/components/nearby/NearbyWorkspace';
 import { DrawSignature } from './DrawSignature';
 import { SandboxJourney } from './SandboxJourney';
 import { SandboxReportForm } from './SandboxReportForm';
@@ -102,6 +103,7 @@ export function DemoSandboxPage() {
             </a>}
           </div>
         </section>
+        <NearbyWorkspace sample id="sandbox-nearby" />
         {!inlineWorkspace && <StatusNotice tone="amber">
           {standaloneUrl ? 'Open the standalone workspace to run the full simulation.' : 'The hosted sandbox URL has not been configured for this deployment.'}
         </StatusNotice>}

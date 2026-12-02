@@ -116,3 +116,13 @@
   .landing-route-caption { inset: auto auto 12px 12px; }
   .landing-hero-controls { margin-top: 12px; }
 }
+
+@supports (background-clip: text) {
+  .masked-heading {
+    background-image: linear-gradient(color-mix(in srgb, var(--secondary) 88%, transparent), color-mix(in srgb, var(--secondary) 96%, transparent)), url('/pune-walk.webp');
+    background-size: cover;
+    background-position: center 35%;
+    background-clip: text;
+    color: transparent;
+  }
+}

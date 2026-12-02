@@ -4,23 +4,24 @@ import { Menu, Phone, X } from 'lucide-react';
 import { NirbhayaWordmark } from '@/components/brand/NirbhayaBrand';
 import { LinkButton } from '@/components/ui/Primitives';
 import { ThemeSwitch } from '@/components/ui/InteractionControls';
-import { LOCALE_LABELS } from '@/lib/i18n';
+import { LOCALE_LABELS, WORKSPACE_COPY } from '@/lib/i18n';
 import { useAuth } from '@/stores/authStore';
 import type { SupportedLocale } from '@/types/api';
 
 declare const __NIRBHAYA_COMMIT__: string;
 
 const PUBLIC_LINKS = [
-  { to: '/about', label: 'Our story' },
-  { to: '/features', label: 'Features' },
-  { to: '/community', label: 'Community' },
-  { to: '/institutions', label: 'Institutions' },
-  { to: '/resources', label: 'Resources' },
-  { to: '/demo', label: 'Sandbox' },
-];
+  { to: '/about', label: 'story' },
+  { to: '/features', label: 'features' },
+  { to: '/community', label: 'community' },
+  { to: '/institutions', label: 'institutions' },
+  { to: '/resources', label: 'resources' },
+  { to: '/demo', label: 'sandbox' },
+] as const;
 
 export function PublicLayout({ children }: { children: React.ReactNode }) {
   const { firebaseUser, darkMode, toggleDarkMode, locale, setLocale } = useAuth();
+  const copy = WORKSPACE_COPY[locale];
   const [mobileMenu, setMobileMenu] = useState(false);
 
   return (
@@ -46,14 +47,14 @@ export function PublicLayout({ children }: { children: React.ReactNode }) {
                   }`
                 }
               >
-                {item.label}
+                {copy[item.label]}
               </NavLink>
             ))}
           </nav>
 
           <div className="hidden lg:flex items-center gap-2.5">
             <select
-              aria-label="Language"
+              aria-label={copy.language}
               value={locale}
               onChange={(e) => setLocale(e.target.value as SupportedLocale)}
               className="rounded-full border border-[var(--border-strong)] bg-[var(--surface)] px-3 py-1.5 text-xs font-semibold text-[var(--text)]"
@@ -68,11 +69,11 @@ export function PublicLayout({ children }: { children: React.ReactNode }) {
             <ThemeSwitch darkMode={darkMode} onToggle={toggleDarkMode} />
 
             {firebaseUser ? (
-              <LinkButton to="/dashboard" variant="plum" size="sm">Open dashboard</LinkButton>
+              <LinkButton to="/dashboard" variant="plum" size="sm">{copy.dashboard}</LinkButton>
             ) : (
               <>
-                <LinkButton to="/login" variant="outline" size="sm">Sign in</LinkButton>
-                <LinkButton to="/register" variant="primary" size="sm">Join us</LinkButton>
+                <LinkButton to="/login" variant="outline" size="sm">{copy.signIn}</LinkButton>
+                <LinkButton to="/register" variant="primary" size="sm">{copy.register}</LinkButton>
               </>
             )}
           </div>
@@ -101,19 +102,19 @@ export function PublicLayout({ children }: { children: React.ReactNode }) {
                   onClick={() => setMobileMenu(false)}
                   className="py-1 text-[var(--text)]"
                 >
-                  {item.label}
+                  {copy[item.label]}
                 </Link>
               ))}
               <div className="flex flex-wrap gap-2 pt-2 border-t border-[var(--border)]">
                 {firebaseUser ? (
-                  <LinkButton to="/dashboard" onClick={() => setMobileMenu(false)} variant="plum" size="sm">Open dashboard</LinkButton>
+                  <LinkButton to="/dashboard" onClick={() => setMobileMenu(false)} variant="plum" size="sm">{copy.dashboard}</LinkButton>
                 ) : (
                   <>
-                    <LinkButton to="/login" onClick={() => setMobileMenu(false)} variant="outline" size="sm">Sign in</LinkButton>
-                    <LinkButton to="/register" onClick={() => setMobileMenu(false)} variant="primary" size="sm">Join us</LinkButton>
+                    <LinkButton to="/login" onClick={() => setMobileMenu(false)} variant="outline" size="sm">{copy.signIn}</LinkButton>
+                    <LinkButton to="/register" onClick={() => setMobileMenu(false)} variant="primary" size="sm">{copy.register}</LinkButton>
                   </>
                 )}
-                <select aria-label="Language" value={locale} onChange={(event) => setLocale(event.target.value as SupportedLocale)}
+                <select aria-label={copy.language} value={locale} onChange={(event) => setLocale(event.target.value as SupportedLocale)}
                   className="rounded-full border border-[var(--border-strong)] bg-[var(--surface)] px-3 text-xs font-semibold text-[var(--text)]">
                   {(Object.keys(LOCALE_LABELS) as SupportedLocale[]).map((code) => (
                     <option key={code} value={code}>{LOCALE_LABELS[code]}</option>
@@ -145,7 +146,7 @@ export function PublicLayout({ children }: { children: React.ReactNode }) {
               <h3 className="font-display text-sm font-bold">Platform</h3>
               <ul className="mt-3 space-y-2 text-xs text-[var(--text-secondary)]">
                 <li><Link to="/features">Features</Link></li>
-                <li><Link to="/community">Community showcase</Link></li>
+                <li><Link to="/community/about">Community showcase</Link></li>
                 <li><Link to="/dashboard">Consumer dashboard</Link></li>
                 <li><Link to="/institution/dashboard">Institutional portal</Link></li>
               </ul>

@@ -14,7 +14,7 @@ export function SafetyDock() {
   const { status } = useDeviceLocation();
   const [online, setOnline] = useState(navigator.onLine);
   const copy = WORKSPACE_COPY[locale];
-  const sandbox = pathname === '/demo';
+  const sandbox = pathname.replace(/\/+$/, '') === '/demo';
   const dashboard = pathname.startsWith('/dashboard');
 
   useEffect(() => {

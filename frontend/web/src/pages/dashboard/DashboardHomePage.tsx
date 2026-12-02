@@ -16,6 +16,7 @@ import {
 import { DashboardLayout } from '@/layouts/DashboardLayout';
 import { Badge, LinkButton, Card, Interactive3DCard } from '@/components/ui/Primitives';
 import { PlacardCard } from '@/components/motion/StoryPrimitives';
+import { LocationControl } from '@/components/nearby/LocationControl';
 import { EmergencyControls } from '@/components/emergency/EmergencyControls';
 import { ContributionHeatmap, RouteComparisonRadar } from '@/components/charts/LazyNirbhayaCharts';
 import { PuneSafetyMap } from '@/components/maps/LazyPuneSafetyMap';
@@ -82,6 +83,11 @@ export function DashboardHomePage() {
           <LinkButton to="/dashboard/reports" variant="outline" size="sm">Report Observation</LinkButton>
         </div>
       </div>
+
+      <Card className="flex flex-wrap items-center justify-between gap-3">
+        <LocationControl />
+        <LinkButton to="/dashboard/explore" variant="outline" size="sm">Nearby map &amp; routes</LinkButton>
+      </Card>
 
       {/* 12-Column Responsive Consumer Grid */}
       <div className="grid gap-6 lg:grid-cols-12">

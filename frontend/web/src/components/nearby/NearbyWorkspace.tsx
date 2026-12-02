@@ -36,13 +36,14 @@ export function NearbyWorkspace({ sample = false, mapHeight = 'h-[380px]', id }:
   const current = center ?? PUNE_CENTER;
   const { data, isFetching, isError } = useQuery({
     queryKey: ['local-route-evidence', latitude, longitude],
+    gcTime: 0,
     queryFn: () => nirbhayaApi.getNearbyThreatData(current[0], current[1], searchRadius),
     enabled: Boolean(center && !sample && isBackendConfigured),
     staleTime: 120_000,
     retry: false,
   });
 
-  const mapped = useMemo(() => data ? mappedPlaces(data.amenities) : emptyPoints, [data]);
+  const mapped = useMemo(() => data && !sample ? mappedPlaces(data.amenities) : emptyPoints, [data, sample]);
   const displayed = useMemo(() => {
     const points = [...mapped, ...samplePlaces.filter((point) =>
       !mapped.some((other) => other.category === point.category && (other.name === point.name || distanceInMeters([other.lat, other.lng], point) < 150)))];
@@ -92,7 +93,13 @@ export function NearbyWorkspace({ sample = false, mapHeight = 'h-[380px]', id }:
               Pune Metro route map <ExternalLink size={13} aria-hidden="true" />
             </a>
           </div>
-          {displayed.length === 0 && <StatusNotice tone="neutral">No matching places in the available directory for this area.</StatusNotice>}
+          {displayed.length === 0 && <StatusNotice tone="neutral">
+            No matching places in the available directory for this area.
+            {!sample && <a className="ml-2 font-semibold underline" href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(
+              category === 'metro' ? 'metro and railway stations near me'
+                : category === 'bus' ? 'bus stops near me' : 'emergency services near me'
+            )}`} target="_blank" rel="noopener noreferrer">Search nearby in Google Maps</a>}
+          </StatusNotice>}
           <ul className="space-y-2">
             {displayed.slice(0, 6).map(({ place, meters }) => (
               <li key={place.id} className="rounded-xl border border-[var(--border-strong)] bg-[var(--surface-soft)] p-3">

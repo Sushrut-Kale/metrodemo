@@ -80,7 +80,8 @@ export function App() {
                 <Route path="/" element={<LandingPage />} />
                 <Route path="/about" element={<AboutPage />} />
                 <Route path="/features" element={<FeaturesPage />} />
-                <Route path="/community" element={<CommunityShowcasePage />} />
+                <Route path="/community" element={<CommunityPage />} />
+                <Route path="/community/about" element={<CommunityShowcasePage />} />
                 <Route path="/institutions" element={<InstitutionsPage />} />
                 <Route path="/resources" element={<ResourcesPage />} />
                 <Route path="/login" element={<LoginPage />} />

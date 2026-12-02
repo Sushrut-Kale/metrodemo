@@ -17,8 +17,8 @@ import {
   TrustedCircleIllustration,
 } from '@/components/brand/NirbhayaBrand';
 import { BlurReveal, PlacardCard } from '@/components/motion/StoryPrimitives';
-import { CaseLifecycleFunnel, CivicActivityAreaChart, RouteComparisonRadar } from '@/components/charts/LazyNirbhayaCharts';
-import { PuneSafetyMap } from '@/components/maps/LazyPuneSafetyMap';
+import { CaseLifecycleFunnel, CivicActivityAreaChart } from '@/components/charts/LazyNirbhayaCharts';
+import { NearbyWorkspace } from '@/components/nearby/NearbyWorkspace';
 import { DeferredViewport, WidgetLoadingFallback } from '@/components/ui/AsyncBoundaries';
 import { Badge, Button, LinkButton, Card, Interactive3DCard } from '@/components/ui/Primitives';
 import { UI_COPY } from '@/lib/i18n';
@@ -154,7 +154,7 @@ export function LandingPage() {
   const continuityStates = [
     { label: '01 · Heartbeat streaming', detail: '74% battery · Foreground GPS updated 12s ago', tone: 'sage' as const },
     { label: '02 · Expected metro offline', detail: '15 min underground window logged — no false panic', tone: 'lavender' as const },
-    { label: '03 · Missed check-in escalation', detail: 'Server sends discreet Yellow Ping to Hostel Friends', tone: 'amber' as const },
+    { label: '03 · Missed check-in escalation', detail: 'Simulation records a Yellow Ping for the opted-in trusted friend', tone: 'amber' as const },
   ];
 
   const shareOrigin = typeof window !== 'undefined' ? window.location.origin : '/';
@@ -236,18 +236,9 @@ export function LandingPage() {
             <LinkButton to="/dashboard/explore" variant="plum" size="md">Open Full Explorer</LinkButton>
           </div>
 
-          <div className="grid gap-6 lg:grid-cols-12">
-            <div className="lg:col-span-7">
-              <DeferredViewport placeholder={<WidgetLoadingFallback label="Interactive map loads as you scroll…" heightClass="h-[380px]" />}>
-                <PuneSafetyMap heightClass="h-[380px]" />
-              </DeferredViewport>
-            </div>
-            <div className="lg:col-span-5 space-y-6">
-              <DeferredViewport placeholder={<WidgetLoadingFallback label="Route radar loads as you scroll…" />}>
-                <RouteComparisonRadar />
-              </DeferredViewport>
-            </div>
-          </div>
+          <DeferredViewport placeholder={<WidgetLoadingFallback label="Nearby workspace loads as you scroll…" heightClass="h-[380px]" />}>
+            <NearbyWorkspace id="nearby" />
+          </DeferredViewport>
         </div>
       </section>
 
@@ -273,20 +264,18 @@ export function LandingPage() {
                   </Button>
                 ))}
               </div>
-              <div className="grid gap-2 text-xs sm:grid-cols-3">
-                <div className="rounded-xl bg-[var(--surface)] p-2.5 border border-[var(--border)]">
-                  <span className="text-[var(--text-muted)]">Friends</span>
-                  <p className="mt-0.5 font-semibold">{sim.friendAccess}</p>
-                </div>
-                <div className="rounded-xl bg-[var(--surface)] p-2.5 border border-[var(--border)]">
-                  <span className="text-[var(--text-muted)]">Commute Pod</span>
-                  <p className="mt-0.5 font-semibold">{sim.podAccess}</p>
-                </div>
-                <div className="rounded-xl bg-[var(--surface)] p-2.5 border border-[var(--border)]">
-                  <span className="text-[var(--text-muted)]">Family Primary</span>
-                  <p className="mt-0.5 font-semibold">{sim.parentAccess}</p>
-                </div>
-              </div>
+              <dl className="grid gap-2 text-xs sm:grid-cols-3">
+                {([
+                  ['Hostel Friends', sim.friendAccess, circlePreset === 'private_outing' ? 'amber' : 'sage'],
+                  ['Commute pod', sim.podAccess, circlePreset === 'private_outing' ? 'neutral' : 'lavender'],
+                  ['Primary family contact', sim.parentAccess, circlePreset === 'red_sos' ? 'emergency' : 'amber'],
+                ] as const).map(([recipient, access, tone]) => (
+                  <div key={recipient} className="rounded-xl border border-[var(--border-strong)] bg-[var(--surface)] p-2.5">
+                    <dt className="mb-2 font-semibold">{recipient}</dt>
+                    <dd><Badge tone={tone}>{access}</Badge></dd>
+                  </div>
+                ))}
+              </dl>
             </Card>
           </div>
 
@@ -296,7 +285,7 @@ export function LandingPage() {
               Two clear actions: discreet Yellow Ping and urgent Red SOS.
             </h2>
             <p className="text-sm leading-relaxed text-[var(--text-secondary)]">
-              Emergency escalation uses deterministic server rules and explicit consent—never Gemini AI. Direct <strong>112</strong> and <strong>181</strong> dialing remains accessible even when offline.
+              Use the safety controls to open a check-in SMS draft or call a trusted contact. Use <strong>112</strong> for urgent emergency response and <strong>181</strong> for the women’s helpline.
             </p>
             <div className="grid gap-3 sm:grid-cols-2">
               <Interactive3DCard className="p-4 border-[var(--amber)]/35" intensity={8}>
