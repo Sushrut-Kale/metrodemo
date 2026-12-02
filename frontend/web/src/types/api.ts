@@ -314,6 +314,23 @@ export interface DirectMessage {
   createdAt: unknown;
 }
 
+export type PrototypeReportCategory = 'broken_streetlight' | 'broken_footpath' | 'access_barrier' | 'transit' | 'other' | 'unknown';
+export type PrototypeSegment = 'station_approach' | 'market_lane' | 'riverside_link';
+
+export interface PrototypeDraft {
+  category: PrototypeReportCategory;
+  summary: string;
+  observation: string | null;
+  unknowns: string[];
+}
+
+export interface PrototypeSubmission extends PrototypeDraft {
+  requestId: string;
+  segment: PrototypeSegment;
+  locale: SupportedLocale;
+  retentionHours: 1 | 2;
+}
+
 export interface PrototypeWorkspaceState {
   actor: 'resident' | 'neighbour' | 'officer' | 'reviewer' | 'outsider' | 'friend' | 'parent';
   actors: Record<string, string>;
@@ -322,15 +339,16 @@ export interface PrototypeWorkspaceState {
   expiresAt: number;
   reports: Array<{
     id: string;
-    category: string;
-    segment: string;
-    locale: string;
+    category: PrototypeReportCategory;
+    segment: PrototypeSegment;
+    locale: SupportedLocale;
     summary: string;
     observation: string | null;
     unknowns: string[];
     status: string;
     expiresAt: number;
-    timeline: Array<{ status: string; at: number; note?: string }>;
+    timeline: Array<{ status: string; at: number }>;
+    caseTimeline?: Array<{ status: string; at: number; note?: string }>;
     actions: Array<{ action: string; noteRequired: boolean }>;
     canDelete: boolean;
   }>;
@@ -345,13 +363,6 @@ export interface PrototypeWorkspaceState {
     shareRedWithParent?: boolean;
     alerts: Array<{ level: 'yellow' | 'red'; reason?: string; recipient: 'friend' | 'parent'; at: number; acknowledged: boolean }>;
   } | null;
-  routes: Array<{
-    id: string;
-    name: string;
-    summary: string;
-    coverage: string;
-    freshness: string;
-  }>;
   analytics: {
     observed: number;
     independentlyResolved: number;

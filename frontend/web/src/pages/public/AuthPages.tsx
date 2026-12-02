@@ -58,13 +58,15 @@ function useGoogleSignIn() {
   return { googleBusy, googleError, handleGoogle };
 }
 
-function PasswordReset({ initialEmail, disabled }: { initialEmail: string; disabled: boolean }) {
+function PasswordReset({ getEmail, disabled }: { getEmail: () => string; disabled: boolean }) {
   const { resetPassword } = useAuth();
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState('');
   const [sent, setSent] = useState(false);
+  const [initialEmail, setInitialEmail] = useState('');
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    event.stopPropagation();
     setBusy(true);
     setMessage('');
     const email = String(new FormData(event.currentTarget).get('email') ?? '').trim();
@@ -79,7 +81,9 @@ function PasswordReset({ initialEmail, disabled }: { initialEmail: string; disab
     }
   }
   return (
-    <Dialog.Root onOpenChange={() => { setMessage(''); setSent(false); }}>
+    <Dialog.Root onOpenChange={(open) => {
+      if (open) { setInitialEmail(getEmail()); setMessage(''); setSent(false); }
+    }}>
       <Dialog.Trigger asChild>
         <button type="button" disabled={disabled} className="text-sm font-semibold text-[var(--primary)] underline underline-offset-4 disabled:opacity-50">Forgot password?</button>
       </Dialog.Trigger>
@@ -151,7 +155,7 @@ export function LoginPage() {
         <FloatingInput id="login-password" label="Password" type="password" autoComplete="current-password" error={errors.password?.message} {...register('password')} />
         <div className="flex flex-wrap justify-between gap-3">
           <label className="flex items-center gap-2 text-sm"><input type="checkbox" {...register('remember')} /> Keep me signed in</label>
-          <PasswordReset initialEmail={getValues('email')} disabled={busy || !isFirebaseConfigured} />
+          <PasswordReset getEmail={() => getValues('email')} disabled={busy || !isFirebaseConfigured} />
         </div>
         <Button type="submit" size="lg" className="w-full" disabled={busy || !isFirebaseConfigured}>{isSubmitting ? 'Signing in…' : 'Sign in'}</Button>
       </form>

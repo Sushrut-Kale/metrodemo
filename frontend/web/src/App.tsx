@@ -50,7 +50,7 @@ const InstitutionAnalyticsPage = lazyPage(() => import('@/pages/institution/Inst
 const InstitutionMapPage = lazyPage(() => import('@/pages/institution/InstitutionPages'), 'InstitutionMapPage');
 const InstitutionImpactPage = lazyPage(() => import('@/pages/institution/InstitutionPages'), 'InstitutionImpactPage');
 
-const DemoSandboxPage = lazyPage(() => import('@/pages/extra/ExtraPages'), 'DemoSandboxPage');
+const DemoSandboxPage = lazyPage(() => import('@/pages/extra/sandbox/DemoSandboxPage'), 'DemoSandboxPage');
 const EvaluationPortalPage = lazyPage(() => import('@/pages/extra/ExtraPages'), 'EvaluationPortalPage');
 const RoadmapPage = lazyPage(() => import('@/pages/extra/ExtraPages'), 'RoadmapPage');
 
