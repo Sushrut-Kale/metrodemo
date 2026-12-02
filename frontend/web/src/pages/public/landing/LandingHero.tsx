@@ -1,5 +1,5 @@
-import { useEffect, useRef } from 'react';
-import { ArrowDown, ArrowUpRight, MapPin } from 'lucide-react';
+import { useEffect, useRef, useState, type CSSProperties } from 'react';
+import { ArrowDown, ArrowUpRight, MapPin, Pause, Play } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { Hero3DMobilityScene } from '@/components/motion/LazyHero3DMobilityScene';
 import { SplitHeadline } from '@/components/motion/StoryPrimitives';
@@ -14,9 +14,32 @@ const previews = [
   { id: 'network', title: 'Interactive mobility network' },
 ] as const;
 
+const bandCount = 25;
+const animationSeconds = 45;
+const bandColorOrders = [
+  ['purple', 'blue', 'green'],
+  ['purple', 'green', 'blue'],
+  ['green', 'purple', 'blue'],
+  ['green', 'blue', 'purple'],
+  ['blue', 'green', 'purple'],
+  ['blue', 'purple', 'green'],
+];
+const auroraBands = Array.from({ length: bandCount }, (_, index) => {
+  const band = index + 1;
+  const [first, middle, last] = bandColorOrders[index % bandColorOrders.length];
+  return {
+    '--band-position': `${(index / (bandCount - 1)) * 100}%`,
+    animationDuration: `${animationSeconds - (band * animationSeconds) / (2 * bandCount)}s`,
+    animationDelay: `${(-band * animationSeconds) / bandCount}s`,
+    backgroundImage: `linear-gradient(90deg, transparent, var(--aurora-${first}) 27%, var(--aurora-${middle}) 50%, var(--aurora-${last}) 73%, transparent)`,
+  } as CSSProperties;
+});
+
 export function LandingHero({ locale }: { locale: SupportedLocale }) {
   const section = useRef<HTMLElement>(null);
+  const [backgroundPaused, setBackgroundPaused] = useState(false);
   const copy = UI_COPY[locale];
+  const backgroundAction = backgroundPaused ? 'Play background animation' : 'Pause background animation';
 
   useEffect(() => {
     let cancelled = false;
@@ -49,6 +72,11 @@ export function LandingHero({ locale }: { locale: SupportedLocale }) {
 
   return (
     <section ref={section} className="landing-hero" aria-labelledby="landing-heading">
+      <div className="landing-aurora" data-paused={backgroundPaused} aria-hidden="true">
+        {auroraBands.map((style, index) => (
+          <span key={index} className="landing-aurora-band" style={style} />
+        ))}
+      </div>
       <div className="landing-hero-inner">
         <div className="landing-hero-copy">
           <p className="landing-eyebrow"><span /> {copy.brandTagline}</p>
@@ -61,7 +89,21 @@ export function LandingHero({ locale }: { locale: SupportedLocale }) {
             <ShimmerLink to="/demo">Try Civic Sandbox <ArrowUpRight size={19} aria-hidden="true" /></ShimmerLink>
             <Link to="/register" className="landing-secondary-link">{copy.joinCta}</Link>
           </div>
-          <a href="#how-it-works" className="landing-scroll-link"><ArrowDown size={15} aria-hidden="true" /> How it works</a>
+          <div className="landing-hero-controls">
+            <a href="#how-it-works" className="landing-scroll-link"><ArrowDown size={15} aria-hidden="true" /> How it works</a>
+            <button
+              type="button"
+              className="landing-aurora-control"
+              aria-label={backgroundAction}
+              title={backgroundAction}
+              onClick={() => setBackgroundPaused((paused) => !paused)}
+            >
+              {backgroundPaused ? <Play size={15} aria-hidden="true" /> : <Pause size={15} aria-hidden="true" />}
+            </button>
+            <a className="landing-aurora-credit" href="https://codepen.io/sylvaingarnot" target="_blank" rel="noopener noreferrer">
+              Background by @SylvainGarnot
+            </a>
+          </div>
         </div>
 
         <Carousel label="Pune preview" slides={previews} renderSlide={(preview) => (
