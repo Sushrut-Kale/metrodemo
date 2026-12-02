@@ -29,7 +29,8 @@ import { NirbhayaEmblem } from '@/components/brand/NirbhayaBrand';
 import { EmergencyControls } from '@/components/emergency/EmergencyControls';
 import { Badge, Button, Card, StatusNotice } from '@/components/ui/Primitives';
 import { DEMO_USERS, isFirebaseEmulatorMode } from '@/lib/firebase';
-import { ThemeSwitch } from '@/components/ui/InteractionControls';
+import { WorkspaceProfile } from '@/components/workspace/WorkspaceProfile';
+import { ThemeSwitch, Tooltip } from '@/components/ui/InteractionControls';
 import { LOCALE_LABELS } from '@/lib/i18n';
 import { isBackendConfigured } from '@/services/api';
 import { useAuth } from '@/stores/authStore';
@@ -153,7 +154,7 @@ export function DashboardLayout({ children }: { children: React.ReactNode }) {
                       key={item.to}
                       to={item.to}
                       end={item.end}
-                      title={collapsed ? item.label : undefined}
+                      aria-label={collapsed ? item.label : undefined} title={collapsed ? item.label : undefined}
                       className={({ isActive }) =>
                         `flex items-center gap-3 rounded-2xl px-3 py-2 text-sm font-medium transition ${
                           isActive
@@ -174,6 +175,7 @@ export function DashboardLayout({ children }: { children: React.ReactNode }) {
           <div className="border-t border-[var(--border)] pt-3 space-y-1">
             <Link
               to="/institution/dashboard"
+              aria-label={collapsed ? "Institutional Portal" : undefined}
               className="flex items-center gap-3 rounded-2xl px-3 py-2 text-sm font-medium text-[var(--text-secondary)] hover:bg-[var(--surface-soft)]"
             >
               <Building2 className="h-4 w-4 shrink-0" />
@@ -181,6 +183,7 @@ export function DashboardLayout({ children }: { children: React.ReactNode }) {
             </Link>
             <Link
               to="/demo"
+              aria-label={collapsed ? "Isolated Sandbox" : undefined}
               className="flex items-center gap-3 rounded-2xl px-3 py-2 text-sm font-medium text-[var(--text-secondary)] hover:bg-[var(--surface-soft)]"
             >
               <FlaskConical className="h-4 w-4 shrink-0" />
@@ -215,7 +218,8 @@ export function DashboardLayout({ children }: { children: React.ReactNode }) {
             <button
               type="button"
               onClick={() => setMobileNavOpen((v) => !v)}
-              aria-label="Open navigation menu"
+              aria-label={mobileNavOpen ? "Close navigation menu" : "Open navigation menu"}
+              aria-expanded={mobileNavOpen}
               className="rounded-full border border-[var(--border-strong)] p-2 md:hidden"
             >
               <Menu className="h-4 w-4" />
@@ -226,11 +230,7 @@ export function DashboardLayout({ children }: { children: React.ReactNode }) {
             </Link>
             <div className="hidden sm:flex items-center gap-2">
               <Badge tone="sage">Pune Commuter Space</Badge>
-              {profile && (
-                <span className="text-xs font-semibold text-[var(--text-secondary)]">
-                  {profile.fullName} · {profile.karmaPoints} karma
-                </span>
-              )}
+              {profile && <WorkspaceProfile profile={profile} onSignOut={logout} />}
             </div>
           </div>
 
@@ -248,14 +248,7 @@ export function DashboardLayout({ children }: { children: React.ReactNode }) {
                 </option>
               ))}
             </select>
-            <button
-              type="button"
-              onClick={toggleDarkMode}
-              aria-label="Toggle theme"
-              className="rounded-full border border-[var(--border-strong)] p-2 hover:bg-[var(--surface-elevated)] cursor-pointer"
-            >
-              {darkMode ? <Sun className="h-4 w-4" /> : <Moon className="h-4 w-4" />}
-            </button>
+            <ThemeSwitch darkMode={darkMode} onToggle={toggleDarkMode} />
           </div>
         </header>
 
@@ -351,62 +344,31 @@ export function DashboardLayout({ children }: { children: React.ReactNode }) {
         aria-label="Mobile bottom navigation"
         className="fixed bottom-0 inset-x-0 z-40 flex items-center justify-around border-t border-[var(--border)] bg-[var(--surface)]/95 px-2 py-2 backdrop-blur-md md:hidden"
       >
-        <NavLink
-          to="/dashboard"
-          end
-          className={({ isActive }) =>
-            `flex flex-col items-center gap-0.5 text-[11px] font-semibold ${
-              isActive ? 'text-[var(--primary)]' : 'text-[var(--text-muted)]'
-            }`
-          }
-        >
-          <Home className="h-5 w-5" />
-          <span>Home</span>
-        </NavLink>
-        <NavLink
-          to="/dashboard/explore"
-          className={({ isActive }) =>
-            `flex flex-col items-center gap-0.5 text-[11px] font-semibold ${
-              isActive ? 'text-[var(--primary)]' : 'text-[var(--text-muted)]'
-            }`
-          }
-        >
-          <MapPin className="h-5 w-5" />
-          <span>Map</span>
-        </NavLink>
-        <NavLink
-          to="/dashboard/community"
-          className={({ isActive }) =>
-            `flex flex-col items-center gap-0.5 text-[11px] font-semibold ${
-              isActive ? 'text-[var(--primary)]' : 'text-[var(--text-muted)]'
-            }`
-          }
-        >
-          <Users className="h-5 w-5" />
-          <span>Feed</span>
-        </NavLink>
-        <NavLink
-          to="/dashboard/emergency"
-          className={({ isActive }) =>
-            `flex flex-col items-center gap-0.5 text-[11px] font-semibold ${
-              isActive ? 'text-[var(--emergency)]' : 'text-[var(--text-muted)]'
-            }`
-          }
-        >
-          <AlertTriangle className="h-5 w-5" />
-          <span>SOS</span>
-        </NavLink>
-        <NavLink
-          to="/dashboard/reports"
-          className={({ isActive }) =>
-            `flex flex-col items-center gap-0.5 text-[11px] font-semibold ${
-              isActive ? 'text-[var(--primary)]' : 'text-[var(--text-muted)]'
-            }`
-          }
-        >
-          <FileText className="h-5 w-5" />
-          <span>Reports</span>
-        </NavLink>
+        {[
+          { to: '/dashboard', label: 'Home', hint: 'Workspace overview', icon: Home },
+          { to: '/dashboard/explore', label: 'Map', hint: 'Explore route conditions', icon: MapPin },
+          { to: '/dashboard/community', label: 'Feed', hint: 'Community feed', icon: Users },
+          { to: '/dashboard/emergency', label: 'SOS', hint: 'Emergency controls', icon: AlertTriangle },
+          { to: '/dashboard/reports', label: 'Reports', hint: 'Civic observations', icon: FileText },
+        ].map(({ to, label, hint, icon: Icon }) => (
+          <Tooltip key={to} label={hint}>
+            {(id) => (
+              <NavLink
+                to={to}
+                end={to === '/dashboard'}
+                aria-describedby={id}
+                className={({ isActive }) =>
+                  `flex min-h-11 min-w-11 flex-col items-center justify-center gap-0.5 text-[11px] font-semibold ${
+                    isActive ? 'text-[var(--primary)]' : 'text-[var(--text-muted)]'
+                  }`
+                }
+              >
+                <Icon className="h-5 w-5" aria-hidden="true" />
+                <span>{label}</span>
+              </NavLink>
+            )}
+          </Tooltip>
+        ))}
       </nav>
     </div>
   );
