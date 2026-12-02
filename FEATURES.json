@@ -12,14 +12,16 @@
       "source": [
         "src/prototype/workspace.ts",
         "src/prototype/routes.ts",
-        "frontend/dashboard/workspace.mjs"
+        "frontend/dashboard/workspace.mjs",
+        "frontend/web/src/pages/extra/sandbox/SandboxReportForm.tsx"
       ],
       "tests": [
         "tests/prototype.test.ts",
-        "browser-tests/prototype.spec.ts"
+        "browser-tests/prototype.spec.ts",
+        "scripts/verify-web-browser.mjs"
       ],
       "endpoint": "POST /api/prototype/reports",
-      "frontend": "/prototype",
+      "frontend": "/prototype, /demo",
       "verification": "automated",
       "providers": [],
       "dataStore": "Optional dedicated Firestore or in-memory sandbox",
@@ -40,14 +42,16 @@
       "source": [
         "src/prototype/workspace.ts",
         "src/prototype/routes.ts",
-        "frontend/dashboard/reports.mjs"
+        "frontend/dashboard/reports.mjs",
+        "frontend/web/src/pages/extra/sandbox/SandboxReports.tsx"
       ],
       "tests": [
         "tests/prototype.test.ts",
-        "browser-tests/prototype.spec.ts"
+        "browser-tests/prototype.spec.ts",
+        "scripts/verify-web-browser.mjs"
       ],
       "endpoint": "POST /api/prototype/reports/{id}/action",
-      "frontend": "/prototype",
+      "frontend": "/prototype, /demo",
       "verification": "automated",
       "providers": [],
       "dataStore": "Optional dedicated Firestore or in-memory sandbox",
@@ -68,14 +72,16 @@
       "source": [
         "src/prototype/workspace.ts",
         "src/prototype/routes.ts",
-        "frontend/dashboard/reports.mjs"
+        "frontend/dashboard/reports.mjs",
+        "frontend/web/src/pages/extra/sandbox/SandboxReports.tsx"
       ],
       "tests": [
         "tests/prototype.test.ts",
-        "browser-tests/prototype.spec.ts"
+        "browser-tests/prototype.spec.ts",
+        "scripts/verify-web-browser.mjs"
       ],
       "endpoint": "POST /api/prototype/reports/{id}/action",
-      "frontend": "/prototype",
+      "frontend": "/prototype, /demo",
       "verification": "automated",
       "providers": [],
       "dataStore": "Optional dedicated Firestore or in-memory sandbox",
@@ -96,14 +102,16 @@
       "source": [
         "src/prototype/workspace.ts",
         "src/prototype/routes.ts",
-        "frontend/dashboard/reports.mjs"
+        "frontend/dashboard/reports.mjs",
+        "frontend/web/src/pages/extra/sandbox/DemoSandboxPage.tsx"
       ],
       "tests": [
         "tests/prototype.test.ts",
-        "browser-tests/prototype.spec.ts"
+        "browser-tests/prototype.spec.ts",
+        "scripts/verify-web-browser.mjs"
       ],
       "endpoint": "DELETE /api/prototype/reports/{id}",
-      "frontend": "/prototype",
+      "frontend": "/prototype, /demo",
       "verification": "automated",
       "providers": [],
       "dataStore": "Optional dedicated Firestore or in-memory sandbox",
@@ -123,13 +131,15 @@
       "description": "Filter verified route observations by lighting or step-free access. Show missing or stale coverage explicitly.",
       "source": [
         "src/prototype/workspace.ts",
-        "frontend/dashboard/routes.mjs"
+        "frontend/dashboard/routes.mjs",
+        "frontend/web/src/pages/extra/sandbox/SandboxReports.tsx"
       ],
       "tests": [
-        "browser-tests/prototype.spec.ts"
+        "browser-tests/prototype.spec.ts",
+        "scripts/verify-web-browser.mjs"
       ],
       "endpoint": null,
-      "frontend": "/prototype",
+      "frontend": "/prototype, /demo",
       "verification": "automated",
       "providers": [],
       "dataStore": "Optional dedicated Firestore or in-memory sandbox",
@@ -149,13 +159,14 @@
       "description": "Review ward totals for observations, independent closure and time to assignment.",
       "source": [
         "src/prototype/workspace.ts",
-        "frontend/dashboard/workspace.mjs"
+        "frontend/dashboard/workspace.mjs",
+        "frontend/web/src/pages/extra/sandbox/DemoSandboxPage.tsx"
       ],
       "tests": [
         "tests/prototype.test.ts"
       ],
       "endpoint": null,
-      "frontend": "/prototype",
+      "frontend": "/prototype, /demo",
       "verification": "sandbox",
       "providers": [],
       "dataStore": "Optional dedicated Firestore or in-memory sandbox",
@@ -195,13 +206,14 @@
       "source": [
         "src/prototype/gemini.ts",
         "src/prototype/routes.ts",
-        "frontend/dashboard/workspace.mjs"
+        "frontend/dashboard/workspace.mjs",
+        "frontend/web/src/pages/extra/sandbox/SandboxReportForm.tsx"
       ],
       "tests": [
         "tests/prototype.test.ts"
       ],
       "endpoint": "POST /api/prototype/draft",
-      "frontend": "/prototype",
+      "frontend": "/prototype, /demo",
       "verification": "pending",
       "providers": [
         "Gemini Developer API"
@@ -224,14 +236,15 @@
       "source": [
         "src/prototype/gemini.ts",
         "frontend/dashboard/workspace.mjs",
-        "public/prototype/index.html"
+        "public/prototype/index.html",
+        "frontend/web/src/pages/extra/sandbox/SandboxReportForm.tsx"
       ],
       "tests": [
         "tests/prototype.test.ts",
         "browser-tests/prototype.spec.ts"
       ],
       "endpoint": null,
-      "frontend": "/prototype",
+      "frontend": "/prototype, /demo",
       "verification": "automated",
       "providers": [],
       "dataStore": "None required",
@@ -321,14 +334,16 @@
       "source": [
         "src/prototype/workspace.ts",
         "src/prototype/routes.ts",
-        "frontend/dashboard/journey.mjs"
+        "frontend/dashboard/journey.mjs",
+        "frontend/web/src/pages/extra/sandbox/SandboxJourney.tsx"
       ],
       "tests": [
         "tests/prototype.test.ts",
-        "browser-tests/prototype.spec.ts"
+        "browser-tests/prototype.spec.ts",
+        "scripts/verify-web-browser.mjs"
       ],
       "endpoint": "POST /api/prototype/journey/action",
-      "frontend": "/prototype",
+      "frontend": "/prototype, /demo",
       "verification": "sandbox",
       "providers": [],
       "dataStore": "Optional dedicated Firestore or in-memory sandbox",
@@ -349,13 +364,14 @@
       "source": [
         "src/prototype/workspace.ts",
         "src/prototype/routes.ts",
-        "frontend/dashboard/journey.mjs"
+        "frontend/dashboard/journey.mjs",
+        "frontend/web/src/pages/extra/sandbox/SandboxJourney.tsx"
       ],
       "tests": [
         "tests/prototype.test.ts"
       ],
       "endpoint": "POST /api/prototype/journey/action",
-      "frontend": "/prototype",
+      "frontend": "/prototype, /demo",
       "verification": "sandbox",
       "providers": [],
       "dataStore": "Optional dedicated Firestore or in-memory sandbox",
@@ -395,14 +411,16 @@
       "source": [
         "src/prototype/workspace.ts",
         "src/prototype/routes.ts",
-        "frontend/dashboard/workspace.mjs"
+        "frontend/dashboard/workspace.mjs",
+        "frontend/web/src/pages/extra/sandbox/DemoSandboxPage.tsx"
       ],
       "tests": [
         "tests/prototype.test.ts",
-        "browser-tests/prototype.spec.ts"
+        "browser-tests/prototype.spec.ts",
+        "scripts/verify-web-browser.mjs"
       ],
       "endpoint": "POST /api/prototype/private-note",
-      "frontend": "/prototype",
+      "frontend": "/prototype, /demo",
       "verification": "automated",
       "providers": [],
       "dataStore": "Optional dedicated Firestore or in-memory sandbox",
@@ -449,13 +467,16 @@
       "description": "Prior-work API supports Firebase ID token verification and optional App Check.",
       "source": [
         "src/middleware/auth.middleware.ts",
-        "src/config/firebase.ts"
+        "src/config/firebase.ts",
+        "frontend/web/src/pages/public/AuthPages.tsx",
+        "frontend/web/src/stores/authStore.tsx"
       ],
       "tests": [
-        "tests/auth.test.ts"
+        "tests/auth.test.ts",
+        "scripts/verify-web-browser.mjs"
       ],
       "endpoint": null,
-      "frontend": null,
+      "frontend": "/login, /register",
       "verification": "pending",
       "providers": [
         "Firebase Auth"
@@ -466,7 +487,7 @@
         "EVALUATION.json"
       ],
       "security": "Role and workspace scoped",
-      "limitations": "Prototype identities are synthetic. Prior-work API tests use mocked identity verification."
+      "limitations": "Sandbox identities are synthetic. Email and Google flows were exercised locally with Firebase emulators. Live Google configuration and identity verification are pending."
     },
     {
       "id": "COMM-001",
@@ -477,18 +498,21 @@
       "description": "Prior-work API implements basic community actions.",
       "source": [
         "src/modules/community/community.routes.ts",
-        "src/modules/community/community.service.ts"
+        "src/modules/community/community.service.ts",
+        "frontend/web/src/pages/dashboard/CommunityModulesPages.tsx"
       ],
-      "tests": [],
+      "tests": [
+        "scripts/verify-web-browser.mjs"
+      ],
       "endpoint": null,
-      "frontend": null,
+      "frontend": "/dashboard/community, /dashboard/events",
       "verification": "pending",
       "providers": [],
       "dataStore": "None required",
       "mobile": "Depends on client",
       "evidence": [],
       "security": "Public evidence or server-side configuration",
-      "limitations": "Client integration, abuse controls and referral workflows need independent verification."
+      "limitations": "Public community creation, posts, and event scheduling were exercised locally. Abuse controls and referral workflows need independent verification."
     },
     {
       "id": "COMM-002",
@@ -499,18 +523,21 @@
       "description": "Prior-work API supports authorized conversations and message actions.",
       "source": [
         "src/modules/messaging/messaging.routes.ts",
-        "src/modules/messaging/messaging.service.ts"
+        "src/modules/messaging/messaging.service.ts",
+        "frontend/web/src/components/community/VoiceChatDisclosure.tsx"
       ],
-      "tests": [],
+      "tests": [
+        "scripts/verify-web-browser.mjs"
+      ],
       "endpoint": null,
-      "frontend": null,
+      "frontend": "/dashboard/messages",
       "verification": "pending",
       "providers": [],
       "dataStore": "None required",
       "mobile": "Depends on client",
       "evidence": [],
       "security": "Public evidence or server-side configuration",
-      "limitations": "Voice calls and accepted-contact product flow are pending."
+      "limitations": "The voice room is simulated. Live calls and the accepted-contact product flow are pending."
     },
     {
       "id": "WEB-001",
@@ -522,13 +549,16 @@
       "source": [
         "public/prototype/index.html",
         "public/prototype/evaluation.html",
-        "public/prototype/prototype.css"
+        "public/prototype/prototype.css",
+        "frontend/web/src/pages/extra/sandbox/DemoSandboxPage.tsx",
+        "frontend/web/src/pages/public/landing/LandingHero.tsx"
       ],
       "tests": [
-        "browser-tests/prototype.spec.ts"
+        "browser-tests/prototype.spec.ts",
+        "scripts/verify-web-browser.mjs"
       ],
       "endpoint": null,
-      "frontend": "/evaluation",
+      "frontend": "/prototype, /demo, /evaluation",
       "verification": "automated",
       "providers": [],
       "dataStore": "None required",
@@ -576,7 +606,8 @@
       ],
       "tests": [
         "tests/prototype.test.ts",
-        "browser-tests/prototype.spec.ts"
+        "browser-tests/prototype.spec.ts",
+        "scripts/verify-web-browser.mjs"
       ],
       "endpoint": null,
       "frontend": "/evaluation",

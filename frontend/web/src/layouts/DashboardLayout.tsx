@@ -27,7 +27,7 @@ import {
 } from 'lucide-react';
 import { NirbhayaEmblem } from '@/components/brand/NirbhayaBrand';
 import { EmergencyControls } from '@/components/emergency/EmergencyControls';
-import { Badge, Button, Card, StatusNotice } from '@/components/ui/Primitives';
+import { Badge, Button, LinkButton, Card, StatusNotice } from '@/components/ui/Primitives';
 import { DEMO_USERS, isFirebaseEmulatorMode } from '@/lib/firebase';
 import { WorkspaceProfile } from '@/components/workspace/WorkspaceProfile';
 import { ThemeSwitch, Tooltip } from '@/components/ui/InteractionControls';
@@ -119,7 +119,7 @@ export function DashboardLayout({ children }: { children: React.ReactNode }) {
       {/* Desktop Collapsible Sidebar */}
       <aside
         aria-label="Consumer workspace sidebar"
-        className={`hidden md:flex flex-col border-r border-[var(--border)] bg-[var(--surface)] transition-all duration-200 ${
+        className={`hidden md:sticky md:top-0 md:flex md:h-dvh md:shrink-0 flex-col border-r border-[var(--border)] bg-[var(--surface)] transition-all duration-200 ${
           collapsed ? 'w-20' : 'w-68'
         }`}
       >
@@ -220,6 +220,7 @@ export function DashboardLayout({ children }: { children: React.ReactNode }) {
               onClick={() => setMobileNavOpen((v) => !v)}
               aria-label={mobileNavOpen ? "Close navigation menu" : "Open navigation menu"}
               aria-expanded={mobileNavOpen}
+              aria-controls="mobile-workspace-navigation"
               className="rounded-full border border-[var(--border-strong)] p-2 md:hidden"
             >
               <Menu className="h-4 w-4" />
@@ -253,7 +254,8 @@ export function DashboardLayout({ children }: { children: React.ReactNode }) {
         </header>
 
         {mobileNavOpen && (
-          <div className="border-b border-[var(--border)] bg-[var(--surface)] p-4 md:hidden">
+          <nav id="mobile-workspace-navigation" aria-label="Workspace navigation" className="border-b border-[var(--border)] bg-[var(--surface)] p-4 md:hidden">
+            {profile && <WorkspaceProfile profile={profile} onSignOut={logout} />}
             <div className="grid grid-cols-2 gap-2">
               {NAV_GROUPS.flatMap((g) => g.items).map((item) => (
                 <NavLink
@@ -281,7 +283,7 @@ export function DashboardLayout({ children }: { children: React.ReactNode }) {
                 Sandbox (/demo)
               </Link>
             </div>
-          </div>
+          </nav>
         )}
 
         <main id="dashboard-main" className="flex-1 p-4 md:p-6 lg:p-8 max-w-7xl w-full mx-auto space-y-6">
@@ -320,16 +322,8 @@ export function DashboardLayout({ children }: { children: React.ReactNode }) {
                       {demoBusy ? 'Signing in…' : 'Sign in as Demo Commuter'}
                     </Button>
                   )}
-                  <Link to="/login">
-                    <Button variant="outline" size="sm">
-                      Go to Login
-                    </Button>
-                  </Link>
-                  <Link to="/demo">
-                    <Button variant="plum" size="sm">
-                      Open Isolated Sandbox
-                    </Button>
-                  </Link>
+                  <LinkButton to="/login" variant="outline" size="sm">Go to Login</LinkButton>
+                  <LinkButton to="/demo" variant="plum" size="sm">Open Isolated Sandbox</LinkButton>
                 </div>
               </div>
             </Card>

@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 import { Link, NavLink } from 'react-router-dom';
 import { Menu, Phone, X } from 'lucide-react';
 import { NirbhayaWordmark } from '@/components/brand/NirbhayaBrand';
-import { Button } from '@/components/ui/Primitives';
+import { LinkButton } from '@/components/ui/Primitives';
 import { ThemeSwitch } from '@/components/ui/InteractionControls';
 import { LOCALE_LABELS } from '@/lib/i18n';
 import { useAuth } from '@/stores/authStore';
@@ -68,23 +68,11 @@ export function PublicLayout({ children }: { children: React.ReactNode }) {
             <ThemeSwitch darkMode={darkMode} onToggle={toggleDarkMode} />
 
             {firebaseUser ? (
-              <Link to="/dashboard">
-                <Button variant="plum" size="sm">
-                  Open dashboard
-                </Button>
-              </Link>
+              <LinkButton to="/dashboard" variant="plum" size="sm">Open dashboard</LinkButton>
             ) : (
               <>
-                <Link to="/login">
-                  <Button variant="outline" size="sm">
-                    Sign in
-                  </Button>
-                </Link>
-                <Link to="/register">
-                  <Button variant="primary" size="sm">
-                    Join us
-                  </Button>
-                </Link>
+                <LinkButton to="/login" variant="outline" size="sm">Sign in</LinkButton>
+                <LinkButton to="/register" variant="primary" size="sm">Join us</LinkButton>
               </>
             )}
           </div>
@@ -105,7 +93,7 @@ export function PublicLayout({ children }: { children: React.ReactNode }) {
 
         {mobileMenu && (
           <div className="border-t border-[var(--border)] bg-[var(--surface)] px-4 py-4 lg:hidden">
-            <nav className="flex flex-col gap-3 text-sm font-medium">
+            <nav aria-label="Mobile navigation" className="flex flex-col gap-3 text-sm font-medium">
               {PUBLIC_LINKS.map((item) => (
                 <Link
                   key={item.to}
@@ -117,21 +105,20 @@ export function PublicLayout({ children }: { children: React.ReactNode }) {
                 </Link>
               ))}
               <div className="flex flex-wrap gap-2 pt-2 border-t border-[var(--border)]">
-                <Link to="/login" onClick={() => setMobileMenu(false)}>
-                  <Button variant="outline" size="sm">
-                    Sign in
-                  </Button>
-                </Link>
-                <Link to="/register" onClick={() => setMobileMenu(false)}>
-                  <Button variant="primary" size="sm">
-                    Join us
-                  </Button>
-                </Link>
-                <Link to="/dashboard" onClick={() => setMobileMenu(false)}>
-                  <Button variant="plum" size="sm">
-                    Dashboard
-                  </Button>
-                </Link>
+                {firebaseUser ? (
+                  <LinkButton to="/dashboard" onClick={() => setMobileMenu(false)} variant="plum" size="sm">Open dashboard</LinkButton>
+                ) : (
+                  <>
+                    <LinkButton to="/login" onClick={() => setMobileMenu(false)} variant="outline" size="sm">Sign in</LinkButton>
+                    <LinkButton to="/register" onClick={() => setMobileMenu(false)} variant="primary" size="sm">Join us</LinkButton>
+                  </>
+                )}
+                <select aria-label="Language" value={locale} onChange={(event) => setLocale(event.target.value as SupportedLocale)}
+                  className="rounded-full border border-[var(--border-strong)] bg-[var(--surface)] px-3 text-xs font-semibold text-[var(--text)]">
+                  {(Object.keys(LOCALE_LABELS) as SupportedLocale[]).map((code) => (
+                    <option key={code} value={code}>{LOCALE_LABELS[code]}</option>
+                  ))}
+                </select>
               </div>
             </nav>
           </div>

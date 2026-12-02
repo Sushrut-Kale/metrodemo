@@ -2,7 +2,7 @@ import React from 'react';
 import { Link, NavLink } from 'react-router-dom';
 import { BarChart3, Building2, ClipboardList, MapPin, ShieldCheck, TrendingUp } from 'lucide-react';
 import { NirbhayaWordmark } from '@/components/brand/NirbhayaBrand';
-import { Badge, Button, Card, StatusNotice } from '@/components/ui/Primitives';
+import { Badge, Button, LinkButton, Card, StatusNotice } from '@/components/ui/Primitives';
 import { isFirebaseEmulatorMode } from '@/lib/firebase';
 import { isBackendConfigured } from '@/services/api';
 import { useAuth } from '@/stores/authStore';
@@ -59,11 +59,7 @@ export function InstitutionLayout({ children }: { children: React.ReactNode }) {
             >
               {darkMode ? 'Light' : 'Dark'}
             </button>
-            <Link to="/dashboard">
-              <Button variant="outline" size="sm">
-                Consumer App
-              </Button>
-            </Link>
+            <LinkButton to="/dashboard" variant="outline" size="sm">Consumer App</LinkButton>
           </div>
         </div>
       </header>

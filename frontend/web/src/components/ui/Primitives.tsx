@@ -3,6 +3,7 @@ import * as DialogPrimitive from '@radix-ui/react-dialog';
 import * as SwitchPrimitive from '@radix-ui/react-switch';
 import { cva, type VariantProps } from 'class-variance-authority';
 import { X } from 'lucide-react';
+import { Link, type LinkProps } from 'react-router-dom';
 import { cn } from '@/lib/utils';
 
 const buttonVariants = cva(
@@ -39,6 +40,10 @@ export interface ButtonProps
 
 export function Button({ className, variant, size, type = 'button', ...props }: ButtonProps) {
   return <button type={type} className={cn(buttonVariants({ variant, size }), className)} {...props} />;
+}
+
+export function LinkButton({ className, variant, size, ...props }: LinkProps & VariantProps<typeof buttonVariants>) {
+  return <Link {...props} className={cn(buttonVariants({ variant, size }), className)} />;
 }
 
 export function Card({

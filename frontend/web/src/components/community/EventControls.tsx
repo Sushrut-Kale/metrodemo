@@ -1,4 +1,6 @@
 import { MapPin } from 'lucide-react';
+import { extractCoords } from '@/lib/utils';
+import type { CommunityEvent } from '@/types/api';
 import { FloatingInput } from '@/components/ui/InteractionControls';
 
 export function ScheduleDate({ startsAt, endsAt, onStartChange, onEndChange }: {
@@ -16,8 +18,11 @@ export function ScheduleDate({ startsAt, endsAt, onStartChange, onEndChange }: {
   );
 }
 
-export function ViewOnMap({ locationName }: { locationName: string }) {
-  const href = `https://www.openstreetmap.org/search?query=${encodeURIComponent(locationName)}`;
+export function ViewOnMap({ locationName, coordinates }: Pick<CommunityEvent, 'locationName' | 'coordinates'>) {
+  const point = extractCoords(coordinates);
+  const href = point && Number.isFinite(point.lat) && Number.isFinite(point.lng)
+    ? `https://www.openstreetmap.org/?mlat=${point.lat}&mlon=${point.lng}#map=17/${point.lat}/${point.lng}`
+    : `https://www.openstreetmap.org/search?query=${encodeURIComponent(locationName)}`;
   return (
     <a className="inline-flex min-h-10 items-center gap-1.5 text-sm font-semibold text-[var(--primary)] underline underline-offset-4"
       href={href} target="_blank" rel="noopener noreferrer" aria-label={`View ${locationName} on OpenStreetMap (opens in a new tab)`}>

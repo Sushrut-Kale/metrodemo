@@ -20,7 +20,14 @@ npm run build
 npm run start:prototype
 ```
 
-Open <http://localhost:8080/dashboard> and <http://localhost:8080/evaluation>. Select New report, load the sample and submit it in manual mode. The full prior-work application starts with `npm start`. It has separate Firebase configuration and a legacy frontend.
+Open <http://localhost:8080/dashboard> and <http://localhost:8080/evaluation>. Select New report, load the sample and submit it in manual mode. To run the React site, legacy API, and local Firebase emulators together, use Java 21+ and run:
+
+```sh
+npm --prefix frontend/web ci
+npm run dev
+```
+
+Open <http://localhost:5173/>. The React site includes the synthetic workspace at `/demo`. Use the **Demo Commuter** and **Demo Civic Officer** buttons on `/login` for the separate Firebase-backed product. The legacy API and PWA can also start with `npm start`.
 
 | Configuration | Purpose |
 | --- | --- |
@@ -58,7 +65,7 @@ This repository supports three distinct deployment targets without modifying bac
 
 ## Engineering
 
-The React 19 + Vite SPA (`frontend/web`) and legacy static assets (`public/`) talk to the TypeScript/Express API (`src/app.ts`, `src/index.ts`). The public prototype container (`src/prototype/server.js`) serves the isolated sandbox and evidence routes. Installed-device PWA and native mobile behavior are tracked as limitations. [Architecture](docs/ARCHITECTURE.md) · [Security](SECURITY.md) · [Vercel](docs/VERCEL_DEPLOYMENT_GUIDE.md) · [Cloud Run](docs/DEPLOYMENT.md)
+The project-local [design and animation skills](.agents/README.md) support the React site. The React 19 + Vite SPA (`frontend/web`) and legacy static assets (`public/`) talk to the TypeScript/Express API (`src/app.ts`, `src/index.ts`). The public prototype container (`src/prototype/server.js`) serves the isolated sandbox and evidence routes. Installed-device PWA and native mobile behavior are tracked as limitations. [Architecture](docs/ARCHITECTURE.md) · [Security](SECURITY.md) · [Vercel](docs/VERCEL_DEPLOYMENT_GUIDE.md) · [Cloud Run](docs/DEPLOYMENT.md)
 
 | Document | Contents |
 | --- | --- |

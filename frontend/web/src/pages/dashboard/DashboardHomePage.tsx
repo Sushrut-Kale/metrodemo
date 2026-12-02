@@ -14,7 +14,7 @@ import {
   Users,
 } from 'lucide-react';
 import { DashboardLayout } from '@/layouts/DashboardLayout';
-import { Badge, Button, Card, Interactive3DCard } from '@/components/ui/Primitives';
+import { Badge, LinkButton, Card, Interactive3DCard } from '@/components/ui/Primitives';
 import { PlacardCard } from '@/components/motion/StoryPrimitives';
 import { EmergencyControls } from '@/components/emergency/EmergencyControls';
 import { ContributionHeatmap, RouteComparisonRadar } from '@/components/charts/LazyNirbhayaCharts';
@@ -78,16 +78,8 @@ export function DashboardHomePage() {
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-2.5">
-          <Link to="/dashboard/journeys">
-            <Button variant="plum" size="sm">
-              {activeSession ? 'Manage Active Journey' : 'Start Journey'}
-            </Button>
-          </Link>
-          <Link to="/dashboard/reports">
-            <Button variant="outline" size="sm">
-              Report Observation
-            </Button>
-          </Link>
+          <LinkButton to="/dashboard/journeys" variant="plum" size="sm">{activeSession ? 'Manage Active Journey' : 'Start Journey'}</LinkButton>
+          <LinkButton to="/dashboard/reports" variant="outline" size="sm">Report Observation</LinkButton>
         </div>
       </div>
 
@@ -118,11 +110,7 @@ export function DashboardHomePage() {
                   : 'Open a timed check-in or trigger discreet Yellow Ping / Red SOS whenever needed.'}
               </p>
             </div>
-            <Link to="/dashboard/device-continuity">
-              <Button variant="ghost" size="sm">
-                <Activity className="h-4 w-4" /> Continuity
-              </Button>
-            </Link>
+            <LinkButton to="/dashboard/device-continuity" variant="ghost" size="sm"><Activity className="h-4 w-4" /> Continuity</LinkButton>
           </div>
           <div className="border-t border-[var(--border)] pt-4 flex flex-wrap items-center justify-between gap-3">
             <EmergencyControls sessionId={activeSession?.id} />
@@ -273,11 +261,7 @@ export function DashboardHomePage() {
                 Tier: {trust?.trustTier ?? 'Community Member'} · {trust?.vouchesGiven.length ?? 0} vouches recorded
               </p>
             </div>
-            <Link to="/dashboard/trust" className="mt-4">
-              <Button variant="outline" size="sm" className="w-full">
-                Vouch for a Peer
-              </Button>
-            </Link>
+            <LinkButton to="/dashboard/trust" variant="outline" size="sm" className="mt-4 w-full">Vouch for a Peer</LinkButton>
           </Card>
         </div>
 
@@ -289,7 +273,7 @@ export function DashboardHomePage() {
             icon={<FileText className="h-5 w-5" />}
           >
             <p className="mb-3">Submit verified Pune corridor reports directly to civic tracking or open the multilingual Gemini draft tool.</p>
-            <Link to="/dashboard/reports"><Button size="sm">Open Civic Reports</Button></Link>
+            <LinkButton to="/dashboard/reports" size="sm">Open Civic Reports</LinkButton>
           </PlacardCard>
 
           <PlacardCard
@@ -298,7 +282,7 @@ export function DashboardHomePage() {
             icon={<Mic className="h-5 w-5" />}
           >
             <p className="mb-3">Use browser speech recognition + Gemini structuring. ElevenLabs synthesis remains explicitly simulated.</p>
-            <Link to="/dashboard/voice"><Button size="sm" variant="plum">Open Voice Studio</Button></Link>
+            <LinkButton to="/dashboard/voice" size="sm" variant="plum">Open Voice Studio</LinkButton>
           </PlacardCard>
 
           <PlacardCard
@@ -307,7 +291,7 @@ export function DashboardHomePage() {
             icon={<Lock className="h-5 w-5" />}
           >
             <p className="mb-3">Strictly isolated to your authenticated UID with custom retention windows and one-click permanent deletion.</p>
-            <Link to="/dashboard/vault"><Button size="sm" variant="outline">Open Vault</Button></Link>
+            <LinkButton to="/dashboard/vault" size="sm" variant="outline">Open Vault</LinkButton>
           </PlacardCard>
         </div>
       </div>

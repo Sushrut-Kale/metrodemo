@@ -21,9 +21,9 @@ Generated from [FEATURES.json](../FEATURES.json). The original 137-feature speci
 | GUARD-003 | Police, carrier and Aadhaar access | approval required | The prototype does not contact authorities, carriers or identity services. |
 | PRIV-001 | Private synthetic note and workspace reset | verified | Sandbox role switching is intentional. This is not a secure real-world vault. |
 | PRIV-002 | Firebase direct-client policy hardening | implemented | Legacy API and production IAM remain separate verification surfaces. |
-| PRIV-003 | Production user authentication and provider verification | partial | Prototype identities are synthetic. Prior-work API tests use mocked identity verification. |
-| COMM-001 | Community posts, comments, votes and meetups | partial | Client integration, abuse controls and referral workflows need independent verification. |
-| COMM-002 | Direct messages and calling | partial | Voice calls and accepted-contact product flow are pending. |
+| PRIV-003 | Production user authentication and provider verification | partial | Sandbox identities are synthetic. Email and Google flows were exercised locally with Firebase emulators. Live Google configuration and identity verification are pending. |
+| COMM-001 | Community posts, comments, votes and meetups | partial | Public community creation, posts, and event scheduling were exercised locally. Abuse controls and referral workflows need independent verification. |
+| COMM-002 | Direct messages and calling | partial | The voice room is simulated. Live calls and the accepted-contact product flow are pending. |
 | WEB-001 | Responsive reporting and evidence pages | verified | Measurements cover local Chromium. Native and assistive-technology device testing remain pending. |
 | WEB-002 | Prior-work PWA shell and route maps | partial | The isolated sandbox ships a lightweight list instead of a map. No offline report queue or installed-device validation. |
 | EVAL-001 | Public evaluation and discoverability | verified | Crawler links need the deployed canonical HTTPS origin. |

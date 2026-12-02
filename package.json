@@ -37,7 +37,8 @@
     "evidence": "node scripts/evidence.mjs",
     "generate:api": "npm run build && node scripts/generate-api.mjs",
     "generate:docs": "node scripts/verify-docs.mjs --write",
-    "smoke:deployment": "node scripts/smoke-deployment.mjs"
+    "smoke:deployment": "node scripts/smoke-deployment.mjs",
+    "test:web": "node scripts/verify-web-browser.mjs"
   },
   "keywords": [
     "nirbhaya",

@@ -20,7 +20,7 @@ import { BlurReveal, PlacardCard } from '@/components/motion/StoryPrimitives';
 import { CaseLifecycleFunnel, CivicActivityAreaChart, RouteComparisonRadar } from '@/components/charts/LazyNirbhayaCharts';
 import { PuneSafetyMap } from '@/components/maps/LazyPuneSafetyMap';
 import { DeferredViewport, WidgetLoadingFallback } from '@/components/ui/AsyncBoundaries';
-import { Badge, Button, Card, Interactive3DCard } from '@/components/ui/Primitives';
+import { Badge, Button, LinkButton, Card, Interactive3DCard } from '@/components/ui/Primitives';
 import { UI_COPY } from '@/lib/i18n';
 import { useAuth } from '@/stores/authStore';
 import { LandingHero } from './landing/LandingHero';
@@ -233,11 +233,7 @@ export function LandingPage() {
                 {copy.disclaimers}
               </p>
             </div>
-            <Link to="/dashboard/explore">
-              <Button variant="plum" size="md">
-                Open Full Explorer
-              </Button>
-            </Link>
+            <LinkButton to="/dashboard/explore" variant="plum" size="md">Open Full Explorer</LinkButton>
           </div>
 
           <div className="grid gap-6 lg:grid-cols-12">
@@ -341,7 +337,7 @@ export function LandingPage() {
                   className={`w-full text-left rounded-2xl border p-3.5 transition cursor-pointer ${
                     heartbeatStep === idx
                       ? 'border-[var(--primary)] bg-[var(--surface-elevated)]'
-                      : 'border-[var(--border)] bg-[var(--surface-soft)] opacity-80 hover:opacity-100'
+                      : 'border-[var(--border)] bg-[var(--surface-soft)] hover:bg-[var(--surface-elevated)]'
                   }`}
                 >
                   <div className="flex items-center justify-between gap-2">
@@ -431,11 +427,7 @@ export function LandingPage() {
                 </p>
               </div>
               <div className="md:col-span-4 flex flex-wrap md:justify-end gap-3">
-                <Link to="/institution/dashboard">
-                  <Button variant="primary" size="lg">
-                    Open Institutional Portal
-                  </Button>
-                </Link>
+                <LinkButton to="/institution/dashboard" variant="primary" size="lg">Open Institutional Portal</LinkButton>
               </div>
             </div>
           </Card>
@@ -450,11 +442,7 @@ export function LandingPage() {
               <Badge tone="lavender">Transparent Roadmap</Badge>
               <h2 className="mt-2 font-display text-3xl font-bold">Implemented, active pilot &amp; approval-gated scope</h2>
             </div>
-            <Link to="/roadmap">
-              <Button variant="outline" size="sm">
-                Full Roadmap View
-              </Button>
-            </Link>
+            <LinkButton to="/roadmap" variant="outline" size="sm">Full Roadmap View</LinkButton>
           </div>
           <div className="mt-6 grid gap-5 md:grid-cols-3">
             {ROADMAP_PHASES.map((phase) => (
@@ -484,21 +472,13 @@ export function LandingPage() {
                 Bottom thumb-bar navigation, persistent Yellow Ping &amp; Red SOS controls, and offline-honest status banners adapt seamlessly down to 320px viewports.
               </p>
               <div className="flex flex-wrap gap-3 pt-2">
-                <Link to="/dashboard">
-                  <Button variant="plum" size="md">
-                    Launch Consumer App
-                  </Button>
-                </Link>
-                <Link to="/evaluation">
-                  <Button variant="outline" size="md">
-                    Inspect Test Evidence
-                  </Button>
-                </Link>
+                <LinkButton to="/dashboard" variant="plum" size="md">Launch Consumer App</LinkButton>
+                <LinkButton to="/evaluation" variant="outline" size="md">Inspect Test Evidence</LinkButton>
               </div>
             </div>
             <div className="md:col-span-4 flex flex-col items-center justify-center rounded-3xl border border-[var(--border)] bg-[var(--surface-soft)] p-5 text-center">
               <div className="rounded-2xl bg-white p-3 shadow-xs">
-                <QRCodeSVG value={shareOrigin} size={120} fgColor="#1A0C42" bgColor="#FFFFFF" />
+                <QRCodeSVG value={shareOrigin} title="QR code to open Nirbhaya" size={120} fgColor="#1A0C42" bgColor="#FFFFFF" />
               </div>
               <p className="mt-3 text-xs font-semibold text-[var(--text)]">Scan to open on phone</p>
               <p className="text-[11px] text-[var(--text-muted)] break-all">{shareOrigin}</p>

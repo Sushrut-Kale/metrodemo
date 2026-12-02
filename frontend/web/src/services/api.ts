@@ -128,12 +128,16 @@ async function requestJson<T>(
 
   if (!res.ok) {
     const errObj = typeof payload === 'object' && payload !== null ? (payload as Record<string, unknown>) : {};
+    const nested = typeof errObj.error === 'object' && errObj.error !== null
+      ? errObj.error as Record<string, unknown> : {};
     const msg =
+      (typeof nested.message === 'string' && nested.message) ||
       (typeof errObj.message === 'string' && errObj.message) ||
       (typeof errObj.error === 'string' && errObj.error) ||
       (typeof payload === 'string' && !isJson ? `Service unavailable (${res.status})` : '') ||
       `Request failed (${res.status})`;
-    const code = typeof errObj.errorCode === 'string' ? errObj.errorCode : undefined;
+    const code = typeof nested.code === 'string' ? nested.code
+      : typeof errObj.errorCode === 'string' ? errObj.errorCode : undefined;
     throw new ApiClientError(res.status, msg, code);
   }
 
