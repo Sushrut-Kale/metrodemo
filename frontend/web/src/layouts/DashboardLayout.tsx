@@ -28,6 +28,7 @@ import {
 import { NirbhayaEmblem } from '@/components/brand/NirbhayaBrand';
 import { Badge, Button, LinkButton, Card, StatusNotice } from '@/components/ui/Primitives';
 import { DEMO_USERS, isFirebaseEmulatorMode } from '@/lib/firebase';
+import { isSupabaseConfigured } from '@/lib/supabase';
 import { WorkspaceProfile } from '@/components/workspace/WorkspaceProfile';
 import { ThemeSwitch, Tooltip } from '@/components/ui/InteractionControls';
 import { dashboardLabel, LOCALE_LABELS } from '@/lib/i18n';
@@ -309,13 +310,13 @@ export function DashboardLayout({ children }: { children: React.ReactNode }) {
                     Sign in to save journeys, circles, community votes, and private vault notes
                   </h2>
                   <p className="mt-1 text-sm text-[var(--text-secondary)]">
-                    Protected endpoints enforce Firebase Auth tokens and Firestore Security Rules.
-                    {isFirebaseEmulatorMode && ` Local demo user: ${DEMO_USERS.commuter.label}.`}
+                    Protected endpoints enforce authenticated tokens and server security rules.
+                    {!isSupabaseConfigured && isFirebaseEmulatorMode && ` Local demo user: ${DEMO_USERS.commuter.label}.`}
                   </p>
                   {demoErr && <p className="mt-2 text-xs font-semibold text-[var(--emergency)]">{demoErr}</p>}
                 </div>
                 <div className="flex flex-wrap gap-2">
-                  {isFirebaseEmulatorMode && (
+                  {!isSupabaseConfigured && isFirebaseEmulatorMode && (
                     <Button variant="primary" size="sm" disabled={demoBusy} onClick={handleQuickDemoLogin}>
                       {demoBusy ? 'Signing in…' : 'Sign in as Demo Commuter'}
                     </Button>

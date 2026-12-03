@@ -62,6 +62,8 @@ app.use(
           'https://router.project-osrm.org',
           'https://nominatim.openstreetmap.org',
           'https://maps.googleapis.com',
+          'https://*.supabase.co',
+          'wss://*.supabase.co',
         ],
         fontSrc: ["'self'", 'https://fonts.gstatic.com', 'https://fonts.googleapis.com', 'data:'],
         styleSrc: ["'self'", "'unsafe-inline'", 'https://fonts.googleapis.com', 'https://unpkg.com'],

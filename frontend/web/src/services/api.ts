@@ -1,4 +1,5 @@
 import { firebaseAuth } from '@/lib/firebase';
+import { authService } from '@/services/authService';
 import type {
   ApiEnvelope,
   CivicDashboardData,
@@ -61,6 +62,9 @@ export function registerSessionExpiredHandler(handler: () => void) {
 }
 
 async function getToken(forceRefresh = false): Promise<string | null> {
+  const supabaseToken = await authService.getAccessToken(forceRefresh);
+  if (supabaseToken) return supabaseToken;
+
   const user = firebaseAuth.currentUser;
   if (!user) return null;
   try {
@@ -104,14 +108,20 @@ async function requestJson<T>(
       headers: await buildHeaders(false),
     });
 
-    if (res.status === 401 && auth && firebaseAuth.currentUser) {
-      res = await fetch(`${API_BASE_URL}${path}`, {
-        ...init,
-        credentials: 'include',
-        headers: await buildHeaders(true),
-      });
-      if (res.status === 401) {
+    const activeSupabaseSession = auth ? await authService.getSession() : null;
+    if (res.status === 401 && auth && (activeSupabaseSession || firebaseAuth.currentUser)) {
+      const refreshedToken = await getToken(true);
+      if (activeSupabaseSession && !refreshedToken) {
         onSessionExpired?.();
+      } else if (refreshedToken) {
+        res = await fetch(`${API_BASE_URL}${path}`, {
+          ...init,
+          credentials: 'include',
+          headers: await buildHeaders(true),
+        });
+        if (res.status === 401 && !activeSupabaseSession) {
+          onSessionExpired?.();
+        }
       }
     }
   } catch {

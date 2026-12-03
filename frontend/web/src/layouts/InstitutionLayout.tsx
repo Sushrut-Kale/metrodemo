@@ -4,6 +4,7 @@ import { BarChart3, Building2, ClipboardList, MapPin, ShieldCheck, TrendingUp } 
 import { NirbhayaWordmark } from '@/components/brand/NirbhayaBrand';
 import { Badge, Button, LinkButton, Card, StatusNotice } from '@/components/ui/Primitives';
 import { isFirebaseEmulatorMode } from '@/lib/firebase';
+import { isSupabaseConfigured } from '@/lib/supabase';
 import { isBackendConfigured } from '@/services/api';
 import { useAuth } from '@/stores/authStore';
 
@@ -78,7 +79,7 @@ export function InstitutionLayout({ children }: { children: React.ReactNode }) {
               <strong>Strict Institutional Isolation:</strong> This portal exposes aggregated civic ward telemetry only. Individual journeys, live locations, private vaults, and personal contacts are structurally blocked.
             </span>
           </div>
-          {!firebaseUser && isFirebaseEmulatorMode && (
+          {!firebaseUser && !isSupabaseConfigured && isFirebaseEmulatorMode && (
             <Button variant="sage" size="sm" onClick={() => signInDemoAccount('civic')}>
               Sign in as Civic Steward (Demo)
             </Button>
@@ -89,7 +90,7 @@ export function InstitutionLayout({ children }: { children: React.ReactNode }) {
           <Card tone="elevated">
             <p className="text-sm text-[var(--text-secondary)]">
               You are signed in as <strong>{profile.fullName}</strong> (standard consumer role). Write actions on civic cases require <code>civic_agent</code> or <code>admin</code> role.
-              {isFirebaseEmulatorMode && (
+              {!isSupabaseConfigured && isFirebaseEmulatorMode && (
                 <button
                   type="button"
                   onClick={() => signInDemoAccount('civic')}

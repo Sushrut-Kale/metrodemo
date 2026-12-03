@@ -5,6 +5,7 @@ import React, { Suspense } from 'react';
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { AuthProvider } from '@/stores/authStore';
+import { ProtectedRoute } from '@/components/auth/ProtectedRoute';
 import { ChunkErrorBoundary, PageLoadingFallback } from '@/components/ui/AsyncBoundaries';
 import { LandingPage } from '@/pages/public/LandingPage';
 
@@ -23,6 +24,7 @@ const ResourcesPage = lazyPage(() => import('@/pages/public/PublicInfoPages'), '
 
 const LoginPage = lazyPage(() => import('@/pages/public/AuthPages'), 'LoginPage');
 const RegisterPage = lazyPage(() => import('@/pages/public/AuthPages'), 'RegisterPage');
+const ResetPasswordPage = lazyPage(() => import('@/pages/public/AuthPages'), 'ResetPasswordPage');
 const OnboardingPage = lazyPage(() => import('@/pages/public/AuthPages'), 'OnboardingPage');
 
 const DashboardHomePage = lazyPage(() => import('@/pages/dashboard/DashboardHomePage'), 'DashboardHomePage');
@@ -87,34 +89,37 @@ export function App() {
                 <Route path="/resources" element={<ResourcesPage />} />
                 <Route path="/login" element={<LoginPage />} />
                 <Route path="/register" element={<RegisterPage />} />
-                <Route path="/onboarding" element={<OnboardingPage />} />
+                <Route path="/reset-password" element={<ResetPasswordPage />} />
 
-                {/* Authenticated consumer workspace routes */}
-                <Route path="/dashboard" element={<DashboardHomePage />} />
-                <Route path="/dashboard/community" element={<CommunityPage />} />
-                <Route path="/dashboard/explore" element={<ExploreMapPage />} />
-                <Route path="/dashboard/journeys" element={<JourneysPage />} />
-                <Route path="/dashboard/commute-pods" element={<CommutePodsPage />} />
-                <Route path="/dashboard/messages" element={<MessagesPage />} />
-                <Route path="/dashboard/events" element={<EventsPage />} />
-                <Route path="/dashboard/trust" element={<TrustPage />} />
-                <Route path="/dashboard/referrals" element={<ReferralsPage />} />
-                <Route path="/dashboard/contributions" element={<ContributionsPage />} />
-                <Route path="/dashboard/safety-circles" element={<SafetyCirclesPage />} />
-                <Route path="/dashboard/emergency" element={<EmergencyPage />} />
-                <Route path="/dashboard/device-continuity" element={<DeviceContinuityPage />} />
-                <Route path="/dashboard/voice" element={<VoiceAiPage />} />
-                <Route path="/dashboard/reports" element={<ReportsPage />} />
-                <Route path="/dashboard/vault" element={<VaultPage />} />
-                <Route path="/dashboard/help" element={<HelpPage />} />
-                <Route path="/dashboard/settings" element={<SettingsPage />} />
+                {/* Authenticated consumer & institutional workspace routes */}
+                <Route element={<ProtectedRoute />}>
+                  <Route path="/onboarding" element={<OnboardingPage />} />
+                  <Route path="/dashboard" element={<DashboardHomePage />} />
+                  <Route path="/dashboard/community" element={<CommunityPage />} />
+                  <Route path="/dashboard/explore" element={<ExploreMapPage />} />
+                  <Route path="/dashboard/journeys" element={<JourneysPage />} />
+                  <Route path="/dashboard/commute-pods" element={<CommutePodsPage />} />
+                  <Route path="/dashboard/messages" element={<MessagesPage />} />
+                  <Route path="/dashboard/events" element={<EventsPage />} />
+                  <Route path="/dashboard/trust" element={<TrustPage />} />
+                  <Route path="/dashboard/referrals" element={<ReferralsPage />} />
+                  <Route path="/dashboard/contributions" element={<ContributionsPage />} />
+                  <Route path="/dashboard/safety-circles" element={<SafetyCirclesPage />} />
+                  <Route path="/dashboard/emergency" element={<EmergencyPage />} />
+                  <Route path="/dashboard/device-continuity" element={<DeviceContinuityPage />} />
+                  <Route path="/dashboard/voice" element={<VoiceAiPage />} />
+                  <Route path="/dashboard/reports" element={<ReportsPage />} />
+                  <Route path="/dashboard/vault" element={<VaultPage />} />
+                  <Route path="/dashboard/help" element={<HelpPage />} />
+                  <Route path="/dashboard/settings" element={<SettingsPage />} />
 
-                {/* Institutional routes */}
-                <Route path="/institution/dashboard" element={<InstitutionDashboardPage />} />
-                <Route path="/institution/cases" element={<InstitutionCasesPage />} />
-                <Route path="/institution/analytics" element={<InstitutionAnalyticsPage />} />
-                <Route path="/institution/map" element={<InstitutionMapPage />} />
-                <Route path="/institution/impact" element={<InstitutionImpactPage />} />
+                  {/* Institutional routes */}
+                  <Route path="/institution/dashboard" element={<InstitutionDashboardPage />} />
+                  <Route path="/institution/cases" element={<InstitutionCasesPage />} />
+                  <Route path="/institution/analytics" element={<InstitutionAnalyticsPage />} />
+                  <Route path="/institution/map" element={<InstitutionMapPage />} />
+                  <Route path="/institution/impact" element={<InstitutionImpactPage />} />
+                </Route>
 
                 {/* Additional routes */}
                 <Route path="/demo" element={<DemoSandboxPage />} />

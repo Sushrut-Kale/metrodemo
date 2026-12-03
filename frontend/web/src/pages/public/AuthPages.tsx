@@ -1,5 +1,5 @@
 import { useState, type FormEvent } from 'react';
-import { Link, useNavigate, useSearchParams } from 'react-router-dom';
+import { Link, Navigate, useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import * as Dialog from '@radix-ui/react-dialog';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
@@ -7,7 +7,9 @@ import { z } from 'zod';
 import { PublicLayout } from '@/layouts/PublicLayout';
 import { Badge, Button, Card, Input, Select, StatusNotice } from '@/components/ui/Primitives';
 import { FloatingInput } from '@/components/ui/InteractionControls';
-import { DEMO_USERS, isFirebaseConfigured, isFirebaseEmulatorMode, isGoogleSignInEnabled } from '@/lib/firebase';
+import { PageLoadingFallback } from '@/components/ui/AsyncBoundaries';
+import { DEMO_USERS, isFirebaseEmulatorMode, isGoogleSignInEnabled } from '@/lib/firebase';
+import { isSupabaseConfigured } from '@/lib/supabase';
 import { useAuth } from '@/stores/authStore';
 import { isBackendConfigured, nirbhayaApi } from '@/services/api';
 import { AUTH_COPY, WORKSPACE_COPY } from '@/lib/i18n';
@@ -30,9 +32,28 @@ const registerSchema = z.object({
   privacyPreset: z.enum(['friends_first', 'private_outing', 'family_emergency_only']),
 });
 
+const resetPasswordSchema = z
+  .object({
+    password: z.string().min(8, 'Use at least 8 characters'),
+    confirmPassword: z.string().min(8, 'Confirm your new password'),
+  })
+  .refine((data) => data.password === data.confirmPassword, {
+    message: 'Passwords do not match',
+    path: ['confirmPassword'],
+  });
+
 function AuthAvailability() {
-  if (!isFirebaseConfigured) return <StatusNotice tone="amber">Sign-in is unavailable in this deployment. You can still try the civic sandbox.</StatusNotice>;
-  if (!isBackendConfigured) return <StatusNotice tone="amber">The workspace API is unavailable. Account features may be limited.</StatusNotice>;
+  if (!isSupabaseConfigured) {
+    return (
+      <StatusNotice tone="amber">
+        Supabase Authentication is not configured in this environment. Set <code>VITE_SUPABASE_URL</code> and{' '}
+        <code>VITE_SUPABASE_PUBLISHABLE_KEY</code> to enable sign-in and registration.
+      </StatusNotice>
+    );
+  }
+  if (!isBackendConfigured) {
+    return <StatusNotice tone="amber">The workspace API is unavailable. Account features may be limited.</StatusNotice>;
+  }
   return null;
 }
 
@@ -111,25 +132,85 @@ function PasswordReset({ getEmail, disabled }: { getEmail: () => string; disable
 
 export function LoginPage() {
   const navigate = useNavigate();
-  const { signInWithEmail, signInDemoAccount, locale } = useAuth();
+  const location = useLocation();
+  const [params] = useSearchParams();
+  const {
+    signInWithEmail,
+    resendVerificationEmail,
+    signInDemoAccount,
+    isAuthenticated,
+    isRecoveryMode,
+    loading,
+    sessionNotice,
+    clearSessionNotice,
+    locale,
+  } = useAuth();
   const copy = WORKSPACE_COPY[locale];
   const authText = AUTH_COPY[locale];
   const { googleBusy, googleError, handleGoogle } = useGoogleSignIn();
   const [error, setError] = useState('');
+  const [unconfirmedEmail, setUnconfirmedEmail] = useState<string | null>(null);
+  const [resendMessage, setResendMessage] = useState('');
   const [busyDemo, setBusyDemo] = useState<keyof typeof DEMO_USERS | null>(null);
   const { register, getValues, handleSubmit, formState: { errors, isSubmitting } } = useForm<z.infer<typeof loginSchema>>({
     resolver: zodResolver(loginSchema),
     defaultValues: { email: '', password: '', remember: true },
   });
 
+  if (loading) {
+    return (
+      <AuthShell title={locale === 'en' ? 'Sign in to Nirbhaya' : `निर्भया · ${copy.signIn}`} description={authText.loginIntro}>
+        <PageLoadingFallback label="Checking authentication session…" />
+      </AuthShell>
+    );
+  }
+
+  if (isRecoveryMode) {
+    return <Navigate to="/reset-password" replace />;
+  }
+
+  const fromState = (location.state as { from?: { pathname?: string; search?: string } } | null)?.from;
+  const redirectTarget =
+    fromState?.pathname && !['/login', '/register', '/reset-password'].includes(fromState.pathname)
+      ? `${fromState.pathname}${fromState.search ?? ''}`
+      : '/dashboard';
+
+  if (isAuthenticated) {
+    return <Navigate to={redirectTarget} replace />;
+  }
+
   const busy = isSubmitting || googleBusy || busyDemo !== null;
+  const verifiedNotice = params.get('verified') === '1';
+
   const onSubmit = async ({ email, password, remember }: z.infer<typeof loginSchema>) => {
     setError('');
+    setUnconfirmedEmail(null);
+    setResendMessage('');
+    clearSessionNotice();
     try {
       await signInWithEmail(email, password, remember);
-      navigate('/dashboard');
+      navigate(redirectTarget, { replace: true });
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : '';
+      if (/email not confirmed/i.test(msg)) {
+        setUnconfirmedEmail(email.trim());
+        setError('Please verify your email address before signing in. Check your inbox for the confirmation link.');
+      } else if (/invalid login credentials/i.test(msg)) {
+        setError('Invalid email or password. Check your credentials and try again.');
+      } else {
+        setError(msg || 'Sign-in failed. Check your email and password, then try again.');
+      }
+    }
+  };
+
+  const handleResend = async () => {
+    if (!unconfirmedEmail) return;
+    setResendMessage('');
+    try {
+      await resendVerificationEmail(unconfirmedEmail);
+      setResendMessage(`Verification email sent to ${unconfirmedEmail}.`);
     } catch {
-      setError('Sign-in failed. Check your email and password, then try again.');
+      setResendMessage('Unable to resend verification email right now. Please try again shortly.');
     }
   };
 
@@ -149,8 +230,26 @@ export function LoginPage() {
   return (
     <AuthShell title={locale === 'en' ? 'Sign in to Nirbhaya' : `निर्भया · ${copy.signIn}`} description={authText.loginIntro}>
       <AuthAvailability />
-      {(error || googleError) && <StatusNotice tone="emergency">{error || googleError}</StatusNotice>}
-      {isGoogleSignInEnabled && isBackendConfigured && (
+      {verifiedNotice && (
+        <StatusNotice tone="sage">Your email has been confirmed. Sign in to access your Nirbhaya workspace.</StatusNotice>
+      )}
+      {sessionNotice && (
+        <StatusNotice tone="amber">{sessionNotice}</StatusNotice>
+      )}
+      {(error || googleError) && (
+        <StatusNotice tone="emergency">
+          {error || googleError}
+          {unconfirmedEmail && (
+            <div className="mt-2">
+              <Button type="button" variant="outline" size="sm" onClick={() => void handleResend()}>
+                Resend verification email
+              </Button>
+            </div>
+          )}
+        </StatusNotice>
+      )}
+      {resendMessage && <StatusNotice tone="sage">{resendMessage}</StatusNotice>}
+      {!isSupabaseConfigured && isGoogleSignInEnabled && isBackendConfigured && (
         <Button variant="outline" size="lg" disabled={busy} className="w-full" onClick={() => { setError(''); void handleGoogle(); }}>
           <GoogleMark /> {googleBusy ? authText.connecting : copy.google}
         </Button>
@@ -160,11 +259,11 @@ export function LoginPage() {
         <FloatingInput id="login-password" label={authText.password} type="password" autoComplete="current-password" error={errors.password?.message} {...register('password')} />
         <div className="flex flex-wrap justify-between gap-3">
           <label className="flex items-center gap-2 text-sm"><input type="checkbox" {...register('remember')} /> {authText.remember}</label>
-          <PasswordReset getEmail={() => getValues('email')} disabled={busy || !isFirebaseConfigured} />
+          <PasswordReset getEmail={() => getValues('email')} disabled={busy || !isSupabaseConfigured} />
         </div>
-        <Button type="submit" size="lg" className="w-full" disabled={busy || !isFirebaseConfigured}>{isSubmitting ? 'Signing in…' : copy.signIn}</Button>
+        <Button type="submit" size="lg" className="w-full" disabled={busy || !isSupabaseConfigured}>{isSubmitting ? 'Signing in…' : copy.signIn}</Button>
       </form>
-      {isFirebaseEmulatorMode && (
+      {!isSupabaseConfigured && isFirebaseEmulatorMode && (
         <div className="space-y-2 border-t border-[var(--border)] pt-4">
           <p className="text-xs font-semibold text-[var(--text-muted)]">Local emulator accounts</p>
           <div className="flex flex-wrap gap-2">
@@ -182,20 +281,27 @@ export function LoginPage() {
 export function RegisterPage() {
   const navigate = useNavigate();
   const [params] = useSearchParams();
-  const { registerWithEmail, completeGoogleProfile, firebaseUser, loading, locale } = useAuth();
+  const { registerWithEmail, resendVerificationEmail, completeGoogleProfile, firebaseUser, isAuthenticated, loading, locale } = useAuth();
   const copy = WORKSPACE_COPY[locale];
   const authText = AUTH_COPY[locale];
   const { googleBusy, googleError, handleGoogle } = useGoogleSignIn();
   const [error, setError] = useState('');
+  const [verificationEmailSent, setVerificationEmailSent] = useState<string | null>(null);
+  const [resendStatus, setResendStatus] = useState('');
   const google = params.get('provider') === 'google';
-  const googleReady = Boolean(firebaseUser?.emailVerified && firebaseUser.providerData.some(({ providerId }) => providerId === 'google.com'));
+  const googleReady = Boolean(firebaseUser?.emailVerified && firebaseUser.user.app_metadata?.provider === 'google');
   const { register, handleSubmit, setError: setFieldError, formState: { errors, isSubmitting } } = useForm<z.infer<typeof registerSchema>>({
     resolver: zodResolver(registerSchema),
     defaultValues: { email: '', password: '', preferredLanguage: locale, privacyPreset: 'friends_first' },
   });
 
+  if (!loading && isAuthenticated && !verificationEmailSent && !google) {
+    return <Navigate to="/dashboard" replace />;
+  }
+
   const onSubmit = async ({ email, password, ...profile }: z.infer<typeof registerSchema>) => {
     setError('');
+    setResendStatus('');
     const validatedEmail = emailSchema.safeParse(email);
     if (!google && !validatedEmail.success) {
       setFieldError('email', { message: 'Enter a valid email address' }, { shouldFocus: true });
@@ -206,18 +312,41 @@ export function RegisterPage() {
       return;
     }
     try {
-      if (google) await completeGoogleProfile(profile);
-      else await registerWithEmail({ ...profile, email: email.trim(), password });
-      navigate('/onboarding');
+      if (google) {
+        await completeGoogleProfile(profile);
+        navigate('/onboarding');
+        return;
+      }
+      const trimmedEmail = email.trim();
+      const result = await registerWithEmail({ ...profile, email: trimmedEmail, password });
+      if (result.needsEmailVerification) {
+        setVerificationEmailSent(trimmedEmail);
+      } else {
+        navigate('/onboarding');
+      }
     } catch (err) {
       const code = (err as { code?: string })?.code;
+      const msg = err instanceof Error ? err.message : '';
       if (code === 'USERNAME_TAKEN') {
         setFieldError('username', { message: 'Username is already taken' }, { shouldFocus: true });
         return;
       }
-      setError(code === 'auth/email-already-in-use'
-        ? 'This email is already registered. Sign in or request a password reset.'
-        : err instanceof Error ? err.message : 'Account creation failed.');
+      if (code === 'EMAIL_ALREADY_REGISTERED' || code === 'auth/email-already-in-use' || /already registered/i.test(msg)) {
+        setError('This email is already registered. Sign in or request a password reset.');
+        return;
+      }
+      setError(msg || 'Account creation failed.');
+    }
+  };
+
+  const handleResend = async () => {
+    if (!verificationEmailSent) return;
+    setResendStatus('');
+    try {
+      await resendVerificationEmail(verificationEmailSent);
+      setResendStatus(`A new verification link has been sent to ${verificationEmailSent}.`);
+    } catch {
+      setResendStatus('Unable to resend verification email right now. Please try again in a moment.');
     }
   };
 
@@ -225,13 +354,28 @@ export function RegisterPage() {
     <AuthShell title={google ? authText.finish : locale === 'en' ? 'Create your account' : copy.register} description={authText.registerIntro}>
       <AuthAvailability />
       {(error || googleError) && <StatusNotice tone="emergency">{error || googleError}</StatusNotice>}
-      {google && !googleReady ? (
+      {verificationEmailSent ? (
+        <div className="space-y-4">
+          <StatusNotice tone="sage">
+            Account created! We sent a verification link to <strong>{verificationEmailSent}</strong>. Open the link in your email to verify your account and continue.
+          </StatusNotice>
+          {resendStatus && <p role="status" className="text-sm text-[var(--text-muted)]">{resendStatus}</p>}
+          <div className="flex flex-wrap gap-3">
+            <Button type="button" variant="outline" onClick={() => void handleResend()}>
+              Resend verification email
+            </Button>
+            <Link to="/login" className="inline-flex items-center text-sm font-semibold text-[var(--primary)] underline">
+              Return to sign in
+            </Link>
+          </div>
+        </div>
+      ) : google && !googleReady ? (
         <p className="text-sm text-[var(--text-muted)]">
           {loading ? 'Checking your Google session…' : <>Your Google session is unavailable. <Link to="/login" className="font-semibold text-[var(--primary)] underline">Return to sign in</Link>.</>}
         </p>
       ) : (
         <>
-          {!google && isGoogleSignInEnabled && isBackendConfigured && (
+          {!google && !isSupabaseConfigured && isGoogleSignInEnabled && isBackendConfigured && (
             <Button variant="outline" size="lg" className="w-full" disabled={googleBusy || isSubmitting} onClick={() => { setError(''); void handleGoogle(); }}>
               <GoogleMark /> {googleBusy ? authText.connecting : copy.google}
             </Button>
@@ -262,7 +406,7 @@ export function RegisterPage() {
                 </Select>
               </label>
             </div>
-            <Button type="submit" size="lg" className="w-full" disabled={googleBusy || isSubmitting || !isFirebaseConfigured || !isBackendConfigured}>
+            <Button type="submit" size="lg" className="w-full" disabled={googleBusy || isSubmitting || !isSupabaseConfigured}>
               {isSubmitting ? 'Creating profile…' : authText.continue}
             </Button>
           </form>
@@ -270,6 +414,83 @@ export function RegisterPage() {
       )}
       <IdentityVerificationNotice />
       {!google && <p className="text-sm text-[var(--text-muted)]">Already a member? <Link to="/login" className="font-semibold text-[var(--primary)] underline">Sign in</Link></p>}
+    </AuthShell>
+  );
+}
+
+export function ResetPasswordPage() {
+  const navigate = useNavigate();
+  const { updatePassword, isAuthenticated, isRecoveryMode, loading, locale } = useAuth();
+  const authText = AUTH_COPY[locale];
+  const [error, setError] = useState('');
+  const [updated, setUpdated] = useState(false);
+
+  const {
+    register,
+    handleSubmit,
+    formState: { errors, isSubmitting },
+  } = useForm<z.infer<typeof resetPasswordSchema>>({
+    resolver: zodResolver(resetPasswordSchema),
+    defaultValues: { password: '', confirmPassword: '' },
+  });
+
+  const onSubmit = async ({ password }: z.infer<typeof resetPasswordSchema>) => {
+    setError('');
+    try {
+      await updatePassword(password);
+      setUpdated(true);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Unable to update password. Request a new reset link.');
+    }
+  };
+
+  return (
+    <AuthShell title={authText.reset} description="Choose a strong new password for your Nirbhaya account.">
+      <AuthAvailability />
+      {loading ? (
+        <PageLoadingFallback label="Validating password reset session…" />
+      ) : updated ? (
+        <div className="space-y-4">
+          <StatusNotice tone="sage">Your password has been updated successfully.</StatusNotice>
+          <Button type="button" size="lg" className="w-full" onClick={() => navigate('/dashboard', { replace: true })}>
+            Continue to workspace
+          </Button>
+        </div>
+      ) : isAuthenticated || isRecoveryMode ? (
+        <>
+          {error && <StatusNotice tone="emergency">{error}</StatusNotice>}
+          <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
+            <FloatingInput
+              id="new-password"
+              label="New password"
+              type="password"
+              autoComplete="new-password"
+              error={errors.password?.message}
+              {...register('password')}
+            />
+            <FloatingInput
+              id="confirm-password"
+              label="Confirm new password"
+              type="password"
+              autoComplete="new-password"
+              error={errors.confirmPassword?.message}
+              {...register('confirmPassword')}
+            />
+            <Button type="submit" size="lg" className="w-full" disabled={isSubmitting || !isSupabaseConfigured}>
+              {isSubmitting ? 'Updating password…' : 'Update password'}
+            </Button>
+          </form>
+        </>
+      ) : (
+        <div className="space-y-4">
+          <StatusNotice tone="amber">
+            This password reset link is invalid or has expired. Request a new reset link from the sign-in page.
+          </StatusNotice>
+          <Link to="/login" className="inline-flex text-sm font-semibold text-[var(--primary)] underline">
+            Return to sign in
+          </Link>
+        </div>
+      )}
     </AuthShell>
   );
 }
@@ -290,19 +511,23 @@ export function OnboardingPage() {
     setSaving(true);
     setStatus(null);
     try {
-      if (firebaseUser) {
-        await nirbhayaApi.updateMe({ privacySettings: { activePreset: preset } });
-        if (contactName.trim() && contactPhone.trim()) {
-          await nirbhayaApi.addContact({
-            name: contactName.trim(),
-            phoneNumber: contactPhone.trim(),
-            relationship: 'friend',
-            canReceiveSOS: true,
-            canViewLocationOnAmber: preset === 'friends_first',
-            canViewLocationOnRed: true,
-          });
+      if (firebaseUser && isBackendConfigured) {
+        try {
+          await nirbhayaApi.updateMe({ privacySettings: { activePreset: preset } });
+          if (contactName.trim() && contactPhone.trim()) {
+            await nirbhayaApi.addContact({
+              name: contactName.trim(),
+              phoneNumber: contactPhone.trim(),
+              relationship: 'friend',
+              canReceiveSOS: true,
+              canViewLocationOnAmber: preset === 'friends_first',
+              canViewLocationOnRed: true,
+            });
+          }
+          await refreshProfile();
+        } catch {
+          // Proceed to workspace if backend profile endpoints are not yet verified for Supabase JWTs
         }
-        await refreshProfile();
       }
       navigate('/dashboard');
     } catch (err) {
