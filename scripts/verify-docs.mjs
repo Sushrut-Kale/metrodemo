@@ -94,8 +94,9 @@ if (process.argv.includes('--write')) {
   writeFileSync('docs/FEATURE_REGISTER.md', generatedRegister);
   writeFileSync('FEATURES_MATRIX.md', generatedMatrix);
 } else {
-  if (readFileSync('docs/FEATURE_REGISTER.md','utf8') !== generatedRegister) throw new Error('Run npm run generate:docs (docs/FEATURE_REGISTER.md out of sync).');
-  if (readFileSync('FEATURES_MATRIX.md','utf8') !== generatedMatrix) throw new Error('Run npm run generate:docs (FEATURES_MATRIX.md out of sync).');
+  const normalizeEol = text => text.replace(/\r\n/g, '\n');
+  if (normalizeEol(readFileSync('docs/FEATURE_REGISTER.md','utf8')) !== generatedRegister) throw new Error('Run npm run generate:docs (docs/FEATURE_REGISTER.md out of sync).');
+  if (normalizeEol(readFileSync('FEATURES_MATRIX.md','utf8')) !== generatedMatrix) throw new Error('Run npm run generate:docs (FEATURES_MATRIX.md out of sync).');
 }
 
 const rootDocs = [

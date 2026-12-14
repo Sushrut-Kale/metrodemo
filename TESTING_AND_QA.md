@@ -46,10 +46,10 @@ Canonical machine-readable run provenance lives in **[EVALUATION.json](EVALUATIO
 | Suite / Check | Status | Passed / Measured | Failed / Skipped | Artifacts & Notes |
 | --- | --- | --- | --- | --- |
 | `npm run verify:docs` | `passed` | `24` features, `24` SafetyBench cases, 3 OpenAPI docs | `0` failed | Ajv Draft 2020-12 + SwaggerParser + secret scan + link checks |
-| `npm run test:coverage` | `passed` | `65` tests across `5` suites (`48.82%` lines, `47.56%` statements, `41.12%` functions, `34.51%` branches) | `0` failed, `0` skipped | [jest.json](artifacts/jest.json), [coverage-summary.json](coverage/coverage-summary.json) |
-| `npm run test:security` | `passed` | `7` Firebase policy assertions | `0` failed, `0` skipped | Real Firestore (`8180`) + Storage (`9299`) Emulators ([firebase-policy.log](artifacts/firebase-policy.log)) |
-| `npm run test:e2e` | `passed` | `13` Playwright specs (includes `@accessibility` Axe WCAG A/AA & 7 viewports) | `0` failed, `0` skipped | [playwright.json](artifacts/playwright.json) (`5.5s`) |
-| `npm run test:performance` | `measured` | Prototype mobile Lighthouse Perf `0.99`, A11y `1.0`, LCP `2254 ms`; Evaluation Perf `0.93`, A11y `1.0`, LCP `2252 ms`, TBT `0 ms` | Lab Chromium only | [performance-summary.json](artifacts/performance-summary.json) |
+| `npm run test:coverage` | `passed` | `65` tests across `5` suites (`48.82%` lines, `47.56%` statements, `41.12%` functions, `34.51%` branches) | `0` failed, `0` skipped | `artifacts/jest.json`, `coverage/coverage-summary.json` |
+| `npm run test:security` | `passed` | `7` Firebase policy assertions | `0` failed, `0` skipped | Real Firestore (`8180`) + Storage (`9299`) Emulators (`artifacts/firebase-policy.log`) |
+| `npm run test:e2e` | `passed` | `13` Playwright specs (includes `@accessibility` Axe WCAG A/AA & 7 viewports) | `0` failed, `0` skipped | `artifacts/playwright.json` (`5.5s`) |
+| `npm run test:performance` | `measured` | Prototype mobile Lighthouse Perf `0.99`, A11y `1.0`, LCP `2254 ms`; Evaluation Perf `0.93`, A11y `1.0`, LCP `2252 ms`, TBT `0 ms` | Lab Chromium only | `artifacts/performance-summary.json` |
 | `npm run eval:ai` | `blocked` | `0` live Gemini samples (`24` dataset cases ready) | N/A | Requires server-side `GEMINI_API_KEY` & `PROTOTYPE_GEMINI_MODEL` ([gemini-results.json](evaluation/results/gemini-results.json)) |
 | Cloud Run Deployment / Field Metrics | `blocked` / `not_run` | `0` live cloud endpoints deployed yet | N/A | Awaits provisioned HTTPS deployment & governed pilot |
 

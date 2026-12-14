@@ -143,7 +143,8 @@ const combinedResult = JSON.stringify(rootCombined, null, 2) + '\n';
 const output = 'docs/prototype.openapi.json';
 const rootOutput = 'openapi.json';
 if (process.argv.includes('--check')) {
-  if (readFileSync(output, 'utf8') !== result || readFileSync(rootOutput, 'utf8') !== combinedResult) {
+  const normalizeEol = text => text.replace(/\r\n/g, '\n');
+  if (normalizeEol(readFileSync(output, 'utf8')) !== result || normalizeEol(readFileSync(rootOutput, 'utf8')) !== combinedResult) {
     throw new Error('Regenerate the API contracts with npm run generate:api.');
   }
 } else {
