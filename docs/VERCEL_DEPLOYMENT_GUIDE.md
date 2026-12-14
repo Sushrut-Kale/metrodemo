@@ -11,7 +11,7 @@ This guide covers deploying **only the NIRBHAYA web frontend** (`frontend/web`) 
 | **Root Directory** | `frontend/web` | Critical: points Vercel to `frontend/web/package.json` and `frontend/web/vercel.json` instead of the backend root. |
 | **Framework Preset** | `Vite` | Auto-detected from `frontend/web/package.json` and enforced in `frontend/web/vercel.json`. |
 | **Node.js Version** | `24.x` | Configured via `"engines": { "node": "24.x" }` in `frontend/web/package.json` (verified on Node v24.18.1). |
-| **Install Command** | `npm ci` | Uses `frontend/web/package-lock.json` cleanly without installing backend dependencies. |
+| **Install Command** | `npm ci --include=dev` | Uses `frontend/web/package-lock.json` cleanly without installing backend dependencies (and still installs Vite/TypeScript if `NODE_ENV=production` is set). |
 | **Build Command** | `npm run build` | Executes `tsc -b && vite build` inside `frontend/web`. |
 | **Output Directory** | `dist` | Relative to `frontend/web` (`frontend/web/dist`). |
 
@@ -23,8 +23,8 @@ This guide covers deploying **only the NIRBHAYA web frontend** (`frontend/web`) 
 
 React Router (`BrowserRouter` in `frontend/web/src/App.tsx`) uses client-side history routing (`/dashboard/explore`, `/dashboard/emergency`, `/institution/cases`, `/demo`, `/evaluation`, etc.).
 
-`frontend/web/vercel.json` configures:
-- **SPA Rewrite:** Application routes fall back to `/index.html`. The sitemap path returns a missing resource when the canonical origin has not been configured.
+`frontend/web/vercel.json` (and the fallback root `vercel.json`) configures:
+- **SPA Rewrite:** Application routes fall back to `/index.html` (`/(?!sitemap\\.xml$).*/`), while static assets in `dist/` (bundles, `robots.txt`, `llms.txt`, `openapi.json`, `project-manifest.json`, `evidence/features.json`, `evidence/evaluation.json`, and `sitemap.xml` when generated) are served directly before rewrites. The sitemap path returns a 404 when the canonical origin has not been configured.
 - **Asset Caching:** Immutable 1-year `Cache-Control` on `/assets/(.*)`.
 - **Security Headers:** `X-Content-Type-Options: nosniff`, `X-Frame-Options: DENY`, and `Referrer-Policy: strict-origin-when-cross-origin`.
 
@@ -36,11 +36,13 @@ Configure these in **Vercel Project → Settings → Environment Variables**.
 
 > **Security Rule:** Every `VITE_*` variable is compiled into browser-accessible JavaScript. **Never** add private `GEMINI_API_KEY`, SMS gateway keys, or Firebase service-account JSON credentials to Vercel `VITE_*` variables.
 
-### Required for Live Backend & Auth Integration
+### Required for Authentication & Live Backend Integration
 | Variable | Purpose | Example Value |
 | --- | --- | --- |
+| `VITE_SUPABASE_URL` | Public Supabase project URL for web sign-in, registration, and password reset (`authService.ts`). | `https://your-project.supabase.co` |
+| `VITE_SUPABASE_PUBLISHABLE_KEY` | Public Supabase anon/publishable browser key (`authService.ts`). | `sb_publishable_...` |
 | `VITE_API_BASE_URL` | Public HTTPS origin of the separately hosted NIRBHAYA backend (no trailing slash). Must **not** be `localhost`/`127.0.0.1` in production. | `https://api.your-domain.example` |
-| `VITE_FIREBASE_API_KEY` | Public Firebase Web App API key (from Firebase Console → Project Settings → Web App). | `AIza...` |
+| `VITE_FIREBASE_API_KEY` | Public Firebase Web App API key (legacy compatibility / Firebase client config). | `AIza...` |
 | `VITE_FIREBASE_AUTH_DOMAIN` | Firebase Auth domain for your project. | `your-project.firebaseapp.com` |
 | `VITE_FIREBASE_PROJECT_ID` | Firebase project ID. | `your-project-id` |
 
@@ -63,9 +65,10 @@ Configure these in **Vercel Project → Settings → Environment Variables**.
 Because the Vercel domain (`https://<project>.vercel.app`) is separate from your backend origin:
 
 1. **Backend CORS (`ALLOWED_ORIGINS`):** Add your Vercel production URL and preview domains to the backend's `ALLOWED_ORIGINS` environment variable (the frontend client sends `credentials: 'include'`, so wildcard `*` cannot be used with credentialed requests).
-2. **Firebase Authorized Domains:** In **Firebase Console → Authentication → Settings → Authorized domains**, add your Vercel production domain (`your-app.vercel.app` and any custom domain).
-3. **Google Maps Key Restrictions (if using `VITE_GOOGLE_MAPS_API_KEY`):** Restrict the browser key in Google Cloud Console to **Maps JavaScript API** and **HTTP referrers** matching your Vercel domains.
-4. **Standalone / Unconnected Backend Behavior:** If `VITE_API_BASE_URL` is omitted on Vercel, static/public pages, Leaflet/OpenStreetMap maps, OSRM/Nominatim lookups, 3D WebGL view, charts, and direct `tel:112`/`tel:181` links work; authenticated persistence, journeys, SOS dispatch, civic submissions, and AI endpoints clearly report service unavailability instead of falsely succeeding.
+2. **Supabase Auth URL Configuration (if using Supabase Auth):** In **Supabase Dashboard → Authentication → URL Configuration**, set **Site URL** to `https://<your-app>.vercel.app` and add `https://<your-app>.vercel.app/onboarding` and `https://<your-app>.vercel.app/reset-password` to **Redirect URLs**.
+3. **Firebase Authorized Domains (if using legacy Firebase Auth):** In **Firebase Console → Authentication → Settings → Authorized domains**, add your Vercel production domain (`your-app.vercel.app` and any custom domain).
+4. **Google Maps Key Restrictions (if using `VITE_GOOGLE_MAPS_API_KEY`):** Restrict the browser key in Google Cloud Console to **Maps JavaScript API** and **HTTP referrers** matching your Vercel domains.
+5. **Standalone / Unconnected Backend Behavior:** If `VITE_API_BASE_URL` is omitted on Vercel, static/public pages, bundled `/evidence/features.json` and `/evidence/evaluation.json` on `/evaluation`, Leaflet/OpenStreetMap maps, OSRM/Nominatim lookups, 3D WebGL view, charts, and direct `tel:112`/`tel:181` links work; authenticated persistence, journeys, SOS dispatch, civic submissions, and AI endpoints clearly report service unavailability instead of falsely succeeding.
 5. **Cross-Site Sandbox (`/demo`, `/api/prototype/*`):** The isolated prototype router in [`src/prototype/routes.ts`](../src/prototype/routes.ts) enforces same-origin `Sec-Fetch-Site` protection (`403 Cross-site sandbox requests are disabled`) and `SameSite=Strict` cookies; interactive `/api/prototype/*` mutations are intended for same-origin Cloud Run or local hosting rather than cross-domain Vercel calls.
 
 ---
@@ -112,7 +115,7 @@ npx vercel --prod     # Promotes/deploys to Production
 | Symptom | Likely Cause | Resolution |
 | --- | --- | --- |
 | `EBADENGINE` (`required: { node: '24.x' }, current: v26.x`) | Vercel ran from `.` and picked Node 26 via root `package.json` (`>=22.19.0`) | Set **Root Directory = `frontend/web`** (and/or **Node.js Version = `24.x`** in Vercel Project Settings → Build and Deployment). `frontend/web/.nvmrc` (`24`) and `frontend/web/package.json` (`24.x`) are aligned. |
-| `npm --prefix frontend/web ci` fails with `can only install with an existing package-lock.json` | Root `vercel.json` used `npm --prefix` instead of `cd frontend/web`, or Vercel Root Directory is `.` | Ensure root `vercel.json` uses `cd frontend/web && npm ci --include=dev` (or better, set Vercel **Root Directory** to `frontend/web` so [`frontend/web/vercel.json`](file:///s:/metrodemo/frontend/web/vercel.json) runs `npm ci` directly inside `frontend/web`). |
+| `npm --prefix frontend/web ci` fails with `can only install with an existing package-lock.json` | Root `vercel.json` used `npm --prefix` instead of `cd frontend/web`, or Vercel Root Directory is `.` | Ensure root `vercel.json` uses `cd frontend/web && npm ci --include=dev` (or better, set Vercel **Root Directory** to `frontend/web` so [`frontend/web/vercel.json`](file:///s:/metrodemo/frontend/web/vercel.json) runs `npm ci --include=dev` directly inside `frontend/web`). |
 | `Unknown env config "cache-dir"` warning in Vercel logs | Vercel's build container injects `npm_config_cache_dir` env config; not present in this repository | Benign Vercel runner warning (no `.npmrc` or `cache-dir` config exists in this repository). |
 | `Warning: Detected engines node >=22.19.0` followed by `sh: line 1: vite: command not found` (`127`) | Vercel **Root Directory** is `.` (reading root `package.json`, which lacks `vite`) instead of `frontend/web`, or `NODE_ENV=production` is set in Vercel env vars causing `npm ci` to skip `devDependencies` | Set Vercel **Root Directory** to `frontend/web` (or keep root `vercel.json` which delegates to `frontend/web`), and ensure `NODE_ENV` is **not** manually set to `production` in Vercel Environment Variables (`vite build` uses production mode automatically). |
 | Build fails installing Playwright / `sharp` / `firebase-tools` | Vercel **Root Directory** is set to `.` instead of `frontend/web` | Change Root Directory to `frontend/web` in Vercel Project Settings and redeploy. |

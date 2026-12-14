@@ -178,8 +178,20 @@ export const nirbhayaApi = {
       libraries: string[];
       fallbackProvider: string;
     }>('/api/system/maps-config', { unwrapEnvelope: false }),
-  getPrototypeFeatures: () => requestJson<{ features: Array<Record<string, unknown>> }>('/evidence/features.json', { unwrapEnvelope: false }),
-  getPrototypeEvaluation: () => requestJson<Record<string, unknown>>('/evidence/evaluation.json', { unwrapEnvelope: false }),
+  getPrototypeFeatures: () =>
+    isBackendConfigured
+      ? requestJson<{ features: Array<Record<string, unknown>> }>('/evidence/features.json', { unwrapEnvelope: false })
+      : fetch('/evidence/features.json').then(async (r) => {
+          if (!r.ok) throw new ApiClientError(r.status, 'Unable to load feature registry.');
+          return r.json() as Promise<{ features: Array<Record<string, unknown>> }>;
+        }),
+  getPrototypeEvaluation: () =>
+    isBackendConfigured
+      ? requestJson<Record<string, unknown>>('/evidence/evaluation.json', { unwrapEnvelope: false })
+      : fetch('/evidence/evaluation.json').then(async (r) => {
+          if (!r.ok) throw new ApiClientError(r.status, 'Unable to load evaluation snapshot.');
+          return r.json() as Promise<Record<string, unknown>>;
+        }),
 
   // Auth & profile
   createProfile: (dto: {

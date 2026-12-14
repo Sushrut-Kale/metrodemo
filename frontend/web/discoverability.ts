@@ -59,6 +59,8 @@ export function discoverability(rawOrigin?: string): Plugin {
     ['/robot.md', { file: 'ROBOT.md', type: 'text/plain; charset=utf-8' }],
     ['/project-manifest.json', { file: 'PROJECT_MANIFEST.json', type: 'application/json; charset=utf-8' }],
     ['/openapi.json', { file: 'openapi.json', type: 'application/json; charset=utf-8' }],
+    ['/evidence/features.json', { file: 'FEATURES.json', type: 'application/json; charset=utf-8' }],
+    ['/evidence/evaluation.json', { file: 'EVALUATION.json', type: 'application/json; charset=utf-8' }],
   ]);
   let repositoryRoot: string;
   function documentAsset(route: string, entry: { file: string; type: string }) {
